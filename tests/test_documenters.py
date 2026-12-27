@@ -753,12 +753,6 @@ NO_PATH = (
             "mat:autofunction is either unknown or has an invalid value: unknown "
             "option 'bogus' [mat.directive]",
         ),
-        (
-            ".. mat:autogadget:: /box.toy\n   :inherited-members:",
-            "<src>/index.rst:4: WARNING: [sphinxcontrib-matlabdomain] "
-            ":inherited-members: needs matlab_inherited_members = True in conf.py; the "
-            "inherited members are left out [mat.directive]",
-        ),
     ],
 )
 def test_a_name_that_is_not_one_object_of_the_directives_types_is_a_warning(
@@ -823,6 +817,9 @@ class Members(MatDocumenter):
     option_spec = MEMBER_OPTIONS  # pyright: ignore[reportAssignmentType] - a mapping
 
 
+_IM = "inherited-members"
+
+
 @pytest.mark.parametrize(
     ("defaults", "written", "handed_on", "inherited", "expected"),
     [
@@ -881,16 +878,21 @@ class Members(MatDocumenter):
             False,
             {"access-list-members": ["A"]},
         ),
-        # inherited-members only while matlab_inherited_members is on.
-        ({}, {"inherited-members": None}, None, False, {}),
-        ({}, {"inherited-members": None}, None, True, {"inherited-members": set()}),
-        (
-            {},
-            {"inherited-members": "Base, Root"},
-            None,
-            True,
-            {"inherited-members": {"Base", "Root"}},
+        # inherited-members is as any other option; matlab_inherited_members gives
+        # it to a documenter that is given neither it nor its negation.
+        *(
+            (defaults, written, handed_on, setting, {_IM: names})
+            for defaults, written, handed_on, setting, names in (
+                ({}, {_IM: None}, None, False, set()),
+                ({}, {_IM: "Base, Root"}, None, False, {"Base", "Root"}),
+                ({}, {_IM: "Base"}, None, True, {"Base"}),
+                ({}, {}, None, True, set()),
+                ({_IM: "Base"}, {}, None, True, {"Base"}),
+                ({}, {}, {_IM: {"Base"}}, True, {"Base"}),
+            )
         ),
+        ({}, {f"no-{_IM}": None}, None, True, {}),
+        ({_IM: False}, {}, None, True, {}),
         # What an outer documenter hands on wins; a name outside the spec is not taken.
         (
             {"members": True},

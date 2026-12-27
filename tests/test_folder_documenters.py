@@ -693,21 +693,6 @@ def test_without_a_project_root_the_warning_says_so(make_app, tmp_path):
     ]
 
 
-def test_inherited_members_written_while_the_setting_is_off_warns_once(
-    make_app, tmp_path
-):
-    page = build(
-        make_app,
-        tmp_path,
-        ".. mat:autonamespace:: pkg\n   :members:\n   :inherited-members:\n",
-    )
-    assert [line for line in page.lines() if "inherited" in line] == [
-        "4: WARNING: [sphinxcontrib-matlabdomain] :inherited-members: needs "
-        "matlab_inherited_members = True in conf.py; the inherited members are "
-        "left out [mat.directive]"
-    ]
-
-
 def test_the_module_knows_no_documenter():
     source = Path(folder_documenters.__file__).read_text(encoding="utf-8")
     for name in ("FunctionDocumenter", "ClassDocumenter", "toy", ".m'", '".m"'):

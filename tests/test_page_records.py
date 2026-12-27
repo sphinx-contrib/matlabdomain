@@ -175,11 +175,17 @@ def full() -> PageRecords:
     return records
 
 
+def _stored(records: PageRecords) -> PageRecords:
+    return pickle.loads(pickle.dumps(records))
+
+
 def test_the_records_pickle_and_compare_by_value():
     records = full()
-    again = pickle.loads(pickle.dumps(records))
+    again = _stored(records)
     assert again == records
     assert again is not records
+    # What is made from the descriptions is not stored.
+    assert (len(vars(records)["_noted"]), vars(again)["_noted"]) == (2, {})
     again.note_lookup("other")
     assert again != records
 
@@ -230,6 +236,34 @@ def test_note_described_is_true_once_for_one_object_on_one_page():
     assert records.note_described(described("/f.m", "other", 2)) is True
     assert [d.line for d in records.described["index"]] == [3, 5, 9]
     assert [d.line for d in records.described["other"]] == [2]
+
+
+def _merged(records: PageRecords) -> PageRecords:
+    into = noted(described("/h.m", "index"))
+    into.merge(["index"], records)
+    return into
+
+
+def _purged(records: PageRecords) -> PageRecords:
+    records.purge("index")
+    return records
+
+
+@pytest.mark.parametrize(
+    ("then", "first"),
+    [
+        pytest.param(lambda records: records, False, id="nothing"),
+        pytest.param(_stored, False, id="stored"),
+        pytest.param(_merged, False, id="merged"),
+        pytest.param(_purged, True, id="purged"),
+    ],
+)
+def test_note_described_compares_with_what_the_page_holds(then, first):
+    """What it compares with is made from the descriptions, and is not stored."""
+    records = then(noted(described("/f.m", "index", 3), described("/g.m", "other")))
+    assert records.note_described(described("/f.m", "index", 9)) is first
+    assert records.note_described(described("/f.m", "index", 12)) is False
+    assert records.note_described(described("/h.m", "index", 15)) is True
 
 
 def test_two_references_with_one_text_are_one_object():

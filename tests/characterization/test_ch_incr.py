@@ -262,8 +262,9 @@ def test_ch_incr_01_help_text(tmp_path, snapshot):
     fixture=FIXTURE,
     intent="add a .m file to a folder rendered with mat:autofolder :members:: "
     "the three pages with auto directives for code and the autosidecar page "
-    "are re-read (not the index or the roles page, whose role to the new "
-    "function now links); output and inventory equal a clean build",
+    "are re-read, and so is the roles page, which names a member of a class; "
+    "its role to the new function now links; output and inventory equal a clean "
+    "build",
     defects=("CHF-34",),
 )
 def test_ch_incr_02_add_file(tmp_path, snapshot):
@@ -295,9 +296,9 @@ def _remove_and_move(root: Path) -> None:
     fixture=FIXTURE,
     intent="remove a .m file from an autofolder and move another to a new "
     "folder (same name): the three auto pages for code and the autosidecar "
-    "page are re-read, the roles page is not but loses the removed "
-    "function's link and follows the moved one by name; output and "
-    "inventory equal a clean build",
+    "page are re-read, and so is the roles page, which names a member of a "
+    "class: it loses the removed function's link and follows the moved one by "
+    "name; output and inventory equal a clean build",
 )
 def test_ch_incr_03_remove_and_rename(tmp_path, snapshot):
     """A file is removed and another moves to a new folder.
@@ -508,8 +509,9 @@ end
     fixture=FIXTURE,
     intent="a page describes two members by hand, one that the class file does "
     "not have; an edit of the file adds that one and removes the other: the page "
-    "is re-read, its descriptions and warnings change places, and output and "
-    "inventory equal a clean build",
+    "is re-read, its descriptions and warnings change places, and so is the "
+    "roles page, which names a member of the class; output and inventory equal a "
+    "clean build",
 )
 def test_ch_incr_08_members_by_hand(tmp_path, snapshot):
     """``tools`` describes ``Width`` and ``grow``; ``Shape.m`` swaps them."""

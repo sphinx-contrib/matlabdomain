@@ -15,12 +15,11 @@ calls them.
 import os
 import re
 import unicodedata
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Set
+from collections.abc import Collection, Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
-from functools import partial
 from pathlib import Path
-from typing import Any, ClassVar, NoReturn, cast
+from typing import Any, ClassVar, NamedTuple, NoReturn, cast
 
 from docutils import nodes, utils
 from docutils.nodes import Element, Node, system_message
@@ -53,7 +52,6 @@ from sphinxcontrib.matlab.model import (
     Object,
     ObjectType,
     ProjectWarning,
-    Property,
 )
 from sphinxcontrib.matlab.naming import (
     ROOT,
@@ -63,7 +61,6 @@ from sphinxcontrib.matlab.naming import (
     anchor,
     bringing_folder,
     is_member_key,
-    is_method_file_key,
     is_path,
     member_name,
     name_reference,
@@ -73,7 +70,7 @@ from sphinxcontrib.matlab.naming import (
     resolve_relative,
     split_path,
 )
-from sphinxcontrib.matlab.objects import Loaded, ObjectStore
+from sphinxcontrib.matlab.objects import Inheritance, Loaded, ObjectStore
 from sphinxcontrib.matlab.page_records import Described, PageRecords
 from sphinxcontrib.matlab.reporting import warn, warn_all
 from sphinxcontrib.matlab.resolution import (
@@ -81,12 +78,13 @@ from sphinxcontrib.matlab.resolution import (
     Context,
     Entry,
     Found,
+    InheritedMember,
     MemberKeys,
     Members,
     NameTable,
     NotFound,
     in_full,
-    member_place,
+    member_found,
     near_folder,
     near_miss,
     off_path,
@@ -104,7 +102,7 @@ from sphinxcontrib.matlab.walk import (
     is_within,
 )
 
-DATA_VERSION: int = 45
+DATA_VERSION: int = 46
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -120,6 +118,9 @@ _OWNER = "mat:owner"
 _SHORT = "mat:short"
 """Whether a role without a title starts with ``~``; not there with a title."""
 _QUIET = "mat:quiet"
+
+_INHERITED = "mat:inherited"
+"""The inherited member that the text finds, as an `_Inherited`; often not there."""
 
 _WRITTEN_AT = "mat:written_at"
 _DOCSTRING_OF = ":docstring of "
@@ -215,6 +216,15 @@ def _stage(env: BuildEnvironment) -> _Stage:
 # --- Where a text stands ----------------------------------------------------
 
 
+class _Inherited(NamedTuple):
+    """An inherited member that a reference node finds, noted when it was read."""
+
+    file: PathReference
+    """The class that inherits it."""
+    key: str
+    member: InheritedMember
+
+
 @dataclass(frozen=True)
 class Lookup:
     """What a reference node asks.
@@ -231,6 +241,9 @@ class Lookup:
         The file in whose help text or content it stands.
     in_help : bool
         It stands in help text, not in text of a page.
+    inherited : tuple or None
+        The class, the key and the origin of the inherited member that the text
+        finds. It was noted when the page was read, since only the code says it.
     """
 
     text: str
@@ -238,6 +251,7 @@ class Lookup:
     quiet: bool
     file: PathReference | None = None
     in_help: bool = False
+    inherited: _Inherited | None = None
 
 
 def help_source(path: Path, reference: PathReference) -> str:
@@ -369,7 +383,8 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     index = of(env).index
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
     in_help = _DOCSTRING_OF in (node.source or "")
-    return Lookup(text, here, bool(node.get(_QUIET)), file, in_help)
+    inherited: _Inherited | None = node.get(_INHERITED)
+    return Lookup(text, here, bool(node.get(_QUIET)), file, in_help, inherited)
 
 
 def warning_at(
@@ -501,6 +516,23 @@ def name_objects(env: BuildEnvironment) -> dict[str, Described]:
     return _domain(env).name_objects()
 
 
+def descriptions(env: BuildEnvironment) -> dict[str, Described]:
+    """Return the chosen description at each path that a page describes.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, after the pages are read.
+
+    Returns
+    -------
+    dict of str to Described
+        By the text of the path reference, without the sidecar docs. It is the
+        same object until a page is read or removed.
+    """
+    return _domain(env).descriptions()
+
+
 # --- Shown names -------------------------------------------------------------
 
 
@@ -621,6 +653,24 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
         file; the warnings are not reported here. When one of the files could
         not be read, the page is read again in the next build.
     """
+    return _noted(env, reference, warn=True)
+
+
+def note_read(env: BuildEnvironment, reference: PathReference) -> None:
+    """Note each file that an object was made from, as `load` does.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A file of the index. The page links to it and shows nothing of it, so its
+        warnings are not noted: they are those of the pages that show it.
+    """
+    _noted(env, reference, warn=False)
+
+
+def _noted(env: BuildEnvironment, reference: PathReference, *, warn: bool) -> Loaded:
     project = of(env)
     loaded = project.objects.get(reference)
     for file in loaded.files:
@@ -628,21 +678,42 @@ def load(env: BuildEnvironment, reference: PathReference) -> Loaded:
         if stamp is None:  # pragma: no cover - every file of Loaded is indexed
             continue
         path = project.index.files[file].path
-        warnings = [warning for warning in loaded.warnings if warning.path == path]
+        given = [warning for warning in loaded.warnings if warning.path == path]
+        warnings = given if warn else []
         project.records.note_rendered(env.docname, file, stamp, warnings)
         # The stamp of a file that is only locked does not change, so the
         # records would not have the page read again.
-        if warnings and project.objects.get(file).unreadable:
+        if given and project.objects.get(file).unreadable:
             env.note_reread()
     return loaded
+
+
+def load_superclasses(env: BuildEnvironment, reference: PathReference) -> Inheritance:
+    """Return what a class inherits, and note the files of its superclasses.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A file of the index.
+
+    Returns
+    -------
+    Inheritance
+        What `objects.ObjectStore.inherited` gives. Each superclass is noted as
+        `load` does, so the page is read again when one changes.
+    """
+    inheritance = of(env).objects.inherited(reference)
+    for superclass in inheritance.classes:
+        load(env, superclass)
+    return inheritance
 
 
 def find_member(env: BuildEnvironment, reference: PathReference) -> Object | None:
     """Return a member that a file has, or that its class inherits.
 
-    A member that the class inherits from a class of the project counts while
-    ``matlab_inherited_members`` is on. Each file that is read is noted as
-    `load` does, the superclasses included.
+    Each file that is read is noted as `load` does, the superclasses included.
 
     Parameters
     ----------
@@ -661,16 +732,19 @@ def find_member(env: BuildEnvironment, reference: PathReference) -> Object | Non
     named = project.index.member_of(reference)
     if named is None or named[0] not in project.index.files:
         return None
-    file, _ = named
+    file, key = named
     load(env, file)
     found = project.objects.member(reference)
-    if found is not None or not env.config.matlab_inherited_members:
+    if found is not None:
         return found
-    inheritance = project.objects.inherited(file)
-    for base in inheritance.classes:
-        load(env, base)
+    inheritance = load_superclasses(env, file)
+    # One that is not beside another member has the path under the class.
     return next(
-        (each.member for each in inheritance.members if each.reference == reference),
+        (
+            each.member
+            for each in inheritance.members
+            if each.member.key == key and each not in inheritance.beside
+        ),
         None,
     )
 
@@ -693,40 +767,6 @@ def has_member(env: BuildEnvironment, reference: PathReference) -> bool:
     return find_member(env, reference) is not None
 
 
-def _member_keys(
-    env: BuildEnvironment,
-    file: PathReference,
-    read: Callable[[PathReference], Loaded],
-) -> MemberKeys | None:
-    """Return the member keys of a file, those its class inherits included."""
-    found = read(file).object
-    if found is None:
-        return None
-    members = [(member, None) for member in found.members]
-    if env.config.matlab_inherited_members:
-        inheritance = of(env).objects.inherited(file)
-        for superclass in inheritance.classes:
-            read(superclass)
-        members += [
-            (each.member, each.reference.declared_by) for each in inheritance.members
-        ]
-    return _keys(
-        (member.key, declared_by, isinstance(member, Property))
-        for member, declared_by in members
-    )
-
-
-def _keys(members: Iterable[tuple[str, str | None, bool]]) -> MemberKeys:
-    """Return the keys of members: each key, who declares it, whether a property."""
-    keys: set[str] = set()
-    others: tuple[dict[str, str], dict[str, str]] = {}, {}
-    for key, declared_by, is_property in members:
-        keys.add(key)
-        if declared_by is not None:
-            others[0 if is_property else 1][key] = declared_by
-    return MemberKeys(frozenset(keys), *others)
-
-
 def members_of(env: BuildEnvironment) -> Members:
     """Return what gives a lookup the members of the project's files.
 
@@ -738,16 +778,17 @@ def members_of(env: BuildEnvironment) -> Members:
     Returns
     -------
     callable
-        Gives the member keys of a file, those its class inherits included as
-        in `find_member`; `None` for a file without an object. Each file that is
-        read is noted as `load` does.
+        Gives what `objects.ObjectStore.member_keys` gives for a file. Each file
+        that is read is noted as `load` does, the superclasses included.
     """
-    kept: dict[PathReference, MemberKeys | None] = {}
+    noted: set[PathReference] = set()
 
     def members(file: PathReference) -> MemberKeys | None:
-        if file not in kept:
-            kept[file] = _member_keys(env, file, partial(load, env))
-        return kept[file]
+        if file not in noted:
+            noted.add(file)
+            load(env, file)
+            load_superclasses(env, file)
+        return of(env).objects.member_keys(file)
 
     return members
 
@@ -991,8 +1032,6 @@ _IN_CONTENT = (
     "; to describe a member that the file does not declare, write {key} in the "
     "content of its class"
 )
-_NOT_INHERITED = "{name!r} names a member that {owner} does not inherit"
-_INHERITED_OFF = ": inherited members need matlab_inherited_members = True in conf.py"
 _BY_REFERENCE = (
     "; to describe it as an object without a file, give the directive "
     ":reference: {name}"
@@ -1060,59 +1099,48 @@ def _left_out(project: Project, text: str, here: Context) -> str | None:
     )
 
 
-def _inherited_paths(env: BuildEnvironment, file: PathReference, key: str) -> str:
-    """Return the paths of the members of a key that a class has, or why none.
-
-    The text goes on a message. It is empty when the class has none. The setting
-    is named only when the class would inherit one with it.
-    """
-    objects = of(env).objects
-    inherited = objects.inherited(file).members
-    paths = [str(each.reference) for each in inherited if each.member.key == key]
-    if paths and not env.config.matlab_inherited_members:
-        return _INHERITED_OFF
-    parsed = objects.get(file).object
-    own = () if parsed is None else parsed.members
-    paths[:0] = [
-        str(objects.reference_of(file, member)) for member in own if member.key == key
-    ]
-    return f"; write {' or '.join(paths)}" if paths else ""
-
-
-def _not_inherited(env: BuildEnvironment, text: str, here: Context) -> str | None:
-    """Return the message for the path of an inherited member that a class has not.
-
-    `None` for any other text: `resolution.resolve` does not find it.
-    """
-    project = of(env)
-    path = resolve_relative(text, here.folder or ROOT) if is_path(text) else None
-    syntax = project.file_types.syntax()
-    reference = None if path is None else parse_reference(path, syntax)
-    if reference is None or reference.declared_by is None:
-        return None
-    file, key = reference.parent, reference.member
-    if file is None or key is None or file not in project.index.files:
-        return None
-    load(env, file)
-    message = _NOT_INHERITED.format(name=text, owner=file)
-    return message + _inherited_paths(env, file, key)
-
-
-def _no_member(env: BuildEnvironment, text: str, found: Found) -> str:
+def _no_member(text: str, found: Found) -> str:
     """Return the message for a text that names a member its file does not have."""
     file, key = found.entry.reference, found.member or ""
     message = _UNDECLARED.format(name=text, file=file, key=key)
     object_type = found.entry.object_type
     if object_type is not None and object_type.has_members:
-        if is_method_file_key(key):
-            message += _IN_CONTENT.format(key=key)
-        else:
-            # Such as Sub.level@Tank: only a path has the class after an @.
-            message += _inherited_paths(env, file, key.partition("@")[0])
+        message += _IN_CONTENT.format(key=key)
     return message
 
 
-def _near_message(env: BuildEnvironment, text: str, here: Context) -> str | None:
+def name_of_declared(env: BuildEnvironment, found: Found, here: Context) -> str:
+    """Return how a page names an inherited member by the class that declares it.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    found : Found
+        The inherited member, with its `Found.inherited`.
+    here : Context
+        Where the name is written.
+
+    Returns
+    -------
+    str
+        The MATLAB name, ``Tank.drain``, when it finds that member there; else its
+        path.
+    """
+    index = of(env).index
+    declared = cast(InheritedMember, found.inherited).declared
+    file, key = cast(tuple[PathReference, str], index.member_of(declared))
+    owner = index.files[file]
+    # A superclass is found by its MATLAB name, so it has one.
+    name = member_name(cast(str, owner.matlab_name), key, owner.member_separator)
+    result = look_up(env, name, here)
+    finds = isinstance(result, Found) and result.reference == declared
+    return name if finds else str(declared)
+
+
+def _near_message(
+    env: BuildEnvironment, text: str, here: Context, *, declared: bool = False
+) -> str | None:
     """Return the message of a near miss that has something to write, or `None`.
 
     A member that its file does not have is nothing to write: a directive
@@ -1128,13 +1156,21 @@ def _near_message(env: BuildEnvironment, text: str, here: Context) -> str | None
         for each, found in finds.items()
         if isinstance(found, NotFound) and found.lacking is not None
     }
-    instead = tuple(each for each in near.instead if each not in lacking)
+    instead = tuple(
+        name_of_declared(env, found, here)
+        if declared and isinstance(found, Found) and found.inherited is not None
+        else each
+        for each, found in finds.items()
+        if each not in lacking
+    )
     if instead:
         return replace(near, instead=instead).message
-    return _no_member(env, text, lacking[near.instead[0]])
+    return _no_member(text, lacking[near.instead[0]])
 
 
-def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
+def hint(
+    env: BuildEnvironment, text: str, here: Context, *, declared: bool = False
+) -> str | None:
     """Return what to write for a directive's name that finds nothing.
 
     Parameters
@@ -1145,20 +1181,20 @@ def hint(env: BuildEnvironment, text: str, here: Context) -> str | None:
         The name, which `resolution.resolve` does not find.
     here : Context
         Where the directive stands.
+    declared : bool
+        The directive takes a member by the class that declares it only, as an
+        auto directive does: write that one for an inherited member.
 
     Returns
     -------
     str or None
         The message of a ``mat.not_found`` warning, for a near miss of an
-        object of the project, for the path of an inherited member that the class
-        does not inherit, and for a path on disk that the patterns or the
+        object of the project and for a path on disk that the patterns or the
         listed folders leave out; `None` for any other name. A near miss of a
         member that its file does not have is told that.
     """
-    return (
-        _not_inherited(env, text, here)
-        or _near_message(env, text, here)
-        or _left_out(of(env), text, here)
+    return _near_message(env, text, here, declared=declared) or _left_out(
+        of(env), text, here
     )
 
 
@@ -1211,10 +1247,10 @@ def undeclared(env: BuildEnvironment, text: str, here: Context, found: Found) ->
     str
         The message of a ``mat.not_found`` warning.
     """
-    if message := _not_inherited(env, text, here) or _near_message(env, text, here):
+    if message := _near_message(env, text, here):
         # f.m, which could be the member m of f.
         return message
-    message = _no_member(env, text, found)
+    message = _no_member(text, found)
     entry = found.entry
     has_members = entry.object_type is not None and entry.object_type.has_members
     if not has_members and entry.matlab_name is not None and not is_path(text):
@@ -1531,6 +1567,9 @@ class _Object:
     """The owner whose content the directive stands in, for a member of it."""
     key: str | None = None
     """The member key, for a member of `owner`."""
+    addressed: bool = True
+    """Whether its description has an address: not that of the inherited one of a
+    property and a method of one name whose path is the other's."""
 
 
 _NO_OWNER = _Owner(ROOT, None, "")
@@ -1950,8 +1989,6 @@ class ObjectDirective(_Description):
             found = self._member_at(text, owner)
             if found is None:
                 self._refuse_member(text, owner)
-            if found[0].declared_by is not None and not has_member(self.env, found[0]):
-                self._refuse_inherited(text, owner, found[1])
             return self._member_of(owner, *found)
         if owner.matlab_name is not None:
             name = f"{owner.matlab_name}{owner.separator}"
@@ -1965,9 +2002,8 @@ class ObjectDirective(_Description):
         shown = str(reference)
         written = parse_reference(f"/{text}", syntax)
         if (
-            # No page could write it, or only as the path of an inherited member.
-            reference.declared_by is not None
-            or reference != (parse_reference(shown, syntax) or name_reference(shown))
+            # No page could write it.
+            reference != (parse_reference(shown, syntax) or name_reference(shown))
             # A file's name with its extension, or a signature that cannot be read,
             # and no key that the file has.
             or (
@@ -1985,9 +2021,15 @@ class ObjectDirective(_Description):
             else None
         )
         table = project.index.names(project.file_types)
+        entry = table.by_reference(owner.reference)
+        if entry is None or not entry.member_separator:
+            return self._member_of(owner, reference, key)
         method = self._type() != ATTRIBUTE
-        reference = member_place(table, reference, known, method=method)
-        return self._member_of(owner, reference, key)
+        found = member_found(table, entry, key, known, method=method)
+        if found.inherited is not None and found.inherited.beside:
+            described = self._member_of(owner, reference, key)
+            return replace(described, addressed=False)
+        return self._member_of(owner, found.reference, key)
 
     def _member_at(self, text: str, owner: _Owner) -> tuple[PathReference, str] | None:
         """Return the reference and the key of the member of the owner at a path.
@@ -2007,18 +2049,6 @@ class ObjectDirective(_Description):
         if named is None or named[0] != owner.reference:
             return None
         return reference, named[1]
-
-    def _refuse_inherited(self, text: str, owner: _Owner, key: str) -> NoReturn:
-        """Warn that the class does not inherit the member that a path names.
-
-        `has_member` has noted the files that decide it.
-        """
-        message = _NOT_INHERITED.format(name=text, owner=owner.reference)
-        paths = _inherited_paths(self.env, owner.reference, key)
-        if paths == _INHERITED_OFF:
-            paths += "; write the member's name alone"
-        message += paths or "; write one of its members"
-        self._refuse(text, message, "directive")
 
     def _refuse_member(self, text: str, owner: _Owner) -> NoReturn:
         """Warn that a text names no member of the owner, and say what to write.
@@ -2082,6 +2112,11 @@ class ObjectDirective(_Description):
             name = entry.matlab_name
             if name is not None and result.member is not None:
                 name = member_name(name, result.member, entry.member_separator)
+            if result.inherited is not None and result.member is not None:
+                under = entry.reference.with_member(
+                    result.member, entry.member_separator
+                )
+                return _Object(under, name, addressed=not result.inherited.beside)
             return _Object(result.reference, name)
         if result.lacking is not None:
             message = undeclared(self.env, text, here, result.lacking)
@@ -2136,7 +2171,8 @@ class ObjectDirective(_Description):
         signode: desc_signature,
     ) -> None:
         """Note the description; write the anchor and the index entry when first."""
-        self._note(self._described(name[0]), signode, self._entry(name[0]))
+        if self._found[name[0]].addressed:
+            self._note(self._described(name[0]), signode, self._entry(name[0]))
 
     def _described(self, reference: PathReference) -> Described:
         return Described(
@@ -2534,8 +2570,9 @@ class _MatlabDomain(Domain):
         self.stage: _Stage | None = None
         self._made: tuple[NameTable, NameTable] | None = None
         self._chosen: dict[PathReference, Described] = {}
-        self._members: dict[PathReference, MemberKeys] = {}
+        self._members: dict[PathReference, set[str]] = {}
         self._names: dict[str, Described] | None = None
+        self._paths: dict[str, Described] | None = None
 
     @property
     def records(self) -> PageRecords:
@@ -2546,6 +2583,7 @@ class _MatlabDomain(Domain):
         """Drop what is made from the records: they changed."""
         self._made = None
         self._names = None
+        self._paths = None
 
     def clear_doc(self, docname: str) -> None:
         """Remove what a page holds."""
@@ -2563,13 +2601,57 @@ class _MatlabDomain(Domain):
         docname: str,
         document: nodes.document,
     ) -> None:
-        """Note a page that links, with a reference that no role of this module made."""
-        if any(
-            node.get("refdomain") == _NAME or node.get("reftype") == "any"
-            for node in document.findall(pending_xref)
-        ):
-            self.records.note_link(docname)
+        """Note a page that links, and the inherited members that it links to."""
+        for node in document.findall(pending_xref):
+            if node.get("refdomain") == _NAME or node.get("reftype") == "any":
+                self.records.note_link(docname)
+                # A type in a field is a class, and never a member.
+                if node.get("reftype") != SIDECAR.role and not node.get(_QUIET):
+                    self._note_inherited(docname, node)
         self.forget()
+
+    def _note_inherited(self, docname: str, node: pending_xref) -> None:
+        """Note on a node the inherited member that its text finds.
+
+        Only the code says what a class inherits, and it is read now: a link is
+        made when the page is written, also in a build that reads no page. So the
+        page is read again when a class that the text could name a member of
+        changes, or one of its superclasses, and a text that could name a member at
+        all when the project gets or loses a file.
+        """
+        project = of(self.env)
+        lookup = lookup_of(self.env, node)
+        asked: list[PathReference] = []
+
+        def members(file: PathReference) -> MemberKeys | None:
+            asked.append(file)
+            return project.objects.member_keys(file)
+
+        table = project.index.names(self.file_types)
+        result = resolve(table, lookup.text, lookup.context, members)
+        found = result if isinstance(result, Found) else result.other
+        if found is not None and found.inherited is not None:
+            key = found.member or ""
+            mark = _Inherited(found.entry.reference, key, found.inherited)
+            node[_INHERITED] = mark
+        if is_path(lookup.text):
+            of_member = found is None or found.member is not None
+        else:
+            here = lookup.context
+            of_member = (
+                here.current_class is not None
+                or here.namespace is not None
+                or any(end in lookup.text for _, end in table.syntax.separators if end)
+            )
+        if of_member:
+            self.records.note_lookup(docname)
+        for file in dict.fromkeys(asked):
+            object_type = self.mat_types.get(
+                project.index.files[file].object_type or ""
+            )
+            if object_type is not None and object_type.has_members:
+                for each in (file, *project.objects.inherited(file).classes):
+                    note_read(self.env, each)
 
     # --- Resolving ----------------------------------------------------------
 
@@ -2602,21 +2684,13 @@ class _MatlabDomain(Domain):
             self._chosen = {
                 each.reference: each for each in self.records.described_objects()
             }
-            members: dict[PathReference, list[tuple[str, str | None, bool]]] = {}
+            self._members = {}
             for entry in described:
-                reference = entry.reference
-                if member := index.member_of(reference):
-                    members.setdefault(member[0], []).append(
-                        (
-                            member[1],
-                            reference.declared_by,
-                            entry.object_type == ATTRIBUTE,
-                        )
-                    )
-            self._members = {file: _keys(each) for file, each in members.items()}
+                if member := index.member_of(entry.reference):
+                    self._members.setdefault(member[0], set()).add(member[1])
         return self._made
 
-    def _members_of(self, file: PathReference) -> MemberKeys:
+    def _members_of(self, file: PathReference) -> Set[str]:
         """Return the member keys of a file that a role knows.
 
         They are those of the described members. Of a class beside a namespace
@@ -2624,53 +2698,50 @@ class _MatlabDomain(Domain):
         before the namespace ``+Cls/+sub/``, described or not, and an address
         must not change with a description. `index_stage` read those.
         """
-        described = self._members.get(file, MemberKeys())
-        read: MemberKeys = self.data["members"].get(file, MemberKeys())
-        return MemberKeys(
-            described.keys | read.keys,
-            {**described.properties, **read.properties},
-            {**described.methods, **read.methods},
-        )
+        return self._members.get(file, set()) | self.data["members"].get(file, set())
 
-    def _look_up(self, text: str, here: Context) -> Found | NotFound:
-        return resolve(self._tables()[1], text, here, self._members_of)
+    def descriptions(self) -> dict[str, Described]:
+        """Return the described object of each path, without the sidecar docs."""
+        self._tables()
+        if self._paths is None:
+            self._paths = {
+                str(reference): described
+                for reference, described in self._chosen.items()
+                if described.object_type != SIDECAR.name
+            }
+        return self._paths
 
-    def _description(self, found: Found, *, exact: bool = False) -> Described | None:
+    def _look_up(
+        self, text: str, here: Context, inherited: _Inherited | None = None
+    ) -> Found | NotFound:
+        def members(file: PathReference) -> Collection[str]:
+            known = self._members_of(file)
+            if inherited is None or inherited.file != file:
+                return known
+            # One of a key: the node's text finds it, whatever its type.
+            one = {inherited.key: inherited.member}
+            return MemberKeys(frozenset({*known, inherited.key}), one, one)
+
+        return resolve(self._tables()[1], text, here, members)
+
+    def _description(self, found: Found) -> Described | None:
         """Return the description of what a role found, or `None`.
 
-        When no page describes the inherited one of a property and a method of
-        one name, the name finds the other, as a role does that knows only the
-        described members. Not with ``exact``: a path means its own member.
+        For an inherited member that no page describes under the class it is
+        that under the class that declares it.
 
         For a namespace whose namespace object no page describes it is that of
         its folder, when the pages describe one of its folders and no other.
         """
-        reference = found.reference
-        described = self._chosen.get(reference)
-        if described is None and reference.declared_by is not None and not exact:
-            return self._chosen.get(replace(reference, declared_by=None))
+        described = self._chosen.get(found.reference)
+        if described is None and found.inherited is not None:
+            return self._chosen.get(found.inherited.declared)
         if described is None and found.entry.object_type == NAMESPACE:
             name = found.entry.matlab_name or ""
             folders = [row for row in self._described().named(name) if row.is_folder]
             if len(folders) == 1:
                 return self._chosen[folders[0].reference]
         return described
-
-    def _described_twin(self, text: str) -> str:
-        """Return the path that a link of help text means, which has a name as text.
-
-        It is ``text``, but for an inherited member that no page describes and
-        that has the name of another member: then it is that one's path, as
-        `_description` gives it for a name.
-        """
-        reference = parse_reference(text, self._tables()[1].syntax)
-        if (
-            reference is None
-            or reference.declared_by is None
-            or reference in self._chosen
-        ):
-            return text
-        return str(replace(reference, declared_by=None))
 
     def name_objects(self) -> dict[str, Described]:
         """Return the described object that each MATLAB name finds."""
@@ -2750,17 +2821,14 @@ class _MatlabDomain(Domain):
 
         With ``links_only`` a name that stays text gives `None` and no warning.
         """
-        if lookup.in_help and not is_path(contnode.astext()):
-            lookup = replace(lookup, text=self._described_twin(lookup.text))
-        result = self._look_up(lookup.text, lookup.context)
+        result = self._look_up(lookup.text, lookup.context, lookup.inherited)
         found = result
         if isinstance(found, NotFound):
             found = found.other or found.lacking
         if found is None:
             return None
         lacking = isinstance(result, NotFound) and result.other is None
-        exact = is_path(lookup.text)
-        described = None if lacking else self._description(found, exact=exact)
+        described = None if lacking else self._description(found)
         if described is None and links_only:
             return None
         if message := shadowed_message(
@@ -3071,8 +3139,7 @@ def index_stage(app: Sphinx) -> None:
     domain.stage = _Stage(project, found, moved)
     # Of a class beside a namespace of its name, a role finds every member.
     members = {
-        record.reference: _member_keys(env, record.reference, project.objects.get)
-        or MemberKeys()
+        record.reference: frozenset(project.objects.member_keys(record.reference) or ())
         for record in current.files.values()
         if record.matlab_name in current.namespaces
     }
@@ -3156,7 +3223,7 @@ def off_path_warning(
     if not lookup.in_help or lookup.file is None:
         return None
 
-    members = partial(_member_keys, env, read=of(env).objects.get)
+    members = of(env).objects.member_keys
     text, here = lookup.text, lookup.context
     message = off_path_message(env, text, here, lookup.file, members)
     if message is None:

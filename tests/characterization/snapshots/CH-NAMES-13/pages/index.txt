@@ -338,9 +338,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'level()\ (Urn\ method)',\ 'mat-/Urn.m.level@Tank',\ '',\ None)">
-                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Urn.m.level@Tank">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
                                         <desc_type support_smartquotes="0" xml:space="preserve">
                                             [value, time]
                                         <desc_sig_space classes="w">
@@ -395,9 +395,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'level()\ (Jug\ method)',\ 'mat-/Jug.m.level@Vat',\ '',\ None)">
-                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Jug.m.level@Vat">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
                                         <desc_type support_smartquotes="0" xml:space="preserve">
                                             value
                                         <desc_sig_space classes="w">
@@ -435,9 +435,9 @@
                                 Property Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'level\ (Pot\ attribute)',\ 'mat-/@Pot/Pot.m.level@Gauge',\ '',\ None)">
-                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="attribute">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/@Pot/Pot.m.level@Gauge">
+                                <index entries="">
+                                <desc classes="mat attribute" desctype="attribute" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="attribute">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             level
                                         <desc_annotation xml:space="preserve">
@@ -511,9 +511,9 @@
                                 Method Summary
                             <definition>
                                 <comment xml:space="preserve">
-                                <index entries="('single',\ 'level()\ (Duet\ method)',\ 'mat-/Duet.m.level@Vat',\ '',\ None)">
-                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
-                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Duet.m.level@Vat">
+                                <index entries="">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="1" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="1" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
                                         <desc_type support_smartquotes="0" xml:space="preserve">
                                             value
                                         <desc_sig_space classes="w">
@@ -600,11 +600,7 @@
                         <literal classes="xref mat mat-attr">
                             Urn.level
                     ,
-                    <reference internal="1" refid="mat-/Urn.m.level@Tank" reftitle="Urn.level">
-                        <literal classes="xref mat mat-meth">
-                            Urn.level()
-                    ,
-                    <reference internal="1" refid="mat-/Urn.m.level@Tank" reftitle="Urn.level">
+                    <reference internal="1" refid="mat-/@Tank/level.m" reftitle="Tank.level">
                         <literal classes="xref mat mat-meth">
                             Urn.level()
             <list_item>
@@ -614,23 +610,19 @@
                         <literal classes="xref mat mat-attr">
                             Jug.level
                     ,
-                    <reference internal="1" refid="mat-/Jug.m.level@Vat" reftitle="Jug.level">
+                    <reference internal="1" refid="mat-/@Vat/level.m" reftitle="Vat.level">
                         <literal classes="xref mat mat-meth">
                             Jug.level()
             <list_item>
                 <paragraph>
                     A method of its own:
-                    <reference internal="1" refid="mat-/@Pot/Pot.m.level@Gauge" reftitle="Pot.level">
+                    <reference internal="1" refid="mat-/Gauge.m.level" reftitle="Gauge.level">
                         <literal classes="xref mat mat-attr">
                             Pot.level
                     ,
                     <reference internal="1" refid="mat-/@Pot/Pot.m.level" reftitle="Pot.level">
                         <literal classes="xref mat mat-meth">
                             Pot.level()
-                    ,
-                    <reference internal="1" refid="mat-/@Pot/Pot.m.level@Gauge" reftitle="Pot.level">
-                        <literal classes="xref mat mat-attr">
-                            Pot.level
             <list_item>
                 <paragraph>
                     From two classes:
@@ -638,6 +630,6 @@
                         <literal classes="xref mat mat-attr">
                             Duet.level
                     ,
-                    <reference internal="1" refid="mat-/Duet.m.level@Vat" reftitle="Duet.level">
+                    <reference internal="1" refid="mat-/@Vat/level.m" reftitle="Vat.level">
                         <literal classes="xref mat mat-meth">
                             Duet.level()

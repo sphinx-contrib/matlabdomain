@@ -8,11 +8,12 @@ It also does what needs more than one file:
 
 - It puts the **method files** of a **class folder** into their class.
 - It finds a **member** by its **path reference**, in any object.
-- It finds the **superclasses** of a class, and the members the class inherits from them.
+- It finds the **superclasses** of a class, and the **inherited members** of the class.
 
-The module promises three things:
+The module promises four things:
 
 - **One parse.** A store parses a file at most once, however the file is reached.
+- **One walk.** What a class inherits is worked out once in a build, and a superclass is not looked up again for another subclass.
 - **No exception for a bad file.** A file that cannot be read or parsed when the store asks for it gives the object of its object type without content, and one warning. A file without a classification gives no object and no warning: the index stage has reported it.
 - **Nothing kept.** Nothing parsed is kept between builds or sent between processes (module-map notes, flag F12).
 
@@ -48,7 +49,7 @@ class Superclass:
 
 
 @dataclass(frozen=True)
-class Inherited:
+class Declared:
     member: Object
     owner: PathReference
     reference: PathReference
@@ -56,9 +57,9 @@ class Inherited:
 
 @dataclass(frozen=True)
 class Inheritance:
-    members: tuple[Inherited, ...] = ()
+    members: tuple[Declared, ...] = ()
     classes: tuple[PathReference, ...] = ()
-    warnings: tuple[ProjectWarning, ...] = ()
+    beside: tuple[Declared, ...] = ()
 
 
 class ObjectStore:
@@ -69,14 +70,16 @@ class ObjectStore:
     def superclasses(
         self, class_reference: PathReference
     ) -> tuple[Superclass, ...]: ...
-    def inherited(
-        self, class_reference: PathReference, stop: Collection[str] = ()
-    ) -> Inheritance: ...
+    def inherited(self, class_reference: PathReference) -> Inheritance: ...
+    def member_keys(self, reference: PathReference) -> MemberKeys | None: ...
+    def reached(
+        self, class_reference: PathReference, stop: Collection[str]
+    ) -> frozenset[PathReference]: ...
 ```
 
 ### `ObjectStore`
 
-One store serves one build in one process. It holds the `ProjectIndex` and the `FileTypes` it was given and the objects it has parsed, and nothing else.
+One store serves one build in one process. It holds the `ProjectIndex` and the `FileTypes` it was given, the objects it has parsed and what it has worked out from them, and nothing else.
 
 - `domain` makes a new store in every build. So a page that is read again parses its files again.
 - In a `-j` build each worker has its own store, and each parses the files its pages ask for.
@@ -162,9 +165,9 @@ The caller gets the warnings and the files with `get(reference.parent)`, which r
 
 `reference_of` is the other way: the reference of a member that `get` gives for a file. It is `file.with_member(key, separator)`, and for the method beside a property of its name that of its method file.
 
-### `superclasses` and `inherited`
+### `superclasses`, `inherited`, `member_keys` and `reached`
 
-Both take the reference of a file record of the index, and raise the `KeyError` of `get` for any other.
+All four take the reference of a file record of the index, and raise the `KeyError` of `get` for any other. The store keeps what the first three give, so a later request looks no name up and parses nothing.
 
 `superclasses` gives the direct superclasses of a class: one `Superclass` for each name in `ClassObject.superclasses`, in that order.
 
@@ -172,35 +175,43 @@ Both take the reference of a file record of the index, and raise the `KeyError` 
 - `reference` is the reference of that file when its object type has the object class `model.ClassObject` or one derived from it, and else `None`: when the file that MATLAB would choose is no class, MATLAB refuses the class, and no later file of the name is taken.
 - A reference whose object is no `ClassObject` has no superclasses.
 
-`inherited` gives the members a class inherits from the project classes among its superclasses, each with the reference of the class that declares it (decision 25) and its own path reference in the class that inherits it.
+`inherited` gives an `Inheritance`: the members a class inherits from the project classes among its superclasses, each a `Declared` with the file of the class that declares it (`owner`) and its path reference there (`reference`, as `reference_of` gives it).
 
-- **Order.** The superclasses are walked depth-first, left to right as the class lists them: one superclass, then its own, then the next. The walk uses an explicit stack.
-- **Once.** Each class is walked once, the class itself included, so a diamond and a cycle of superclasses end.
-- **One owner.** The keys of the class's own members are taken first; none of them is inherited. Of several superclasses that declare a key, a class that overrides the member of its own superclass comes before that superclass, wherever the walk meets it, as in MATLAB (`tests/matlab_runs/matlab-checks-26.md`, sections 1 and 2): with `Sub < Plain & Changed`, both `< Base`, and `Changed` with its own `level`, `Sub` has that one and not the `level` of `Base`. An abstract member gives way to one that is not (section 3 there). One pass in the order of the walk decides: the first class that declares the key owns it, until the walk comes to a class that derives from the owner, or, when the owner's member is abstract, to a class that the owner does not derive from and whose member is not abstract. So a member that a superclass has is never lost, and two abstract members, or a class that MATLAB refuses, have the first in the walk. A property and a method of one key do not take each other's place, whichever classes they come from: the class has both, as in MATLAB (`tests/matlab_runs/matlab-checks-24.md`, sections 4, 5 and 8). Any other member takes both places.
-- **The path reference.** `Inherited.reference` is `/Sub.m.area`. Where the class has both, one member has that path: its own, else the property. The other is always inherited, and has the class that declares it after an `@`: `/Sub.m.area@Base` (`naming.PathReference.declared_by`). So no address of a class's own member depends on its superclasses or on a setting. The path does not depend on `stop` either. So it depends on superclasses that `Inheritance.classes` leaves out, and a caller that shows it notes those of `inherited(class)` without `stop`.
-- **Not inherited:** the constructor (the member whose key is the stem of the superclass's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: a later superclass's member of that key is inherited.
-- **Not walked:** a superclass, and its own through it, when `stop` holds the stem of its file or its MATLAB name (`FileRecord.matlab_name`), or when its reference is `None`. A `stop` that is one `str` is one name. `stop` only leaves members out: the owners are those of the walk without it, so a member that a stopped class owns is not given from another class, whose member the class does not have.
-- **A property and a method that meet.** `Inheritance.warnings` has one `mat.property_and_method` for each name that the class has as a property and as a method, at least one of them inherited, when no superclass, walked or stopped, has both of that name, its own or inherited: from two superclasses, or one of the class's own. That is likely a mistake in the code. A superclass that has both is where they met, so it has the warning and the class has none. A private member does not count: outside the class it leaves its name to the other (sections 1 and 8 there).
-- `Inheritance.classes`: the superclasses that were walked, in order. The caller notes the files of each as rendered (`get(c).files`), so the page is read again when a superclass changes.
+- **Which class a member comes from** is MATLAB's choice (`tests/matlab_runs/matlab-checks-26.md`, sections 1 to 3, and `matlab-checks-27.md`, sections 1, 2 and 5). The class's own members are taken first; none of them is inherited. Of several superclasses that declare a key, the first of these rules that applies decides:
+  1. A class that derives from another comes before it, wherever they stand after the `<`. With `Sub < Plain & Changed`, both `< Base`, and `Changed` with its own `level`, `Sub` has that one and not the `level` of `Base`.
+  2. A sealed method comes before one that is not sealed.
+  3. A member that is not abstract comes before an abstract one.
+  4. The first in a walk of the superclasses, depth-first and left to right as each class lists them, comes first. MATLAB refuses most classes in which this rule decides; two abstract members and two `delete` methods are the exceptions.
+- **A property and a method of one key** do not take each other's place, whichever classes they come from: the class has both, as in MATLAB (`tests/matlab_runs/matlab-checks-24.md`, sections 4, 5 and 8). Any other member takes both places.
+- **Not inherited:** the constructor (the member whose key is the stem of the superclass's file), an `EnumerationMember`, and a private member. A member is private when `model.access(member).level` is `private`. Such a member does not take its key: another superclass's member of that key is inherited.
+- `classes`: the files of the superclasses, direct or not, each once: the direct ones in the order after the `<`, then their superclasses, level by level. A superclass without a reference is not among them, and neither is the class itself, so a diamond and a cycle of superclasses end. This order decides no owner. A caller that uses what `inherited` gives notes the files of each (`get(c).files`), so the page is read again when a superclass changes.
+- `members`: the members of one owner together, the owners in the order of `classes`, and those of one owner in its order.
+- `beside`: those of `members` whose path under the class, `/Sub.m.level`, is that of another member. Of a property and a method of one key the class's own has the path, a private one too, else the property. So no address of a class's own member depends on its superclasses.
+
+A pair of a property and a method that meet by inheritance gives no warning, and neither does a class that MATLAB refuses for its superclasses: MATLAB accepts the first without a word, and says the second itself.
 
 For example, `Bottom < Left & Right`, where `Left` and `Right` both derive from `zoo.Top`, and `zoo.Top` from `handle`:
 
-- The walk is `Left`, `zoo.Top`, `Right`. `zoo.Top` is reached again through `Right` and is not walked twice; `handle` has no reference.
-- A property `b` that `Left` and `Right` both declare is inherited from `Left`, the first in the walk.
-- With `stop` holding `Left`, the walk is `Right`, `zoo.Top`: `zoo.Top` is still reached, through `Right`.
+- `classes` is `Left`, `Right`, `zoo.Top`. `handle` has no reference.
+- The members of `Left` come first, then those of `Right`, then those of `zoo.Top`.
+- A method `walk` that `zoo.Top` and `Right` both declare is inherited from `Right`, which derives from `zoo.Top`.
 
-The class documenter calls `inherited` only with `:inherited-members:` and `matlab_inherited_members`; this module does not read the setting.
+`member_keys` gives the same for a lookup, as `resolution.MemberKeys`: every member key, own and inherited, and for each inherited member where it comes from (`InheritedMember`: the `reference` of the `Declared`, and whether it is in `beside`). It is `None` for a file without an object: nobody knows its members. `domain` gives it to `resolution.resolve`.
+
+`reached` gives the files of the superclasses without those that `stop` names and those that the class has through them only. `stop` holds stems of files or MATLAB names (`FileRecord.matlab_name`); one `str` is one name. With `stop` holding `Left`, `Bottom` above reaches `Right` and `zoo.Top`, through `Right`. `stop` changes no owner. The class documenter uses it for `:inherited-members: <names>`: it describes in full the members whose owner is reached. This module reads no setting and no option.
 
 ## Invariants
 
 - No module but `filetype` calls `parse` of a file type, and this module calls `filetype.parse_file` only. It never classifies or names a file.
-- A store parses a file at most once, and one that its index parsed not again, however it is reached: directly, as a method file of its class, or through `member`, `superclasses` or `inherited`.
+- A store parses a file at most once, and one that its index parsed not again, however it is reached: directly, as a method file of its class, or through any other method.
 - The module reads no file itself, writes nothing and gives nothing to a logger. A file that cannot be read or parsed raises nothing; it gives a warning and the object without content.
 - `Loaded.object` is `None` exactly when the file has no classification. Otherwise it is an instance of the object class of the record's object type.
 - Every object a store returns keeps the invariants of `model`: no two members have one key but a property and the method of a method file, a member has no members, and a `Method` whose `Static` attribute is true has the object type `STATIC_METHOD`.
 - A `Method` with a `file` is found only among the members of the class of that file's folder, and that file's record has `method_of` equal to the class file.
 - A class folder without a `class_file` puts no file into any object (CHF-11).
 - `inherited` returns no path reference twice and none of the class's own members, a key twice only for a property and a method, and ends for every project.
+- Every owner in `Inheritance.members` is in `Inheritance.classes`, and every member of `beside` is in `members`.
+- The name of a superclass is looked up once for each class that writes it, however many subclasses that class has.
 - Two stores share nothing, and the module holds no state of its own. Nothing a store holds is stored between builds or sent between processes.
 - The module names no file type and no extension, and nothing in it is recursive.
 
@@ -208,22 +219,21 @@ The class documenter calls `inherited` only with `:inherited-members:` and `matl
 
 The module raises for a caller's mistake:
 
-| Condition                                                                        | Type         | Message                                                                                               |
-| -------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
-| `get`, `superclasses` or `inherited` of a reference that is no file of the index | `KeyError`   | the text of the reference                                                                             |
-| `get` of a file with a classification that no file type of the store takes       | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
-| `member` of a reference that names no member                                     | `ValueError` | `<reference> names no member.`                                                                        |
+| Condition                                                                                 | Type         | Message                                                                                               |
+| ----------------------------------------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| any method but `member` and `reference_of`, with a reference that is no file of the index | `KeyError`   | the text of the reference                                                                             |
+| `get` of a file with a classification that no file type of the store takes                | `ValueError` | `No file type of the store takes <reference>; a store needs the file types its index was built with.` |
+| `member` of a reference that names no member                                              | `ValueError` | `<reference> names no member.`                                                                        |
 
 A store that was given other file types than its index was built with also raises the `KeyError` of `FileRecord.classified`, for an object type that none of them declares. A `get` that raises keeps nothing: the next request for the reference raises again.
 
-Warnings are data, a `model.ProjectWarning` in `Loaded.warnings`; the module reports none itself. Four warnings are the module's own: three in the warnings of the class, and the last in `Inheritance.warnings`:
+Warnings are data, a `model.ProjectWarning` in `Loaded.warnings`; the module reports none itself. Three warnings are the module's own, all in the warnings of the class:
 
-| Condition                                                                                   | Subtype                   | Message                                                                                                                                                                                                                                                                                                                                                                  | Location                                                                                                                     |
-| ------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| a method file has the key of an event or an enumeration member the `classdef` file declares | `mat.invalid_matlab`      | `<class reference> declares '<key>' at line <n> and has the method file <file reference>, which MATLAB refuses; the method file is left out of the class.`                                                                                                                                                                                                               | the class file, line `<n>` of the member                                                                                     |
-| a method file has the key of a property the `classdef` file declares, not a private one     | `mat.property_and_method` | `<class reference> declares the property '<key>' at line <n> and has the method file <file reference>. MATLAB has both: write <property reference> for the property and <file reference> for the method. Rename one of them, or add 'mat.property_and_method' to suppress_warnings to keep both.`                                                                        | the same                                                                                                                     |
-| a method file has the key of a property, and a `methods` block declares the method too      | `mat.invalid_matlab`      | `<class reference> declares the property '<key>' at line <n> and has the method file <file reference>, whose method it declares too, which MATLAB refuses; rename the property or the method.`                                                                                                                                                                           | the same                                                                                                                     |
-| a property and a method of one name meet in a class by inheritance                          | `mat.property_and_method` | `<class reference> inherits the property '<key>' from <class file> and the method '<key>' from <class file>. MATLAB has both: write <property reference> for the property and <method reference> for the method. Rename one of them, or add 'mat.property_and_method' to suppress_warnings to keep both.`; the class's own one is `has the property '<key>' at line <n>` | the class file, line `<n>` of its own member; the line of the class for two inherited ones and for a method of a method file |
+| Condition                                                                                   | Subtype                   | Message                                                                                                                                                                                                                                                                                           | Location                                 |
+| ------------------------------------------------------------------------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| a method file has the key of an event or an enumeration member the `classdef` file declares | `mat.invalid_matlab`      | `<class reference> declares '<key>' at line <n> and has the method file <file reference>, which MATLAB refuses; the method file is left out of the class.`                                                                                                                                        | the class file, line `<n>` of the member |
+| a method file has the key of a property the `classdef` file declares, not a private one     | `mat.property_and_method` | `<class reference> declares the property '<key>' at line <n> and has the method file <file reference>. MATLAB has both: write <property reference> for the property and <file reference> for the method. Rename one of them, or add 'mat.property_and_method' to suppress_warnings to keep both.` | the same                                 |
+| a method file has the key of a property, and a `methods` block declares the method too      | `mat.invalid_matlab`      | `<class reference> declares the property '<key>' at line <n> and has the method file <file reference>, whose method it declares too, which MATLAB refuses; rename the property or the method.`                                                                                                    | the same                                 |
 
 A member without a line gives the message without ` at line <n>`, and a warning without a line. A key declared twice in one file is another case: MATLAB refuses it, and the parser documents the last declaration (`filetypes/m/parser.md`).
 
@@ -239,7 +249,7 @@ The warnings go to the page records, and no object is stored (module-map notes, 
 | CH-NAMES-04              | A method file that the class declares takes the attributes of its declaration; one it does not declare has none. Each is a member of its class file: `/@NmBox/NmBox.m.nm_open`, `/+nmpkg/@NmCls/NmCls.m.nm_helper`. | As pinned.                                                                                                                                                          |
 | CH-HELP-04               | A method made from a method file has the help text its file's parse gave.                                                                                                                                           | As pinned (CHF-31, `wontfix`): the block before `function` wins, as in any function file and as in MATLAB R2026b. The choice is the parser's; nothing changes here. |
 | CH-CLASS-01              | The superclasses of a class in order: `handle` has no reference, a class of the project has one.                                                                                                                    | As pinned.                                                                                                                                                          |
-| CH-CLASS-07              | A diamond `Bottom < Left & Right`, both `< zoo.Top`: the inherited members, their owners, and `Top` walked once.                                                                                                    | Changed: `walk` of `Right`, which overrides that of `zoo.Top`, is inherited from `Right`, as in MATLAB; it was from `zoo.Top`, the first in the walk.               |
+| CH-CLASS-07              | A diamond `Bottom < Left & Right`, both `< zoo.Top`: the inherited members, their owners, and the order `Left`, `Right`, `zoo.Top`.                                                                                 | Changed: `walk` of `Right`, which overrides that of `zoo.Top`, is inherited from `Right`, as in MATLAB; it was from `zoo.Top`, the first in the walk.               |
 | CH-FAULT-06              | A file that cannot be read is not parsed again: `Loaded.object` is `None`, with no second warning, and the directive documents it without content.                                                                  | As pinned.                                                                                                                                                          |
 | CH-INCR-01               | After an edit, the page that is read again gets its objects from a new store; the output equals a clean build.                                                                                                      | As pinned. No scenario pins that an object is kept between builds (module-map notes, flag F12).                                                                     |
 | CH-INCR-06               | In a `-j 2` build each worker parses with its own store; the pages and the warnings equal a serial build's.                                                                                                         | As pinned.                                                                                                                                                          |
@@ -250,5 +260,8 @@ The module arrives before any page (PR 2), so no scenario passes with it alone. 
 
 - a counting file type shows one parse per file and store;
 - small class folders show the method files, a key that a method file shares with a method, an abstract signature, a property, an event and an enumeration member of the `classdef` file, the last two with their warning, and a class or a method file whose parse fails;
-- a table of class hierarchies (a chain, a diamond, a cycle, a private member, a stopped superclass) and of superclasses that several files define, on and off the search path and with an entry in its changes, shows `superclasses` and `inherited`, and a chain deeper than Python's recursion limit shows the stack;
+- a table of class hierarchies (a chain, a diamond, a cycle, a private, an abstract and a sealed member) and of superclasses that several files define, on and off the search path and with an entry in its changes, shows `superclasses` and `inherited`, and a chain deeper than Python's recursion limit shows that nothing recurses;
+- a table of superclasses that declare a property, a method or both of one name shows `beside`, and that `member_keys` finds each of them;
+- a second request, and one for a class with the same superclasses, show that the superclasses are walked once;
+- a table of stop names shows `reached`;
 - the made-up file type of the test suite shows `member` on an object class of its own with the separator `/`.

@@ -669,8 +669,7 @@ def test_one_line_of_help_shown_by_several_classes_warns_once(built):
         f".. mat:autoclass:: {name}\n   :members:\n   :inherited-members:\n\n"
         for name in ("One", "Two")
     )
-    settings = {"matlab_inherited_members": True}
-    result = built(code, page, off=("/old/",), **settings)
+    result = built(code, page, off=("/old/",))
     assert result.warnings == [
         OFF_PATH_WARNING.format(name=name, file="/Base.m", found=found, end="bottom")
         for name, found in (("K", "/old/K.m"), ("demo", "/old/demo.m"))
@@ -701,20 +700,122 @@ def test_a_static_method_beside_a_nested_namespace_with_or_without_help(
     assert shown["/+Cls/+sub"] == "/+Cls/+sub"
 
 
-@pytest.mark.parametrize("inherited", [True, False])
-def test_an_inherited_member_of_an_off_path_class(built, inherited):
+def test_an_inherited_member_of_an_off_path_class(built):
     code = {
         "old/Root.m": "classdef Root\nmethods\nfunction area(b)\nend\nend\nend\n",
         "old/Base.m": "classdef Base < Root\nend\n",
         "use.m": function("use", "See :mat:meth:`Base.area`."),
     }
-    settings = {"matlab_inherited_members": inherited}
-    result = built(code, ".. mat:autofunction:: use\n", off=("/old/",), **settings)
+    result = built(code, ".. mat:autofunction:: use\n", off=("/old/",))
     found = "/old/Base.m.area"
     warning = OFF_PATH_WARNING.format(
         name="Base.area", file="/use.m", found=found, end="bottom"
     )
-    assert result.warnings == ([warning] if inherited else [])
+    assert result.warnings == [warning]
+
+
+# Boiler has the property level, and inherits drain and the method level. The
+# project has functions of both names.
+HEIR = {
+    "Boiler.m": "classdef Boiler < Tank\n% BOILER A tank, see :mat:meth:`drain`.\n%\n"
+    "% See also drain\nproperties\nlevel % The level.\nend\nend\n",
+    "Tank.m": "classdef Tank\nmethods\nfunction drain(t)\n% DRAIN Empty it.\nend\n"
+    "function level(t)\n% LEVEL Even it out.\nend\nend\nend\n",
+    "drain.m": function("drain"),
+    "level.m": function("level"),
+}
+FUNCTIONS = ".. mat:autofunction:: /drain.m\n.. mat:autofunction:: /level.m\n\n"
+TANK = ".. mat:autoclass:: Tank\n   :members:\n\n"
+IN_FULL = "   :members:\n   :inherited-members:\n"
+
+
+@pytest.mark.parametrize("setting", [False, True])
+@pytest.mark.parametrize(
+    ("page", "options", "drain", "method", "prop"),
+    [
+        pytest.param(
+            TANK, "", "/Tank.m.drain", "/Tank.m.level", "-", id="declaring-class"
+        ),
+        pytest.param(
+            f"{TANK}.. mat:method:: Boiler.drain\n.. mat:attribute:: Boiler.level\n\n",
+            "",
+            "/Boiler.m.drain",
+            "/Tank.m.level",
+            "/Boiler.m.level",
+            id="by-hand",
+        ),
+        pytest.param(
+            TANK,
+            IN_FULL,
+            "/Boiler.m.drain",
+            "/Tank.m.level",
+            "/Boiler.m.level",
+            id="in-full",
+        ),
+        pytest.param(
+            "", IN_FULL, "/Boiler.m.drain", "-", "/Boiler.m.level", id="class-alone"
+        ),
+        pytest.param("", "", "-", "-", "-", id="nowhere"),
+    ],
+)
+def test_a_name_finds_an_inherited_member(
+    built, setting, page, options, drain, method, prop
+):
+    """Under the class, else in the class that declares it, and never the function."""
+    names = {
+        ":mat:meth:`Boiler.drain`": drain,
+        ":mat:meth:`/Boiler.m.drain`": drain,
+        ":any:`Boiler.drain`": drain,
+        ":mat:attr:`Boiler.level`": prop,
+        ":mat:const:`Boiler.level`": prop,
+        ":mat:meth:`Boiler.level`": method,
+        ":mat:obj:`Boiler.level`": method,
+        ":any:`Boiler.level`": method,
+        # A path is that of the property.
+        ":mat:meth:`/Boiler.m.level`": prop,
+        ":mat:meth:`/Boiler.m.level@Tank`": "-",
+    }
+    inside = {
+        ":mat:meth:`drain`": drain,
+        ":any:`drain`": drain,
+        # A role that takes no members: only a member that a page describes in the
+        # class comes before the function, as one of its own does.
+        ":mat:func:`drain`": drain if drain == "/Boiler.m.drain" else "/drain.m",
+    }
+    roles = bullets(*names) + f".. mat:autoclass:: Boiler\n{options}\n"
+    roles += "".join(f"   * {role}\n" for role in inside)
+    settings = {"matlab_inherited_members": setting, "nitpicky": True}
+    result = built(HEIR, FUNCTIONS + page + roles, **settings)
+    expected = {**names, **inside}
+    targets = [target for _, target in result.links()]
+    assert dict(zip(expected, targets, strict=True)) == expected
+    in_help = dict(result.links(nodes.paragraph))["BOILER A tank, see drain()."]
+    assert in_help == drain
+    assert result.see_also() == ({} if drain == "-" else {"drain": drain})
+    # Text has the warning of every link without a target.
+    missing = r"index\.rst:\d+: WARNING: '?([\w:]+)'? reference target not found: (\S+)"
+    assert {
+        f":{role}:`{text}`"
+        for role, text in re.findall(missing, result.app.warning.getvalue())
+    } == {role for role, target in expected.items() if target == "-"}
+
+
+def test_an_inherited_member_does_not_hide_a_class_of_its_name(built):
+    """A property often has the name of its class; a type is always the class."""
+    code = {
+        "Car.m": "classdef Car < Base\nend\n",
+        "Base.m": "classdef Base\nproperties\nEngine % ENGINE The engine.\nend\nend\n",
+        "Engine.m": "classdef Engine\nend\n",
+    }
+    page = (
+        ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Base\n   :members:\n\n"
+        ".. mat:autoclass:: Car\n\n   * :mat:class:`Engine`\n"
+        "   * :mat:attr:`Engine`\n\n"
+        "   :param e: One.\n   :type e: Engine\n"
+    )
+    result = built(code, page)
+    assert [target for _, target in result.links()] == ["/Engine.m", "/Base.m.Engine"]
+    assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
 
 def test_no_name_of_the_project_is_ambiguous(built):

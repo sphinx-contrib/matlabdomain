@@ -61,6 +61,7 @@ from sphinxcontrib.matlab.naming import (
 from sphinxcontrib.matlab.reporting import warn
 from sphinxcontrib.matlab.resolution import (
     Found,
+    InheritedMember,
     NotFound,
 )
 
@@ -179,7 +180,11 @@ class Subject:
         The reference of the object it is a member of; `None` for what a file
         defines.
     described : PathReference or None
-        The reference it is described under, when that is not `reference`.
+        The reference it is described under, when that is not `reference`: that of
+        an inherited member under the class.
+    addressed : bool
+        Whether its description has an address. `False` for the inherited one of a
+        property and a method of one name when the other has the path.
     """
 
     reference: PathReference
@@ -187,6 +192,7 @@ class Subject:
     record: FileRecord
     owner: PathReference | None = None
     described: PathReference | None = None
+    addressed: bool = True
 
     @property
     def names(self) -> tuple[str, ...]:
@@ -229,7 +235,7 @@ def not_found(directive: SphinxDirective, name: str) -> None:
     """
     env = directive.env
     text = unicodedata.normalize("NFC", name)
-    message = domain.hint(env, text, domain.context(env)[0])
+    message = domain.hint(env, text, domain.context(env)[0], declared=True)
     if message is None:
         root = domain.of(env).settings.root
         message = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
@@ -261,23 +267,26 @@ def _is_accepted(
 
 _INHERITED = (
     "{name!r} is a member that {file} inherits, and mat:{auto} documents a member "
-    "by the class that declares it; write {path}"
+    "by the class that declares it; write {write}"
 )
 
 
 def _inherited(directive: SphinxDirective, name: str, auto: Auto, found: Found) -> None:
-    """Warn for a member that its class only inherits."""
-    file, objects = found.entry.reference, domain.of(directive.env).objects
-    members = objects.inherited(file).members
-    each = next((each for each in members if each.reference == found.reference), None)
-    if each is None:
-        not_found(directive, name)
-    elif not _is_accepted(directive, auto, found.reference, each.member):
+    """Warn for a member that its class only inherits, and say what to write.
+
+    That is the MATLAB name of the member in the class that declares it, or its
+    path where the name does not find it.
+    """
+    env = directive.env
+    declared = cast(InheritedMember, found.inherited).declared
+    member = cast(Object, domain.of(env).objects.member(declared))
+    if not _is_accepted(directive, auto, found.reference, member):
         return
-    else:
-        path = objects.reference_of(each.owner, each.member)
-        message = _INHERITED.format(name=name, file=file, auto=auto.name, path=path)
-        _warn_at(directive, "directive", message)
+    here = replace(domain.context(env)[0], accepts=frozenset(auto.accepts))
+    write = domain.name_of_declared(env, found, here)
+    file = found.entry.reference
+    message = _INHERITED.format(name=name, file=file, auto=auto.name, write=write)
+    _warn_at(directive, "directive", message)
 
 
 def _member_subject(
@@ -288,10 +297,13 @@ def _member_subject(
     project = domain.of(env)
     file = found.entry.reference
     domain.load(env, file)
+    if found.inherited is not None:
+        _inherited(directive, name, auto, found)
+        return None
     reference = found.reference
     member = project.objects.member(reference)
     if member is None:
-        _inherited(directive, name, auto, found)
+        not_found(directive, name)
         return None
     if not _is_accepted(directive, auto, reference, member):
         return None
@@ -423,8 +435,9 @@ def read_options(
     documenter : type of MatDocumenter
         The documenter; its `option_spec` names its options.
     config : Config
-        Sphinx's config: ``autodoc_default_options`` and
-        ``matlab_inherited_members``.
+        Sphinx's config: ``autodoc_default_options``, and
+        ``matlab_inherited_members``, which gives ``inherited-members`` to a
+        documenter that has the option and is given neither it nor its negation.
     written : mapping of str to str or None
         The options as a directive has them, unconverted.
     handed_on : mapping or None
@@ -454,6 +467,13 @@ def read_options(
         for name, value in dict(config.autodoc_default_options).items()
         if name in spec and value is not False and name not in replaced
     }
+    if (
+        config.matlab_inherited_members
+        and "inherited-members" in spec
+        and "inherited-members" not in replaced
+        and "inherited-members" not in config.autodoc_default_options
+    ):
+        defaults["inherited-members"] = None
     used = dict(defaults)
     added: dict[str, Any] = {}
     for name, value in written.items():
@@ -474,8 +494,6 @@ def read_options(
         friends = options.pop("friend-members")
         if "access-list-members" not in written:
             options["access-list-members"] = friends
-    if not config.matlab_inherited_members:
-        options.pop("inherited-members", None)
     for name, value in (handed_on or {}).items():
         if name in spec:
             options[name] = value
@@ -503,10 +521,6 @@ def split_argument(argument: str, syntax: ReferenceSyntax) -> domain.SplitSignat
 
 
 _OPTION_ERROR = "An option to {directive} is either unknown or has an invalid value: "
-_INHERITED_OFF = (
-    ":inherited-members: needs matlab_inherited_members = True in conf.py; the "
-    "inherited members are left out"
-)
 
 
 def directive_options(
@@ -534,8 +548,6 @@ def directive_options(
         source, line = directive.get_source_info()
         warn(domain.warning_at("directive", message, source, line), error=True)
         return None
-    if "inherited-members" in written and not directive.config.matlab_inherited_members:
-        _warn_at(directive, "directive", _INHERITED_OFF)
     return options
 
 
@@ -781,7 +793,8 @@ class MatDocumenter(Documenter):
         source = self.get_sourcename()
         self.add_line("", source)
         self.add_line(f".. mat:{name}:: {sig}", source)
-        if self.options.get("no-index") or self.options.get("noindex"):
+        no_index = self.options.get("no-index") or self.options.get("noindex")
+        if no_index or not subject.addressed:
             self.add_line("   :no-index:", source)
         described = subject.described or subject.reference
         self.add_line(f"   :reference: {described}", source)

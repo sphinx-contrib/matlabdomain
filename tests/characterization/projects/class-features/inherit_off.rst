@@ -17,4 +17,11 @@ Inherited members while matlab_inherited_members is off
 
 .. mat:autoclass:: Right
    :members:
+   :no-inherited-members:
    :no-index:
+
+.. mat:autoclass:: Left
+
+.. mat:autoclass:: Right
+
+.. mat:autoclass:: zoo.Top

@@ -11,6 +11,7 @@ mat:method /Bottom.m.jump 1 mat/ref/Bottom.m.jump.html Bottom.jump
 mat:method /Bottom.m.speak 1 mat/ref/Bottom.m.speak.html Bottom.speak
 mat:method /Bottom.m.swim 1 mat/ref/Bottom.m.swim.html Bottom.swim
 mat:method /Bottom.m.walk 1 mat/ref/Bottom.m.walk.html Bottom.walk
+mat:method /Right.m.walk 1 mat/ref/Right.m.walk.html Right.walk
 mat:staticmethod /Bottom.m.create 1 mat/ref/Bottom.m.create.html Bottom.create
 std:doc inherit -1 inherit.html Inherited members
 std:label genindex -1 genindex.html Index

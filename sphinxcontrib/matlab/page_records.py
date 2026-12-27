@@ -15,6 +15,7 @@ knows no file type.
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 from sphinxcontrib.matlab.index import Changes, ProjectIndex, Stamp
 from sphinxcontrib.matlab.model import (
@@ -234,6 +235,14 @@ class PageRecords:
     missing: dict[str, tuple[MissingTarget, ...]] = field(default_factory=dict)
     in_step: set[Output] = field(default_factory=set)
     output_pages: dict[Output, frozenset[str]] = field(default_factory=dict)
+    _noted: dict[str, set[tuple[str, bool]]] = field(
+        default_factory=dict, init=False, repr=False, compare=False
+    )
+    """What `note_described` compares a description with: made from `described`."""
+
+    def __getstate__(self) -> dict[str, Any]:
+        """Return what is stored: everything but what is made from it."""
+        return {**self.__dict__, "_noted": {}}
 
     # --- While a page is read -----------------------------------------------
 
@@ -246,9 +255,15 @@ class PageRecords:
             `True` when the page had no description of that object yet: the
             caller then writes the anchor and the index entry.
         """
-        earlier = self.described.get(description.page, ())
-        self.described[description.page] = (*earlier, description)
-        return all(_object(other) != _object(description) for other in earlier)
+        page, wanted = description.page, _object(description)
+        earlier = self.described.get(page, ())
+        noted = self._noted.get(page)
+        if noted is None:
+            noted = self._noted[page] = {_object(each) for each in earlier}
+        self.described[page] = (*earlier, description)
+        first = wanted not in noted
+        noted.add(wanted)
+        return first
 
     def note_rendered(
         self,
@@ -302,6 +317,7 @@ class PageRecords:
     def purge(self, page: str) -> None:
         """Remove everything the five per-page parts hold of a page."""
         self.described.pop(page, None)
+        self._noted.pop(page, None)
         self.rendered.pop(page, None)
         self.lookups.discard(page)
         self.linking.discard(page)

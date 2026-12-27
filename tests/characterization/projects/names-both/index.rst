@@ -46,9 +46,7 @@ One name for a property and a method
   :mat:meth:`/@Bin/level.m`
 * Inherited beside a private property: :mat:meth:`Keg.level`,
   :mat:meth:`/Keg.m.level`
-* Inherited from one class: :mat:attr:`Urn.level`, :mat:meth:`Urn.level`,
-  :mat:meth:`/Urn.m.level@Tank`
+* Inherited from one class: :mat:attr:`Urn.level`, :mat:meth:`Urn.level`
 * A property of its own: :mat:attr:`Jug.level`, :mat:meth:`Jug.level`
-* A method of its own: :mat:attr:`Pot.level`, :mat:meth:`Pot.level`,
-  :mat:attr:`/@Pot/Pot.m.level@Gauge`
+* A method of its own: :mat:attr:`Pot.level`, :mat:meth:`Pot.level`
 * From two classes: :mat:attr:`Duet.level`, :mat:meth:`Duet.level`

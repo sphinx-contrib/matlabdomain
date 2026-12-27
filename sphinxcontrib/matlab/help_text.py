@@ -26,7 +26,7 @@ from sphinxcontrib.matlab.resolution import (
     Found,
     Members,
     NameTable,
-    member_place,
+    member_found,
     resolve,
 )
 
@@ -634,10 +634,10 @@ class _Linker:
         row = self.names.by_reference(current_class)
         if row is None or not row.member_separator:
             return None
-        reference = current_class.with_member(key, row.member_separator)
         members = self.context.members
         known = None if members is None else members(current_class)
-        return self._member(member_place(self.names, reference, known, method=method))
+        found = member_found(self.names, row, key, known, method=method)
+        return self._member(found.reference)
 
     def _parentheses(self, target: _Target) -> bool:
         return target.object_type.parentheses and self.options.parentheses

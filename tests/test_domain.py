@@ -188,7 +188,7 @@ def bullets(*roles: str) -> str:
 
 def test_the_domain_class_has_a_directive_and_a_role_for_every_object_type():
     made = domain.domain_class(FileTypes([MFileType(), Toy()]))
-    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 45)
+    assert (made.name, made.label, made.data_version) == ("mat", "MATLAB", 46)
     assert sorted(made.directives) == [
         "attribute",
         "class",
@@ -795,6 +795,30 @@ def test_a_page_with_a_member_by_hand_shows_its_file(make_app, tmp_path):
     assert "another" in domain.of(app.env).records.lookups
 
 
+@pytest.mark.parametrize("shown", [False, True])
+def test_a_page_that_only_links_gives_no_warning_of_the_files(
+    make_app, tmp_path, shown
+):
+    """It is read again when they change, and the warnings are of who shows them."""
+    page = "* :mat:meth:`Boiler.drain`\n"
+    page += "\n.. mat:autoclass:: Boiler\n   :members:\n" if shown else ""
+    both = "classdef {}\nproperties\n{}\nend\nend\n"
+    code = {
+        "@Tank/Tank.m": both.format("Tank", "drain"),
+        "@Tank/drain.m": FUNCTION.format(name="drain"),
+        "@Boiler/Boiler.m": both.format("Boiler < Tank", "fill"),
+        "@Boiler/fill.m": FUNCTION.format(name="fill"),
+    }
+    source = tmp_path / "docs"
+    write(source, {"index": f"Title\n=====\n\n{page}"}, files=code)
+    app = make_app("html", srcdir=source)
+    app.build()
+    [rendered] = domain.of(app.env).records.rendered.values()
+    assert {"/@Boiler/Boiler.m", "/@Tank/Tank.m"} <= {str(file) for file in rendered}
+    warned = [line for line in warnings_of(app) if "mat.property_and_method" in line]
+    assert len(warned) == (2 if shown else 0)
+
+
 # --- Roles ------------------------------------------------------------------
 
 DESCRIBED = """\
@@ -1170,6 +1194,10 @@ TWINS = {
     "+geom/+deep/k.m": FUNCTION.format(name="k"),
     "Bad.m": "function = 1;\n",
     "+Bad/j.m": FUNCTION.format(name="j"),
+    # Boiler has the property, and inherits the method and drain.
+    "Tank.m": "classdef Tank\nmethods\nfunction level(t)\nend\n"
+    "function drain(t)\nend\nend\nend\n",
+    "Boiler.m": "classdef Boiler < Tank\nproperties\nlevel\nend\nend\n",
     # Two files of one class, beside its namespace.
     "v1/Two.m": "classdef Two\nend\n",
     "v2/Two.m": "classdef Two\nend\n",
@@ -1211,11 +1239,31 @@ PLACES = [
         ],
     ),
     (
-        ".. mat:method:: Cls.run@Base(a)\n",
-        ["- Cls.run@Base(a)"],
+        ".. mat:method:: Boiler.drain\n.. mat:attribute:: Boiler.level\n",
+        ["mat-/Boiler.m.drain Boiler.drain()", "mat-/Boiler.m.level Boiler.level"],
+        [],
+    ),
+    # Of a property and a method the inherited one has no address.
+    (
+        ".. mat:class:: Boiler\n\n   .. mat:method:: level\n"
+        "   .. mat:attribute:: level\n   .. mat:method:: drain\n\n"
+        ".. mat:method:: Boiler.level\n",
         [
-            "'Cls.run@Base' finds nothing: /Cls.m has no member run@Base; write "
-            "/Cls.m.run [mat.not_found]"
+            "mat-/Boiler.m class Boiler",
+            "- level()",
+            "mat-/Boiler.m.level level",
+            "mat-/Boiler.m.drain drain()",
+            "- Boiler.level()",
+        ],
+        [],
+    ),
+    # No path names the class that declares a member.
+    (
+        ".. mat:method:: /Boiler.m.level@Tank\n",
+        ["- /Boiler.m.level@Tank"],
+        [
+            "'/Boiler.m.level@Tank' finds nothing: /Boiler.m has no member level@Tank"
+            f"{_WRITE_IT} level@Tank in the content of its class [mat.not_found]"
         ],
     ),
     # In the namespace of a class, or one below it, a name means what it means in
@@ -2045,6 +2093,10 @@ def test_name_objects_gives_the_object_that_the_search_path_finds(make_app, tmp_
         "geom": "/+geom",
         "written": "written",
     }
+    # And the chosen description at each path, made once for all pages.
+    paths = domain.descriptions(app.env)
+    assert paths is domain.descriptions(app.env)
+    assert {paths[path].matlab_name for path in ("/+geom", "/+geom/")} == {"geom"}
 
 
 # --- Under -n ---------------------------------------------------------------

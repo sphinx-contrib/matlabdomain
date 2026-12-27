@@ -75,6 +75,17 @@
                                     <desc_content>
                                         <paragraph>
                                             JUMP Bottom jumps.
+                        <definition_list_item>
+                            <term>
+                                Inherited Members
+                            <definition>
+                                <comment xml:space="preserve">
+                                <raw format="html" xml:space="preserve">
+                                    <p class="mat-inherited">From <a href="#mat-/Left.m"><code>Left</code></a>: <code>leftProp</code>, <code>speak()</code></p>
+                                <raw format="html" xml:space="preserve">
+                                    <p class="mat-inherited">From <a href="#mat-/Right.m"><code>Right</code></a>: <code>swim()</code>, <a href="#mat-/Right.m.walk"><code>walk()</code></a></p>
+                                <raw format="html" xml:space="preserve">
+                                    <p class="mat-inherited">From <a href="#mat-/+zoo/Top.m"><code>zoo.Top</code></a>: <code>topProp</code>, <code>create()</code>, <code>Moved</code></p>
         <index entries="('single',\ 'Left\ (class\ in\ /)',\ 'mat-/Left.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
             <desc_signature _toc_name="Left" _toc_parts="('Left',)" classes="sig sig-object mat" ids="mat-/Left.m">
@@ -105,6 +116,22 @@
                             zoo.Top
                 <paragraph>
                     RIGHT The right side of the diamond.
+                <container classes="members">
+                    <definition_list>
+                        <definition_list_item>
+                            <term>
+                                Method Summary
+                            <definition>
+                                <comment xml:space="preserve">
+                                <index entries="('single',\ 'walk()\ (Right\ method)',\ 'mat-/Right.m.walk',\ '',\ None)">
+                                <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
+                                    <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/Right.m.walk">
+                                        <desc_name classes="sig-name descname" xml:space="preserve">
+                                            walk
+                                        <desc_parameterlist xml:space="preserve">
+                                    <desc_content>
+                                        <paragraph>
+                                            WALK Right walks.
         <index entries="('single',\ 'zoo.Top\ (class\ in\ /+zoo/)',\ 'mat-/+zoo/Top.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
             <desc_signature _toc_name="Top" _toc_parts="('zoo', 'Top')" classes="sig sig-object mat" ids="mat-/+zoo/Top.m">

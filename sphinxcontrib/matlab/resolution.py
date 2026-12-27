@@ -16,6 +16,7 @@ from contextlib import suppress
 from dataclasses import dataclass, field, replace
 from functools import cached_property, partial
 from itertools import takewhile
+from typing import NamedTuple
 
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
@@ -405,27 +406,44 @@ def _is_private(folder: PathReference) -> bool:
     return folder.folders[-1:] == ("private",)
 
 
+class InheritedMember(NamedTuple):
+    """Where a class gets a member of one key from.
+
+    Attributes
+    ----------
+    declared : PathReference
+        The path of the member in the class that declares it: ``/Tank.m.drain``.
+    beside : bool
+        Whether another member has the path under the class, ``/Boiler.m.level``:
+        of a property and a method of one name the class's own has it, else the
+        property.
+    """
+
+    declared: PathReference
+    beside: bool = False
+
+
 @dataclass(frozen=True)
 class MemberKeys(Collection[str]):
-    """The member keys of a class, with those that name two members.
-
-    A class may have a property and a method of one name from two classes. Its
-    own has the plain path, ``/Sub.m.level``, else the property; the other is
-    inherited, and its path holds the class that declares it,
-    ``/Sub.m.level@Base``.
+    """The member keys of a class, with where it inherits members from.
 
     Attributes
     ----------
     keys : frozenset of str
-        Every member key.
-    properties, methods : mapping of str to str
-        For each key whose property, or whose method, is that other one: the
-        MATLAB name of the class that declares it.
+        Every member key, those of the inherited members included.
+    properties : mapping of str to InheritedMember
+        The inherited properties.
+    others : mapping of str to InheritedMember
+        The inherited members of any other type.
     """
 
     keys: frozenset[str] = frozenset()
-    properties: Mapping[str, str] = field(default_factory=dict[str, str])
-    methods: Mapping[str, str] = field(default_factory=dict[str, str])
+    properties: Mapping[str, InheritedMember] = field(
+        default_factory=dict[str, InheritedMember]
+    )
+    others: Mapping[str, InheritedMember] = field(
+        default_factory=dict[str, InheritedMember]
+    )
 
     def __contains__(self, key: object) -> bool:
         """Return whether the class has a member of this key."""
@@ -439,50 +457,34 @@ class MemberKeys(Collection[str]):
         """Return the number of keys."""
         return len(self.keys)
 
+    def inherited(self, key: str, *, method: bool) -> InheritedMember | None:
+        """Return where the member that a key names comes from.
+
+        Parameters
+        ----------
+        key : str
+            A member key.
+        method : bool
+            Of a property and a method of the key, take the method.
+
+        Returns
+        -------
+        InheritedMember or None
+            `None` for a member that the class declares itself.
+        """
+        asked, other = self.properties.get(key), self.others.get(key)
+        if method:
+            asked, other = other, asked
+        # One that is beside another leaves the key to it: the class's own.
+        return asked or (None if other is None or other.beside else other)
+
 
 Members = Callable[[PathReference], Collection[str] | None]
 """Gives the member keys of a file; `None` when nobody knows them.
 
-`MemberKeys` also tell the property from the method of one key; any other
-collection has no two members of one key.
+`MemberKeys` also tell what a class inherits. The members of any other
+collection are taken to be the file's own.
 """
-
-
-def member_place(
-    table: "NameTable",
-    reference: PathReference,
-    known: Collection[str] | None,
-    *,
-    method: bool,
-) -> PathReference:
-    """Return the path of the member that a key names in a class.
-
-    Parameters
-    ----------
-    table : NameTable
-        The rows of the project.
-    reference : PathReference
-        The class's file with the key: ``/Sub.m.level``.
-    known : collection of str or None
-        What `Members` gives for the class.
-    method : bool
-        Of a property and a method of the key, return the method.
-
-    Returns
-    -------
-    PathReference
-        ``reference``, the method file beside a property of its name, or the
-        path of the inherited one of the two, ``/Sub.m.level@Base``.
-    """
-    if isinstance(known, MemberKeys) and reference.member is not None:
-        others = known.methods if method else known.properties
-        declared_by = others.get(reference.member)
-        if declared_by is not None and reference.parent is not None:
-            return reference.parent.with_member(
-                reference.member, reference.separator, declared_by
-            )
-    beside = table.method_beside(reference) if method else None
-    return beside or reference
 
 
 # --- The result -------------------------------------------------------------
@@ -503,20 +505,29 @@ class Found:
         A folder that is searched for names has the file: not when a path, the
         current class or a private folder gave it.
     placed : PathReference or None
-        For the one of a property and a method of one name whose path is not
-        the row's with the key, its path (`member_place`).
+        For the method file beside a property of its name, its path: the
+        property has the row's with the key.
+    inherited : InheritedMember or None
+        For a member that the row's class inherits, where it comes from.
     """
 
     entry: Entry
     member: str | None = None
     by_name: bool = False
     placed: PathReference | None = None
+    inherited: InheritedMember | None = None
 
     @property
     def reference(self) -> PathReference:
-        """The object's reference; a member's is made with the row's separator."""
+        """The object's reference; a member's is made with the row's separator.
+
+        For an inherited member whose path under the class is another member's
+        it is that in the class that declares it.
+        """
         if self.placed is not None:
             return self.placed
+        if self.inherited is not None and self.inherited.beside:
+            return self.inherited.declared
         if self.member is None:
             return self.entry.reference
         return self.entry.reference.with_member(
@@ -540,6 +551,47 @@ class NotFound:
 
     other: Found | None = None
     lacking: Found | None = None
+
+
+def member_found(
+    table: NameTable,
+    entry: Entry,
+    key: str,
+    known: Collection[str] | None,
+    *,
+    method: bool,
+    by_name: bool = False,
+) -> Found:
+    """Return the member that a key names in a class.
+
+    Parameters
+    ----------
+    table : NameTable
+        The rows of the project.
+    entry : Entry
+        The row of the class.
+    key : str
+        The member key.
+    known : collection of str or None
+        What `Members` gives for the class.
+    method : bool
+        Of a property and a method of the key, return the method.
+    by_name : bool
+        `Found.by_name`.
+
+    Returns
+    -------
+    Found
+        The member, whether or not the class has it.
+    """
+    inherited = None
+    if isinstance(known, MemberKeys):
+        inherited = known.inherited(key, method=method)
+    placed = None
+    if method and inherited is None:
+        own = entry.reference.with_member(key, entry.member_separator)
+        placed = table.method_beside(own)
+    return Found(entry, key, by_name, placed, inherited)
 
 
 # --- The lookup -------------------------------------------------------------
@@ -665,10 +717,10 @@ class _Search:
         methods (``tests/matlab_runs/matlab-checks-24.md``, sections 1 and 4).
         """
         method = not takes_property(self.context.accepts)
-        reference = entry.reference.with_member(key, entry.member_separator)
         known = None if self.members is None else self.members(entry.reference)
-        placed = member_place(self.table, reference, known, method=method)
-        return Found(entry, key, by_name, None if placed == reference else placed)
+        return member_found(
+            self.table, entry, key, known, method=method, by_name=by_name
+        )
 
     # The steps.
 
@@ -680,21 +732,14 @@ class _Search:
             return found
         if self.with_key(found.entry, found.member) is None:
             return None
-        return found if self._declared(found) else None
-
-    def _declared(self, found: Found) -> bool:
-        """Whether a path of an inherited member names the class that declares it."""
-        reference = found.reference
-        if reference.declared_by is None or self.members is None:
-            return True
-        known = self.members(found.entry.reference)
-        if isinstance(known, MemberKeys):
-            others = (known.properties, known.methods)
-            return any(
-                each.get(reference.member or "") == reference.declared_by
-                for each in others
-            )
-        return known is None
+        known = None if self.members is None else self.members(found.entry.reference)
+        if found.placed is not None or not isinstance(known, MemberKeys):
+            return found
+        # Of a property and a method the property has the path, or the class's own.
+        inherited = known.inherited(found.member, method=False)
+        if inherited is not None and inherited.beside:
+            return found
+        return replace(found, inherited=inherited)
 
     def in_class(self, text: str) -> Found | None:
         """Return the member of the current class with this key.
@@ -904,8 +949,7 @@ def row_for(table: NameTable, path: str) -> Found | None:
         if reference.member is not None and file is not None:
             entry = table.by_reference(file)
             if entry is not None and entry.member_separator == reference.separator:
-                placed = None if reference.declared_by is None else reference
-                return Found(entry, reference.member, placed=placed)
+                return Found(entry, reference.member)
     return next(map(Found, table.by_text(path)), None)
 
 
@@ -946,7 +990,8 @@ def resolve(
     -------
     Found or NotFound
         `Found` when ``context.accepts`` takes the object. Otherwise
-        `NotFound`, whose `other` is the object it does not take.
+        `NotFound`, whose `other` is the object it does not take. An inherited
+        member that is not taken leaves the text to what it finds without it.
     """
     text = _lookup_text(text)
     if not text:
@@ -960,7 +1005,29 @@ def resolve(
         return NotFound()
     if found is None:
         return NotFound(lacking=search.lacking)
-    return found if _accepted(found, context.accepts) else NotFound(found)
+    if _accepted(found, context.accepts):
+        return found
+    if found.inherited is not None and members is not None:
+        # A caller that takes no members, such as the role of classes: what the
+        # class only inherits does not hide a class or a function of the name.
+        again = resolve(table, text, context, _own_only(members), fold=fold)
+        if isinstance(again, Found):
+            return again
+    return NotFound(found)
+
+
+def _own_only(members: Members) -> Members:
+    """Return what gives the members that a class declares itself."""
+
+    def own(file: PathReference) -> Collection[str] | None:
+        known = members(file)
+        return (
+            frozenset(known) - {*known.properties, *known.others}
+            if isinstance(known, MemberKeys)
+            else known
+        )
+
+    return own
 
 
 def find_file(table: NameTable, name: str, context: Context) -> Found | None:
@@ -1300,7 +1367,7 @@ def _paths_ending(table: NameTable, text: str) -> list[str]:
     member = ""
     whole = parse_reference(f"/{text}", table.syntax)
     if whole is not None and whole.member is not None and whole.parent is not None:
-        member = whole.member_text
+        member = f"{whole.separator}{whole.member}"
         text = str(whole.parent)[1:]
     end = f"/{text.rstrip('/')}"
     found = []

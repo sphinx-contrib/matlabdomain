@@ -14,22 +14,28 @@ for a property's flag ``read-only``. The module keeps no
 state, and names no file type and no extension.
 """
 
-from collections.abc import Callable, Mapping
-from typing import Any, cast
+from collections.abc import Callable, Iterator, Mapping, Sequence
+from contextlib import suppress
+from html import escape
+from typing import Any, ClassVar, NamedTuple, Self, TypeVar, cast
 
+from docutils import nodes
 from docutils.parsers.rst import directives
 from sphinx import addnodes
 from sphinx.addnodes import desc_signature
 from sphinx.application import Sphinx
-from sphinx.config import Config
+from sphinx.builders import Builder
+from sphinx.errors import NoUri
 from sphinx.locale import _
+from sphinx.transforms.post_transforms import SphinxPostTransform
+from sphinx.util.docutils import SphinxDirective
+from sphinx.util.nodes import make_refnode
 
 from sphinxcontrib.matlab import domain
 from sphinxcontrib.matlab.documenters import (
     BASE_OPTIONS,
     MEMBER_OPTIONS,
     Auto,
-    Callback,
     MatDocumenter,
     Pages,
     Subject,
@@ -51,13 +57,14 @@ from sphinxcontrib.matlab.model import (
     Event,
     Method,
     Object,
-    ProjectWarning,
     Property,
 )
 from sphinxcontrib.matlab.naming import PathReference
 from sphinxcontrib.matlab.objects import Superclass
-from sphinxcontrib.matlab.reporting import warn
+from sphinxcontrib.matlab.page_records import Described
 from sphinxcontrib.matlab.resolution import Found
+
+_T = TypeVar("_T")
 
 # --- The hand-written directives with their flags ---------------------------
 
@@ -177,6 +184,236 @@ def _arguments(method: Method, *, keep_self: bool) -> str | None:
     return f"({', '.join(names)})" if names else None
 
 
+# --- The inherited list -----------------------------------------------------
+
+INHERITED_LIST = "inheritedlist"
+"""The directive that a class documenter writes for the list; not for a page."""
+_INHERITED_SECTION = "Inherited Members"
+_LISTS = "mat:inherited_lists"
+
+
+class _Line(NamedTuple):
+    """The line of one superclass: what every class with the same line shares."""
+
+    owner: str
+    """The path of the superclass."""
+    name: str
+    members: tuple[tuple[str, str], ...]
+    """The text of each member and its path in the superclass."""
+
+
+class _ShownList(NamedTuple):
+    """The inherited list of one class."""
+
+    heir: str
+    """How the path of a member of the class starts: ``/Boiler.m.``."""
+    lines: tuple[_Line, ...]
+    beside: frozenset[str]
+    """The paths of the members whose path under the class is another's."""
+
+
+class inherited_line(nodes.General, nodes.Element):
+    """One line of an inherited list, until a page is written.
+
+    A class with many superclasses inherits hundreds of members, so a line is one
+    node that holds what it shows, and no name in it is looked up by its text.
+    """
+
+
+class InheritedList(SphinxDirective):
+    """The lines that a class documenter left for this place of the page."""
+
+    required_arguments = 1
+
+    def run(self) -> list[nodes.Node]:
+        """Return one node for each line."""
+        lists: list[_ShownList] = self.env.temp_data.get(_LISTS) or []
+        number = self.arguments[0]
+        # Only a class documenter writes the directive, with a number it has.
+        if not number.isdecimal() or int(number) >= len(lists):
+            raise self.error(f"{self.name} is not for a page.")
+        shown = lists[int(number)]
+        return [
+            inherited_line("", line=line, heir=shown.heir, beside=shown.beside)
+            for line in shown.lines
+        ]
+
+
+class _Name(NamedTuple):
+    """One name of a line, with the description it links to."""
+
+    text: str
+    described: Described | None
+
+
+class _Links:
+    """What the names of the inherited lists link to, for one state of the pages."""
+
+    def __init__(self, descriptions: Mapping[str, Described]) -> None:
+        self.descriptions = descriptions
+        self._made: dict[_Line, tuple[_Name, ...]] = {}
+        self._html: dict[_Line, _Html] = {}
+
+    def names(self, node: inherited_line) -> tuple[tuple[_Name, ...], bool]:
+        """Return the names of a line, and whether other classes share them.
+
+        A name links to the member under the class when a page describes it there,
+        else to that in the superclass, else it is text.
+        """
+        line: _Line = node["line"]
+        names = self._made.get(line)
+        if names is None:
+            find = self.descriptions.get
+            names = self._made[line] = (
+                _Name(line.name, find(line.owner)),
+                *(_Name(text, find(path)) for text, path in line.members),
+            )
+        heir, beside = node["heir"], node["beside"]
+        own = {
+            number: described
+            for number, (text, path) in enumerate(line.members, 1)
+            if (described := self.descriptions.get(heir + text.removesuffix("()")))
+            and path not in beside
+        }
+        if not own:
+            return names, True
+        return tuple(
+            _Name(name.text, own.get(number, name.described))
+            for number, name in enumerate(names)
+        ), False
+
+    def html(self, node: inherited_line, uri: Callable[[str], str]) -> str:
+        """Return the HTML of a line; ``uri`` gives the address of a page."""
+        names, shared = self.names(node)
+        line: _Line = node["line"]
+        made = self._html.get(line) if shared else None
+        if made is None:
+            made = _Html.of(names)
+            if shared:
+                self._html[line] = made
+        return made.text(uri)
+
+
+def _sentence(names: Sequence[_T]) -> Iterator[_T | str]:
+    """Yield the parts of a line: ``From Tank: Volume, drain()``."""
+    before, _name, after = str(_("From %s:")).partition("%s")
+    yield before
+    yield names[0]
+    yield after
+    for number, name in enumerate(names[1:]):
+        yield ", " if number else " "
+        yield name
+
+
+class _Html(NamedTuple):
+    """The HTML of a line, but for the addresses of the pages it links to."""
+
+    pieces: tuple[str, ...]
+    pages: tuple[str, ...]
+    """The page whose address stands after each piece but the last."""
+
+    @classmethod
+    def of(cls, names: tuple[_Name, ...]) -> Self:
+        pieces, pages = ['<p class="mat-inherited">'], []
+        for part in _sentence(names):
+            if isinstance(part, str):
+                pieces[-1] += escape(part)
+                continue
+            code = f"<code>{escape(part.text)}</code>"
+            if part.described is None:
+                pieces[-1] += code
+                continue
+            pieces[-1] += '<a href="'
+            pages.append(part.described.page)
+            pieces.append(f'#{escape(part.described.anchor)}">{code}</a>')
+        pieces[-1] += "</p>\n"
+        return cls(tuple(pieces), tuple(pages))
+
+    def text(self, uri: Callable[[str], str]) -> str:
+        first, *others = self.pieces
+        addresses = {page: escape(uri(page)) for page in set(self.pages)}
+        return first + "".join(
+            addresses[page] + piece
+            for page, piece in zip(self.pages, others, strict=True)
+        )
+
+
+def _paragraph(
+    names: tuple[_Name, ...], builder: Builder, docname: str
+) -> nodes.paragraph:
+    """Return a line for a builder that writes no HTML pages, with Sphinx's links."""
+    paragraph = nodes.paragraph(classes=["mat-inherited"])
+    for part in _sentence(names):
+        if isinstance(part, str):
+            paragraph += nodes.Text(part)
+            continue
+        code: nodes.Element = nodes.literal(part.text, part.text)
+        if (described := part.described) is not None:
+            # A page that is not in the document that is written has no address.
+            with suppress(NoUri):
+                code = make_refnode(
+                    builder, docname, described.page, described.anchor, code
+                )
+        paragraph += code
+    return paragraph
+
+
+def inherited_links(app: Sphinx) -> type[SphinxPostTransform]:
+    """Return the transform that writes the lines of the inherited lists.
+
+    Parameters
+    ----------
+    app : Sphinx
+        The application, whose builder says how a line is written.
+
+    Returns
+    -------
+    type of SphinxPostTransform
+        A new class for each setup, since it keeps finished lines: most classes
+        share theirs with others.
+    """
+
+    class _InheritedLinks(SphinxPostTransform):
+        default_priority = 5
+        links: ClassVar[_Links] = _Links({})
+
+        def run(self, **kwargs: Any) -> None:  # noqa: ARG002 - Sphinx's
+            """Replace each line of the page."""
+            lines = list(self.document.findall(inherited_line))
+            if not lines:
+                return
+            descriptions = domain.descriptions(self.env)
+            if type(self).links.descriptions is not descriptions:
+                type(self).links = _Links(descriptions)
+            links, builder = type(self).links, app.builder
+            docname = self.env.docname
+
+            def uri(page: str) -> str:
+                if page == docname:
+                    return ""
+                return builder.get_relative_uri(docname, page)
+
+            for node in lines:
+                if builder.name in _HTML_PAGES:
+                    made = nodes.raw("", links.html(node, uri), format="html")
+                else:
+                    made = _paragraph(links.names(node)[0], builder, docname)
+                node.replace_self(made)
+
+    return _InheritedLinks
+
+
+_HTML_PAGES = frozenset({"html", "dirhtml"})
+"""The builders whose pages get finished HTML. Others change links afterwards."""
+
+
+def _kind(subject: Subject) -> int:
+    """Return the place of an inherited member in its line, by its kind."""
+    if isinstance(subject.object, Property):
+        return 0
+    return 1 if isinstance(subject.object, Method) else 2
+
+
 # --- The class --------------------------------------------------------------
 
 _SECTIONS = (
@@ -224,18 +461,18 @@ class ClassDocumenter(MatDocumenter):
     def lead(self) -> tuple[str, ...]:
         """Return the line of superclasses, with ``show-inheritance``.
 
-        The page looks superclasses up with ``inherited-members`` too, so both
+        The page looks superclasses up for the inherited members too, so both
         give the warnings of their names.
         """
         shown = self.options.get("show-inheritance")
-        if not shown and "inherited-members" not in self.options:
+        members = self.options.get("members")
+        if not shown and not members:
             return ()
         reference = self._subject().reference
         objects = self.project.objects
         links = [self._superclass(each) for each in objects.superclasses(reference)]
-        if "inherited-members" in self.options:
-            stop = self.options["inherited-members"]
-            for above in objects.inherited(reference, stop).classes:
+        if members:
+            for above in objects.inherited(reference).classes:
                 for superclass in objects.superclasses(above):
                     self._warn_superclass(above, superclass)
         if not shown or not links:
@@ -297,7 +534,11 @@ class ClassDocumenter(MatDocumenter):
         return (constructor,) if constructor.text.strip() else (own,)
 
     def _candidates(self) -> list[Subject]:
-        """Return the class's own members, then those it inherits."""
+        """Return the class's own members, then those it inherits.
+
+        An inherited one that is described in full has the reference it is
+        described under.
+        """
         subject = self._subject()
         reference = subject.reference
         files, objects = self.project.index.files, self.project.objects
@@ -310,26 +551,29 @@ class ClassDocumenter(MatDocumenter):
             )
             for member in self._class().members
         ]
+        inheritance = domain.load_superclasses(self.env, reference)
+        in_full = frozenset(inheritance.classes)
         if "inherited-members" not in self.options:
-            return candidates
-        stop = self.options["inherited-members"]
-        inheritance = objects.inherited(reference, stop)
-        # The path of a member depends on the superclasses beyond ``stop`` too.
-        for superclass in objects.inherited(reference).classes:
-            domain.load(self.env, superclass)
-        for warning in inheritance.warnings:
-            domain.note_text_warning(
-                self.env, warning.subtype, warning.message, reference, warning.line
+            in_full = frozenset()
+        elif stop := self.options["inherited-members"]:
+            in_full = objects.reached(reference, stop)
+        separator = files[reference].member_separator
+        beside = {id(each) for each in inheritance.beside}
+        for each in inheritance.members:
+            member, owner = each.member, each.owner
+            described = (
+                reference.with_member(member.key, separator)
+                if owner in in_full
+                else None
             )
-        for inherited in inheritance.members:
-            member, owner = inherited.member, inherited.owner
             candidates.append(
                 Subject(
-                    objects.reference_of(owner, member),
+                    each.reference,
                     member,
                     files[_lines_in(member, owner)],
                     owner=owner,
-                    described=inherited.reference,
+                    described=described,
+                    addressed=id(each) not in beside,
                 )
             )
         return candidates
@@ -354,7 +598,9 @@ class ClassDocumenter(MatDocumenter):
         return 4 if isinstance(member, Event) else None
 
     def document_members(self, all_members: bool = False) -> None:  # noqa: ARG002 - Sphinx's
-        """Write the selected members in their sections."""
+        """Write the selected members in their sections, then the inherited list."""
+        if not self.options.get("members"):
+            return
         selected = select_members(
             self,
             self._candidates(),
@@ -368,11 +614,16 @@ class ClassDocumenter(MatDocumenter):
             reference = self._subject().reference
             self.warn("not_found", _NOT_A_MEMBER.format(name=name, reference=reference))
         sections: list[list[Subject]] = [[] for _ in _SECTIONS]
+        inherited: list[Subject] = []
+        reference = self._subject().reference
         for member in selected.members:
+            if member.owner != reference and member.described is None:
+                inherited.append(member)
+                continue
             place = self._section(member)
             if place is not None:
                 sections[place].append(member)
-        if not any(sections):
+        if not any(sections) and not inherited:
             return
         no_index = self.options.get("no-index") or self.options.get("noindex")
         handed_on = {"no-index": True} if no_index else None
@@ -392,8 +643,55 @@ class ClassDocumenter(MatDocumenter):
                 for member in members:
                     run_inside(self, _documenter(member.object), member, handed_on)
                 self.indent = self.indent[: -len(self.content_indent)]
+            if inherited:
+                self._write_inherited(inherited)
         finally:
             self.indent = outer
+
+    def _write_inherited(self, members: list[Subject]) -> None:
+        """Write the inherited list: a directive that has its lines already."""
+        reference = self._subject().reference
+        separator = self.project.index.files[reference].member_separator
+        by_owner: dict[PathReference | None, list[Subject]] = {}
+        for member in sorted(members, key=_kind):
+            by_owner.setdefault(member.owner, []).append(member)
+        owners = self.project.objects.inherited(reference).classes
+        lines = tuple(
+            self._line(owner, by_owner[owner]) for owner in owners if owner in by_owner
+        )
+        shown = _ShownList(
+            f"{reference}{separator}",
+            lines,
+            frozenset(str(each.reference) for each in members if not each.addressed),
+        )
+        kept = cast(list[_ShownList], self.env.temp_data.setdefault(_LISTS, []))
+        kept.append(shown)
+        # Its links change with the descriptions of other pages.
+        self.project.records.note_link(self.env.docname)
+        self.write(_INHERITED_SECTION)
+        self.indent += self.content_indent
+        self.write("..")
+        self.write("")
+        self.write(f".. mat:{INHERITED_LIST}:: {len(kept) - 1}")
+        self.write("")
+
+    def _line(self, owner: PathReference, members: list[Subject]) -> _Line:
+        """Return the line of one superclass."""
+        name = self.project.index.files[owner].matlab_name or str(owner)
+        call = "()" if self.config.add_function_parentheses else ""
+        return _Line(
+            str(owner),
+            name,
+            tuple(
+                (
+                    f"{each.object.key}{call}"
+                    if isinstance(each.object, Method)
+                    else each.object.key,
+                    str(each.reference),
+                )
+                for each in members
+            ),
+        )
 
 
 # --- The members ------------------------------------------------------------
@@ -579,34 +877,5 @@ def _group(subject: Subject) -> int:
     return _documenter(subject.object).member_order
 
 
-# --- The callback -----------------------------------------------------------
-
-_INHERITED_DEFAULT = (
-    "autodoc_default_options sets inherited-members, which needs "
-    "matlab_inherited_members = True in conf.py; the inherited members are "
-    "left out"
-)
-
-
-def check_inherited_members(app: Sphinx, config: Config) -> None:  # noqa: ARG001 - Sphinx's
-    """Warn once when the defaults ask for inherited members the setting forbids.
-
-    Parameters
-    ----------
-    app : Sphinx
-        The application.
-    config : Config
-        Its config, after ``config-inited``.
-    """
-    defaults = dict(config.autodoc_default_options)
-    if config.matlab_inherited_members:
-        return
-    if defaults.get("inherited-members", False) is not False:
-        warn(ProjectWarning("directive", _INHERITED_DEFAULT))
-
-
-PAGES = Pages(
-    (ClassDocumenter, MethodDocumenter, AttributeDocumenter, EventDocumenter),
-    (Callback("config-inited", check_inherited_members),),
-)
+PAGES = Pages((ClassDocumenter, MethodDocumenter, AttributeDocumenter, EventDocumenter))
 """The page part of the core's documenters of a class and its members."""

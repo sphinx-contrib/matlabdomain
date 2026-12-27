@@ -45,7 +45,7 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     bringing_folder,
     folder_namespace,
-    is_method_file_key,
+    is_member_key,
     matlab_name,
     namespace_reference,
     not_callable_reason,
@@ -493,7 +493,7 @@ class ProjectIndex:
         """Yield each method file with the member of its class that has its stem."""
         for reference, record in self.files.items():
             stem = reference.stem or ""
-            if record.method_of is not None and is_method_file_key(stem):
+            if record.method_of is not None and is_member_key(stem):
                 separator = self.files[record.method_of].member_separator
                 yield (
                     reference,

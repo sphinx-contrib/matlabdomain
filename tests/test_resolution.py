@@ -44,6 +44,7 @@ from sphinxcontrib.matlab.resolution import (
     Context,
     Entry,
     Found,
+    InheritedMember,
     MemberKeys,
     NameTable,
     NotFound,
@@ -177,6 +178,7 @@ SEARCH_PATH = (
 MEMBERS = {
     "/C.m": {"area", "size", "C"},
     "/App.m": {"area"},
+    "/+pkg/App.m": {"run"},
     "/Box.m": {"Box", "open"},
     "/Odd.m": {"m"},
     "/@EdgeBox/EdgeBox.m": {"open"},
@@ -281,57 +283,114 @@ def accepts(role):
     return role_accepts(role, OBJECT_TYPES)
 
 
-#: ``Sub`` inherits the property and the method; ``Own`` has one itself.
-BOTH = {
-    "/Sub.m": MemberKeys(frozenset({"level"}), methods={"level": "geom.Base"}),
-    "/Own.m": MemberKeys(frozenset({"level"}), properties={"level": "Base"}),
-    "/Plain.m": MemberKeys(frozenset({"level"})),
-    "/Set.m": {"level"},
-}
+#: What ``Sub`` inherits: `drain`, and of three names a property, a method or both.
+SUB = MemberKeys(
+    frozenset({"size", "drain", "level", "area", "run"}),
+    properties={
+        "level": InheritedMember(ref("/Prop.m.level")),
+        "run": InheritedMember(ref("/Prop.m.run"), beside=True),
+    },
+    others={
+        "drain": InheritedMember(ref("/Tank.m.drain")),
+        "level": InheritedMember(ref("/Meth.m.level"), beside=True),
+        "area": InheritedMember(ref("/Meth.m.area"), beside=True),
+    },
+)
+WITH_SUB = NameTable(
+    [
+        _entry("/Sub.m", "Sub", CLASS),
+        _entry("/drain.m", "drain", FUNCTION),
+        _entry("/@Pair/Pair.m", "Pair", CLASS),
+    ],
+    SYNTAX,
+    METHODS,
+    [ROOT],
+    BESIDE,
+)
+
+
+def sub_members(file):
+    return SUB if file == ref("/Sub.m") else MemberKeys(frozenset({"area"}))
+
+
+# Each row: a key, whether the method is asked for, the member's path in the
+# class that declares it, `None` for the class's own, and the path of what is found.
+SUB_KEYS = [
+    ("size", False, None, "/Sub.m.size"),
+    ("size", True, None, "/Sub.m.size"),
+    ("drain", False, "/Tank.m.drain", "/Sub.m.drain"),
+    ("drain", True, "/Tank.m.drain", "/Sub.m.drain"),
+    # Both are inherited: the property has the path.
+    ("level", False, "/Prop.m.level", "/Sub.m.level"),
+    ("level", True, "/Meth.m.level", "/Meth.m.level"),
+    # The class's own property, and an inherited method.
+    ("area", False, None, "/Sub.m.area"),
+    ("area", True, "/Meth.m.area", "/Meth.m.area"),
+    # The class's own method, and an inherited property.
+    ("run", False, "/Prop.m.run", "/Prop.m.run"),
+    ("run", True, None, "/Sub.m.run"),
+]
+
+
+@pytest.mark.parametrize(("key", "method", "declared", "reference"), SUB_KEYS)
+def test_an_inherited_member_is_found_by_name_and_in_its_class(
+    key, method, declared, reference
+):
+    """tests/matlab_runs/matlab-checks-24.md, sections 4 and 5."""
+    inherited = SUB.inherited(key, method=method)
+    assert (inherited and inherited.declared) == (declared and ref(declared))
+    accepted = accepts("meth" if method else "attr")
+    in_sub = Context(current_class=ref("/Sub.m"), accepts=accepted)
+    # In the class `drain` is the member, not the function.
+    for text, context in ((f"Sub.{key}", Context(accepts=accepted)), (key, in_sub)):
+        found = resolve(WITH_SUB, text, context, sub_members)
+        assert isinstance(found, Found)
+        assert (found.entry.reference, found.member) == (ref("/Sub.m"), key)
+        assert found.inherited == inherited
+        assert found.reference == ref(reference)
 
 
 @pytest.mark.parametrize(
-    ("text", "role", "finds"),
+    ("text", "expected"),
     [
-        ("Sub.level", "attr", "/Sub.m [level]"),
-        ("Sub.level", "meth", "/Sub.m [level: /Sub.m.level@geom.Base]"),
-        ("Sub.level", None, "/Sub.m [level: /Sub.m.level@geom.Base]"),
-        ("Own.level", "attr", "/Own.m [level: /Own.m.level@Base]"),
-        ("Own.level", "meth", "/Own.m [level]"),
-        ("Plain.level", None, "/Plain.m [level]"),
-        # The path finds what it says, whatever the role.
-        ("/Sub.m.level", "meth", "/Sub.m [level]"),
-        (
-            "/Sub.m.level@geom.Base",
-            "attr",
-            "/Sub.m [level: /Sub.m.level@geom.Base]",
-        ),
-        ("/Own.m.level@Base", None, "/Own.m [level: /Own.m.level@Base]"),
-        ("/Sub.m.level@Base", None, "-"),
-        ("/Plain.m.level@Base", None, "-"),
-        ("/Set.m.level@Base", None, "-"),
-        # Nobody knows its members.
-        ("/Unknown.m.level@Base", None, "/Unknown.m [level: /Unknown.m.level@Base]"),
+        ("drain", "/drain.m"),
+        # Nothing else has the name, or the class declares the member itself.
+        ("area", "- /Sub.m [area]"),
+        ("size", "- /Sub.m [size]"),
+        ("Sub.drain", "- /Sub.m [drain]"),
+        ("/Sub.m.drain", "- /Sub.m [drain]"),
     ],
 )
-def test_a_property_and_a_method_of_one_name_from_two_classes(text, role, finds):
-    """tests/matlab_runs/matlab-checks-24.md, sections 4 and 5."""
-    names = ("Sub", "Own", "Plain", "Set", "Unknown")
-    table = NameTable(
-        [_entry(f"/{name}.m", name, CLASS) for name in names], SYNTAX, None, [ROOT]
-    )
+def test_an_inherited_member_hides_nothing_from_a_role_without_members(text, expected):
+    context = Context(current_class=ref("/Sub.m"), accepts=accepts("func"))
+    assert outcome(resolve(WITH_SUB, text, context, sub_members)) == expected
+
+
+@pytest.mark.parametrize("role", ["attr", "meth", None])
+@pytest.mark.parametrize(
+    ("text", "declared"),
+    [
+        ("/Sub.m.size", None),
+        ("/Sub.m.drain", "/Tank.m.drain"),
+        ("/Sub.m.level", "/Prop.m.level"),
+        ("/Sub.m.area", None),
+        ("/Sub.m.run", None),
+        # A method file beside a property of its name is the class's own method.
+        ("/@Pair/area.m", None),
+    ],
+)
+def test_a_path_finds_the_member_that_has_it_whatever_the_role(text, declared, role):
     context = Context(accepts=None if role is None else accepts(role))
-    result = resolve(table, text, context, lambda file: BOTH.get(str(file)))
-    assert outcome(result) == finds
-    if role is None:
-        # Without members, only a path tells the two apart.
-        assert outcome(resolve(table, "/Sub.m.level@x", context)) == (
-            "/Sub.m [level: /Sub.m.level@x]"
-        )
+    found = resolve(WITH_SUB, text, context, sub_members)
+    assert isinstance(found, Found)
+    assert found.reference == ref(text)
+    assert (found.inherited and found.inherited.declared) == (
+        declared and ref(declared)
+    )
 
 
 def test_the_member_keys_are_a_collection_of_the_keys():
-    keys = MemberKeys(frozenset({"level"}), methods={"level": "Base"})
+    keys = MemberKeys(frozenset({"level"}))
     assert ("level" in keys, "Base" in keys, [*keys], len(keys)) == (
         True,
         False,
@@ -372,6 +431,8 @@ LOOKUPS = [
     ("./open.m", IN_EDGEBOX, "/@EdgeBox/EdgeBox.m [open]"),
     # In the text of a file, from its own folder.
     ("./g.m", replace(IN_LIB, own_folder=ref("/alpha/")), "/alpha/g.m"),
+    # No path names the class that declares an inherited member.
+    ("/C.m.area@App", NONE, "-? /C.m [area@App]"),
     ("./+pkg", AT_ROOT, "-"),
     ("sub", IN_ALPHA, "-"),
     (".", IN_ALPHA, "-"),
@@ -393,6 +454,8 @@ LOOKUPS = [
     # Step 2.2: names in the namespace, before the current folder.
     ("App", IN_PKG, "/+pkg/App.m"),
     ("App", replace(IN_PKG, current_folder=ROOT), "/+pkg/App.m"),
+    # The file is chosen before its member: /App.m has the member.
+    ("App.area", IN_PKG, "-? /+pkg/App.m [area]"),
     ("tool", IN_PKG, "/lib/+pkg/tool.m"),
     ("Deep", IN_PKG, "/lib/+pkg/@Deep/Deep.m"),
     ("late", IN_PKG, "-"),
@@ -1000,6 +1063,7 @@ NEAR_MISSES = [
     # The end of a folder's name is no folder.
     ("kg/tool.m", NONE, NO_NAME, ()),
     ("x/y.m", NONE, NO_NAME, ()),
+    ("//f.m", NONE, None, ()),
     # A stem: a private file, and one without a MATLAB name.
     ("edge", AT_ROOT, NOT_BY_NAME, ("/@EdgeBox/private/edge.m",)),
     ('say "hi"', NONE, NOT_BY_NAME, ('/say "hi".m',)),

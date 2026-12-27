@@ -53,7 +53,7 @@ class HelpContext:
 
 - `reference`: the **path reference** of the object whose help text it is. A name that finds this object is not linked.
 - `lookup`: the `resolution.Context` every name is looked up with. It is `index.text_context` of the object's file, so a name finds from there what MATLAB finds when it runs the code of the file. The documenter sets `current_class` to the file of the class when the object is a class or a **member** of one, and `accepts` to the object types of the file types, so the name of a folder or a namespace is not linked.
-- `member`: gives the parsed member with that reference, or `None` when its class has no such member. Which members a class has is the documenter's: with `matlab_inherited_members` they include those it inherits. With `member=None` no member is linked. A call can parse a file, so the documenter notes the file of every reference asked for as rendered.
+- `member`: gives the parsed member with that reference, or `None` when its class has no such member. Which members a class has is the documenter's: they include those it inherits, whatever the settings. With `member=None` no member is linked. A call can parse a file, so the documenter notes the file of every reference asked for as rendered.
 - `members`: gives a lookup the member keys of a file, as `resolution.resolve` takes them. With `None` a file is taken to have every member.
 
 ### `render`
@@ -127,7 +127,7 @@ An entry of "See also" (step 3) may be written in more ways, as in MATLAB's `hel
 3. for `Class/method`, `Class.method`;
 4. the texts of 2 and 3 that are no path once more, without regard to letter case (`fold`), as `help` finds `SCALE`. In step 5 letter case counts, since a word in capitals is often no name.
 
-Step 4 uses the members of the current class only: `lookup.current_class` is set and `context.member` gives a member of that class with the key `text`. Its reference is made with the `member_separator` of the class's row; a class without a row, or whose row has no separator, has no member found here. Step 5 asks for such a member before it looks a run up. Of a property and a method file of one name (`NameTable.method_beside`) it is the property below ` Properties:`, and the method below ` Methods:` and where `()` follows the word.
+Step 4 uses the members of the current class only: `lookup.current_class` is set and `context.member` gives a member of that class with the key `text`. Its reference is made with the `member_separator` of the class's row; a class without a row, or whose row has no separator, has no member found here. Step 5 asks for such a member before it looks a run up. The members include the inherited ones, as `resolution.member_found` gives them. Of a property and a method of one name it is the property below ` Properties:`, and the method below ` Methods:` and where `()` follows the word.
 
 The link is `` :mat:<role>:`<text> <<reference>>` ``:
 

@@ -228,17 +228,16 @@ def test_issue_149_apidoc_documents_a_folder_recursively(
 
 
 def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
-    # #180 and PR #346: :inherited-members: of mat:autoclass. With
-    # matlab_inherited_members, the members a class inherits from the classes
-    # of the project are listed, each with the class it comes from.
+    # #180 and PR #346: :inherited-members: of mat:autoclass describes the
+    # members a class inherits from the classes of the project, each with the
+    # class it comes from.
     files = {
         "Base.m": "classdef Base < handle\n% Base help\nmethods\n"
         "    function hello(obj)\n    % HELLO help\n    end\nend\nend\n",
         "Sub.m": "classdef Sub < Base\n% Sub help\nend\n",
     }
     rst = ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n"
-    conf = "matlab_inherited_members = True\n"
-    warnings, text, page = build(make_app, tmp_path / "docs", files, rst, conf)
+    warnings, text, page = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
     assert "Method Summary hello ( ) ¶ Inherited from Base . HELLO help" in text
     assert 'id="mat-/Sub.m.hello"' in page

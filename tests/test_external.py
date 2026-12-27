@@ -72,14 +72,8 @@ LIB = (
         "Tank.level",
     ),
     ("/@Tank/level.m", "mat:method", "mat/ref/%40Tank/level.m.html", "Tank.level"),
-    # A class that inherits both.
+    # A class that inherits both: the property has the path.
     ("/Urn.m.level", "mat:attribute", "mat/ref/Urn.m.level.html", "Urn.level"),
-    (
-        "/Urn.m.level@Tank",
-        "mat:method",
-        "mat/ref/Urn.m.level%40Tank.html",
-        "Urn.level",
-    ),
     # A constant beside a namespace of its name.
     ("/Vat.m.util", "mat:attribute", "mat/ref/Vat.m.util.html", "Vat.util"),
     ("/+Vat/+util", "mat:namespace", "mat/ref/%2BVat/%2Butil.html", "-"),
@@ -334,8 +328,7 @@ def built(make_app, tmp_path):
                     "%40Tank/Tank.m.level",
                     "Tank.level",
                 ),
-                ("meth", "Urn.level", "Urn.m.level%40Tank", "Urn.level()"),
-                ("meth", "/Urn.m.level@Tank", "Urn.m.level%40Tank", "Urn.level()"),
+                ("meth", "Urn.level", "Urn.m.level", "Urn.level"),
                 ("attr", "/Urn.m.level", "Urn.m.level", "Urn.level"),
                 ("const", "Urn.level", "Urn.m.level", "Urn.level"),
                 ("attr", "Vat.util", "Vat.m.util", "Vat.util"),

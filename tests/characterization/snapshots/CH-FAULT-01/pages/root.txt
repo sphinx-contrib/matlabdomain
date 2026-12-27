@@ -133,6 +133,15 @@
                                     <desc_content>
                                         <paragraph>
                                             version
+                        <definition_list_item>
+                            <term>
+                                Inherited Members
+                            <definition>
+                                <comment xml:space="preserve">
+                                <raw format="html" xml:space="preserve">
+                                    <p class="mat-inherited">From <a href="#mat-/ClassInheritHandle.m"><code>ClassInheritHandle</code></a>: <a href="#mat-/ClassInheritHandle.m.x"><code>x</code></a>, <a href="#mat-/ClassInheritHandle.m.a_static_function"><code>a_static_function()</code></a></p>
+                                <raw format="html" xml:space="preserve">
+                                    <p class="mat-inherited">From <a href="#mat-/ClassExample.m"><code>ClassExample</code></a>: <a href="#mat-/ClassExample.m.a"><code>a</code></a>, <a href="#mat-/ClassExample.m.mymethod"><code>mymethod()</code></a></p>
         <index entries="('single',\ 'ClassBySource\ (class\ in\ /)',\ 'mat-/ClassBySource.m',\ '',\ None)">
         <desc classes="mat class" desctype="class" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="class">
             <desc_signature _toc_name="ClassBySource" _toc_parts="('ClassBySource',)" classes="sig sig-object mat" ids="mat-/ClassBySource.m">

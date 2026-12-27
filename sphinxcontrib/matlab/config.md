@@ -378,7 +378,7 @@ Settings that do not fit each other or the files, from `project_settings`, in th
 | a folder of the lists, or a file of the changes, is on disk in another letter case                                                                                                           | `<setting>: <reference> is <reference on disk> on disk; write it in the same letter case.`                                                                                                                                                                                                                                                   |
 | a folder of the lists resolves, through a link, to a place outside the project root                                                                                                          | `<setting>: <folder> resolves to <resolved path>, outside matlab_src_code_project_root.`                                                                                                                                                                                                                                                     |
 
-That `".md"` needs `myst_parser` among the loaded extensions is checked by `sidecars`, which has the application. The warning for `inherited-members` in `autodoc_default_options` is not this module's either: it needs the name of a documenter's option.
+That `".md"` needs `myst_parser` among the loaded extensions is checked by `sidecars`, which has the application.
 
 Warnings are returned as `ProjectWarning("config", message)` without a path and a line, so they have no location. The caller gives them to `reporting`: the callbacks in a build, the command in a tool.
 
