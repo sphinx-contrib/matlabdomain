@@ -61,7 +61,7 @@ Else it is a link without a target, with the warning that such a link has today.
 Decided by the maintainer on 2026-12-27, after rounds 7 to 10 of the agent review of PR 421 found that this design did not say it. `Car` has a property `Engine`, inherited or its own, and there is a class `Engine`:
 
 - In the text of `Car`, `` :mat:class:`Engine` `` finds the class, whatever the pages describe. In MATLAB code the property is `obj.Engine`, so `Engine` alone is the class. The same holds for `:mat:func:` and a function, and for a class or a function of another project.
-- When no project has the class or the function, the link goes to the member.
+- When no project has the class or the function, the link goes to the member, without a warning: no role warns when it finds an object of another type.
 - `.. mat:autoclass:: Engine` in the content of `Car` keeps what it does: a directive there describes a member of `Car`, so a member that `Car` declares itself gives the warning that the directive cannot document it.
 
 A type in a field (`:type e: Engine`) that is a name alone is a class and never a member. With its class (`Boiler.drain`) or as a path it finds what a role finds.
