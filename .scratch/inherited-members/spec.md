@@ -58,15 +58,14 @@ Else it is a link without a target, with the warning that such a link has today.
 
 ### A role that takes no member
 
-Decided by the maintainer on 2026-12-27, after rounds 7 to 10 of the agent review of PR 421 found that this design did not say it. `Car` has a property `Engine`, inherited or its own, and there is a class `Engine`:
+Decided by the maintainer on 2026-12-27, after rounds 7 to 14 of the agent review of PR 421. A first rule of rounds 10 to 14 had the link go to a member when no project had the class or the function; every exception it needed (members that no page describes, names of `matlab_external_names`, other projects) brought new faults, and it does not follow MATLAB. `Car` has a property `Engine`, inherited or its own:
 
-- In the text of `Car`, `` :mat:class:`Engine` `` finds the class, whatever the pages describe. In MATLAB code the property is `obj.Engine`, so `Engine` alone is the class. The same holds for `:mat:func:` and a function, and for a class or a function of another project.
-- When no project has the class or the function, the link goes to the member, without a warning: no role warns when it finds an object of another type. A member that no page describes is no link, so it hides nothing: the name finds what it finds in a class without the member.
-- A name that `matlab_external_names` has, such as `handle`, is a class of MATLAB. In the text of a class with a property `handle`, `` :mat:class:`handle` `` is what it is in a class without the property: what a page of this project describes, else a link when another project has the name, else text, without a warning. It is never a link to the property.
-- The rule is for a name alone. `` :mat:class:`pkg.Engine` `` starts with the class `pkg` of this project, so it finds the member of `pkg` before a class `pkg.Engine` of another project.
+- In the text of `Car`, a name alone in a role that takes no member, such as `` :mat:class:`Engine` `` and `` :mat:func:`Engine` ``, never finds a member. In MATLAB code the property is `obj.Engine`, so `Engine` alone is never the property. The role finds what it finds in a class without the member: the class `Engine`, of this project or another, or an object of another type, by the lenient rule.
+- When nothing has the name, the role is no link, and `-n` warns as for any name that finds nothing. `` :mat:attr:`Engine` `` or `` :mat:class:`Car.Engine` `` links to the property.
+- So does a name that `matlab_external_names` has, such as `handle`: in the text of a class with a property `handle`, `` :mat:class:`handle` `` is what it is in a class without the property.
+- The rule is for a name alone. `` :mat:class:`pkg.Engine` `` starts with the class `pkg` of this project, so it finds the member of `pkg`, as a path finds a member.
+- A type in a field (`:type e: Engine`) follows the same rule.
 - `.. mat:autoclass:: Engine` in the content of `Car` keeps what it does: a directive there describes a member of `Car`, so a member that `Car` declares itself gives the warning that the directive cannot document it.
-
-A type in a field (`:type e: Engine`) that is a name alone is a class and never a member. With its class (`Boiler.drain`) or as a path it finds what a role finds.
 
 ### Directives
 

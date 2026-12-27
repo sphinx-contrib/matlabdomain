@@ -213,10 +213,9 @@ too.
    as MATLAB's own classes. Each entry must be a ``str`` that compiles.
    Under ``-n``, a role whose whole text matches one of them, such as
    ``:mat:class:`handle``` or the ``Bases:`` line of a class derived from
-   ``handle``, gives no warning when nothing describes it. A member of the name
-   does not count for the roles that find no members, such as ``:mat:class:``
-   and ``:mat:func:``. A name that an inventory of intersphinx has still links
-   (see :ref:`links-into-other-projects`).
+   ``handle``, gives no warning when nothing describes it. A name that an
+   inventory of intersphinx has still links (see
+   :ref:`links-into-other-projects`).
 
    .. code-block:: python
 

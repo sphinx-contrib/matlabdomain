@@ -15,7 +15,7 @@ calls them.
 import os
 import re
 import unicodedata
-from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Set
+from collections.abc import Collection, Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -246,12 +246,9 @@ class Lookup:
         The class, the key and the origin of the inherited member that the text
         finds. It was noted when the page was read, since only the code says it.
     no_member : bool
-        It finds no member: a type in a field that is a name alone. That is a
-        class, also when the class it stands in has a member of the name.
-    listed : bool
-        A name alone of ``matlab_external_names`` in a role that takes no
-        members: a class of MATLAB, which finds no member either. The reading
-        of a page leaves it out, since the setting changes no page that it reads.
+        It finds no member: a name alone in a role that takes no members, or a
+        type in a field that is a name alone. In MATLAB code a member is
+        ``obj.name``, so a name alone is never one.
     """
 
     text: str
@@ -261,12 +258,6 @@ class Lookup:
     in_help: bool = False
     inherited: _Inherited | None = None
     no_member: bool = False
-    listed: bool = False
-
-    @property
-    def memberless(self) -> bool:
-        """Whether it finds no member: `no_member` or `listed`."""
-        return self.no_member or self.listed
 
 
 def help_source(path: Path, reference: PathReference) -> str:
@@ -399,17 +390,10 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
     quiet = bool(node.get(_QUIET))
     alone = not _names_owner(text, syntax)
-    no_member = quiet and alone
-    name = text.strip().removesuffix("()")
-    listed = (
-        not quiet
-        and alone
-        and takes_no_member(accepts)
-        and any(re.fullmatch(each, name) for each in env.config.matlab_external_names)
-    )
+    no_member = alone and (quiet or takes_no_member(accepts))
     in_help = _DOCSTRING_OF in (node.source or "")
     inherited: _Inherited | None = node.get(_INHERITED)
-    return Lookup(text, here, quiet, file, in_help, inherited, no_member, listed)
+    return Lookup(text, here, quiet, file, in_help, inherited, no_member)
 
 
 def _names_owner(text: str, syntax: ReferenceSyntax) -> bool:
@@ -2600,90 +2584,20 @@ def _is_member(found: Found | None) -> bool:
     return found.member is not None or (object_type is not None and object_type.member)
 
 
-def _of_role(
-    table: NameTable,
-    lookup: Lookup,
-    members: Members,
-    described: Callable[[Found], ObjectType | None] | None = None,
-) -> Found | NotFound:
+def _of_role(table: NameTable, lookup: Lookup, members: Members) -> Found | NotFound:
     """Return what the text of a role finds.
 
-    A role that takes no members, such as those of classes and functions, finds
-    what the text means without them: no member hides a class or a function of its
-    name. Only when there is nothing else is the member what the text means.
-
-    ``described`` gives the object type that a page describes an object as, and
-    `None` for one that no page describes: no file is ``data``. Without it, when
-    a page is read, nothing is known to be described. With it a member that no
-    page describes is no member for such a role, as in a class without it.
+    A name alone in a role that takes no members, such as those of classes and
+    functions, and a type in a field find no member: what they find is what they
+    find in a class without it. In MATLAB code a property is ``obj.Engine``, so
+    ``Engine`` alone is never one.
     """
+    if not lookup.no_member:
+        return resolve(table, lookup.text, lookup.context, members)
     without = replace(lookup.context, current_class=None)
-    if lookup.memberless:
-        result = resolve(table, lookup.text, without, _no_members)
-        found = result if isinstance(result, Found) else result.other
-        return NotFound() if _is_member(found) else result
-    result = resolve(table, lookup.text, lookup.context, members)
-    if described is not None:
-        result = _past_undescribed(table, lookup, members, described, result)
-    if isinstance(result, Found) or not _is_untaken(result, lookup):
-        return result
-    again = resolve(table, lookup.text, without, _no_members)
-    if isinstance(again, Found):
-        return again
-    accepts = lookup.context.accepts or ()
-    if again.other is not None and described and described(again.other) in accepts:
-        return again
-    return result
-
-
-def _past_undescribed(
-    table: NameTable,
-    lookup: Lookup,
-    members: Members,
-    described: Callable[[Found], ObjectType | None],
-    result: Found | NotFound,
-) -> Found | NotFound:
-    """Look again without each member that the role does not take, if undescribed."""
-    dropped: dict[PathReference, set[str]] = {}
-
-    def fewer(file: PathReference) -> Collection[str] | None:
-        return _without(members(file), dropped.get(file, set()))
-
-    while (
-        isinstance(result, NotFound)
-        and _is_untaken(result, lookup)
-        and result.other is not None
-        and described(result.other) is None
-    ):
-        other = result.other
-        dropped.setdefault(other.entry.reference, set()).add(other.member or "")
-        result = resolve(table, lookup.text, lookup.context, fewer)
-    return result
-
-
-def _without(keys: Collection[str] | None, dropped: set[str]) -> Collection[str] | None:
-    """Return member keys without some of them.
-
-    Only `MemberKeys` hold a member that no page describes: the inherited one of
-    a node, and those of a class beside a namespace. Other keys are described.
-    """
-    if keys is None or not dropped:
-        return keys
-    known = cast(MemberKeys, keys)
-    return MemberKeys(
-        known.own - dropped,
-        {key: v for key, v in known.properties.items() if key not in dropped},
-        {key: v for key, v in known.others.items() if key not in dropped},
-    )
-
-
-def _is_untaken(result: Found | NotFound, lookup: Lookup) -> bool:
-    """Whether a role that takes no members found one."""
-    return (
-        isinstance(result, NotFound)
-        and _is_member(result.other)
-        and takes_no_member(lookup.context.accepts)
-    )
+    result = resolve(table, lookup.text, without, _no_members)
+    found = result if isinstance(result, Found) else result.other
+    return NotFound() if _is_member(found) else result
 
 
 def _no_members(_file: PathReference) -> Collection[str]:
@@ -2754,8 +2668,7 @@ class _MatlabDomain(Domain):
         all when the project gets or loses a file.
         """
         project = of(self.env)
-        # A setting that no page reads changes no note: a listed name is noted too.
-        lookup = replace(lookup_of(self.env, node), listed=False)
+        lookup = lookup_of(self.env, node)
         if lookup.no_member:
             return
         asked: list[PathReference] = []
@@ -2888,11 +2801,6 @@ class _MatlabDomain(Domain):
                 return self._chosen[folders[0].reference]
         return described
 
-    def _described_type(self, found: Found) -> ObjectType | None:
-        """Return the object type that a page describes an object as."""
-        described = self._description(found)
-        return None if described is None else self.mat_types.get(described.object_type)
-
     def name_objects(self) -> dict[str, Described]:
         """Return the described object that each MATLAB name finds."""
         self._tables()
@@ -2966,22 +2874,13 @@ class _MatlabDomain(Domain):
         contnode: Element,
         *,
         links_only: bool = False,
-        last: bool = False,
     ) -> tuple[Element, str] | None:
         """Return the node a lookup becomes, with the role of what it found.
 
         With ``links_only`` a name that stays text gives `None` and no warning.
-        A name alone that finds only a member that the role does not take counts
-        when the lookup is the ``last``: another project may have what the role takes.
         """
         table = self._tables()[1]
-        result = _of_role(
-            table, lookup, self._members_for(lookup), self._described_type
-        )
-        syntax = self.file_types.syntax()
-        untaken = _is_untaken(result, lookup) and not _names_owner(lookup.text, syntax)
-        if untaken is not last:
-            return None
+        result = _of_role(table, lookup, self._members_for(lookup))
         found = result
         if isinstance(found, NotFound):
             found = found.other or found.lacking
@@ -3050,18 +2949,6 @@ class _MatlabDomain(Domain):
             return cast(nodes.reference, contnode)
         resolved = self._resolved(builder, fromdocname, lookup, node, contnode)
         return None if resolved is None else cast(nodes.reference, resolved[0])
-
-    def member_xref(
-        self, builder: Builder, node: pending_xref, contnode: Element
-    ) -> nodes.reference | None:
-        """Return the link to a member that the role does not take."""
-        if node.get("reftype") == SIDECAR.role:
-            return None
-        lookup = lookup_of(self.env, node)
-        page = str(node["refdoc"])
-        resolved = self._resolved(builder, page, lookup, node, contnode, last=True)
-        made = None if resolved is None else cast(nodes.reference, resolved[0])
-        return _titled(made, node)
 
     def resolve_any_xref(
         self,
@@ -3371,31 +3258,6 @@ def missing_hint(
     return True
 
 
-def member_xref(
-    env: BuildEnvironment, builder: Builder, node: pending_xref, contnode: Element
-) -> Element | None:
-    """Return the link of a role to a member that it does not take.
-
-    Parameters
-    ----------
-    env : BuildEnvironment
-        The environment.
-    builder : Builder
-        The builder.
-    node : pending_xref
-        A ``mat`` role that found nothing it takes, in no project.
-    contnode : Element
-        The content of the link.
-
-    Returns
-    -------
-    Element or None
-        `None` when the text is not the name of a member alone, or no page
-        describes the member.
-    """
-    return _domain(env).member_xref(builder, node, contnode)
-
-
 def off_path_warning(
     env: BuildEnvironment, node: pending_xref
 ) -> ProjectWarning | None:
@@ -3418,13 +3280,7 @@ def off_path_warning(
     if not lookup.in_help or lookup.file is None:
         return None
 
-    # A role that takes no members found none that a page describes, or would
-    # link it: what it found is as no member.
-    members: Members = of(env).objects.member_keys
-    if takes_no_member(lookup.context.accepts) and not _names_owner(
-        lookup.text, of(env).file_types.syntax()
-    ):
-        members = _no_members
+    members = _no_members if lookup.no_member else of(env).objects.member_keys
     text, here = lookup.text, lookup.context
     message = off_path_message(env, text, here, lookup.file, members)
     if message is None:

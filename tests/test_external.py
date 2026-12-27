@@ -541,11 +541,11 @@ def test_a_quiet_lookup_in_two_projects_gives_no_warning(built, rows, role, link
     assert lookups.warnings() == []
 
 
-def test_a_listed_name_finds_no_member_of_another_project(built):
-    """Only another type in another project, as `struct` the function, may come."""
+def test_a_name_alone_finds_no_member_of_another_project(built):
+    """In a role that takes no members; another type there, as a function, may come."""
     member = inventory([("struct", "mat:attribute", "mat/name/struct.html", "-")])
     function = [("/struct.m", "mat:function", "struct.html", "struct")]
-    assert isinstance(built(lib=member).missing("class", "struct"), nodes.literal)
+    assert built(lib=member).missing("class", "struct") is None
     lookups = built(lib=member, tools=inventory(function, site=TOOLS))
     assert link(lookups.missing("class", "struct"))[0] == TOOLS + "struct.html"
     assert lookups.warnings() == []
@@ -963,15 +963,14 @@ def test_a_member_does_not_hide_a_class_of_another_project(
     app = build_with_inventory(make_app, tmp_path / "docs", files=files)
     page = app.env.get_and_resolve_doctree("index", app.builder)
     links = [item.next_node(nodes.reference) for item in page.findall(nodes.list_item)]
-    # What no project has as a class is the member still: `scale` is a function
-    # there. So is a name with its class, and a role that takes members finds them.
-    # `handle` is a class of MATLAB by `matlab_external_names`: text, and as without
-    # the member a link where another project has the name, as `struct`. The only
-    # folder of a namespace there is the namespace.
+    # A name alone is never the member: `Valve` is no link, and `scale` is the
+    # function there. A name with its class is, and a role that takes members finds
+    # them. `handle` is text by `matlab_external_names`, and `struct` the function
+    # there. The only folder of a namespace there is the namespace.
     assert [link and (link.get("refuri") or link.get("refid")) for link in links] == [
         SITE + "mat/ref/%40Tank/Tank.m.html",
-        f"{member}.Valve",
-        f"{member}.scale",
+        None,
+        SITE + "mat/ref/util/scale.m.html",
         None,
         None,
         SITE + "mat/name/struct.html",
@@ -985,7 +984,8 @@ def test_a_member_does_not_hide_a_class_of_another_project(
     # The :external: role leaves the member there to intersphinx, which finds no class.
     warnings = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue()).splitlines()
     assert {line.partition("WARNING: ")[2] for line in warnings} == {
-        "external mat:class reference target not found: handle [ref.class]"
+        "mat:class reference target not found: Valve [ref.class]",
+        "external mat:class reference target not found: handle [ref.class]",
     }
 
 

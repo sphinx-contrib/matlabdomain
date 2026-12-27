@@ -838,8 +838,8 @@ def test_a_name_finds_an_inherited_member(
 def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attribute):
     """A property often has the name of its class; a type is always the class.
 
-    A member that no page describes hides nothing, and a name of
-    `matlab_external_names` is never a member.
+    A name alone in a role that takes no members is never a member, described or
+    not, and a name of `matlab_external_names` is none either. With its class it is.
     """
     code = {
         "Car.m": f"classdef Car < Base & Tap\n{body}end\n",
@@ -849,8 +849,6 @@ def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attrib
         "pump.m": "function pump\nend\n",
         "struct.m": "function struct\nend\n",
     }
-    # A name of `matlab_external_names` with its class finds the member.
-    listed = ["struct", r"Base\..+"]
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Base\n   :members:\n\n"
         ".. mat:autofunction:: pump\n\n.. mat:autofunction:: struct\n\n"
@@ -859,11 +857,11 @@ def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attrib
         "   * :mat:class:`Base.Engine`\n\n"
         "   :param e: One.\n   :type e: Engine\n"
     )
-    result = built(code, page, matlab_external_names=listed)
+    result = built(code, page)
     assert [target for _, target in result.links()] == [
         "/Engine.m",
         "/Car.m.Engine" if options else attribute,
-        "/Car.m.pump" if options else "/pump.m",
+        "/pump.m",
         "/struct.m",
         "/Base.m.Engine",
     ]
@@ -878,26 +876,24 @@ def test_two_inherited_members_in_a_row_hide_nothing(built, options):
         "Engine.m": "classdef Engine\nend\n",
         "Base.m": f"classdef Base\n{engine}end\n",
         "Other.m": f"classdef Other\n{engine}end\n",
-        "Spare.m": "classdef Spare\nproperties\npump % PUMP A spare.\nend\nend\n",
-        "pkg.m": "classdef pkg < Base\nproperties\npump % PUMP Its own.\nend\nend\n",
-        "+pkg/Car.m": "classdef Car < Other & Spare\nend\n",
+        "pkg.m": "classdef pkg < Base\nend\n",
+        "+pkg/Car.m": "classdef Car < Other\nend\n",
     }
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Other\n   :members:\n\n"
-        f".. mat:autoclass:: pkg\n   :members:\n{options[13:]}\n"
-        f".. mat:autoclass:: pkg.Car\n{options}\n"
-        "   * :mat:class:`Engine`\n   * :mat:class:`pump`\n\n"
-        "   :param e: One.\n   :type e: Engine\n"
+        f".. mat:autoclass:: pkg\n{options}\n.. mat:autoclass:: pkg.Car\n{options}\n"
+        "   * :mat:class:`Engine`\n\n   :param e: One.\n   :type e: Engine\n"
     )
     result = built(code, page)
-    # The member of `pkg` when no page describes that of `Car`.
-    pump = "/+pkg/Car.m.pump" if options else "/pkg.m.pump"
-    assert result.links() == [("Engine", "/Engine.m"), ("pump", pump)]
+    assert result.links() == [("Engine", "/Engine.m")]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
 
 def test_what_a_page_describes_as_data_is_not_hidden_by_a_member(built):
-    """No file is data: only a page says so. A property by hand is no type."""
+    """No file is data: only a page says so. A property by hand is no type.
+
+    ``:mat:class:`Flow``` finds the script by the lenient rule, never the property.
+    """
     code = {
         "Flow.m": "% FLOW The data.\nx = 1;\n",
         "Car.m": "classdef Car\nproperties\nFlow % FLOW The flow.\nend\nend\n",
@@ -910,7 +906,7 @@ def test_what_a_page_describes_as_data_is_not_hidden_by_a_member(built):
     )
     result = built(code, page)
     targets = [target for _, target in result.links()]
-    assert targets == ["/Flow.m", "/Flow.m", "/Car.m.Flow"]
+    assert targets == ["/Flow.m", "/Flow.m", "/Flow.m"]
     assert [target for _, target in result.links(nodes.field_body)] == ["-"]
 
 

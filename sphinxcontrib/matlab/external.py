@@ -314,16 +314,12 @@ def _rank(
     return 1 if is_namespace and NAMESPACE in (accepts or ()) else _OTHER
 
 
-def _nearest(
-    ranked: list[tuple[int, _Candidate]], *, taken_only: bool
-) -> list[_Candidate]:
+def _nearest(ranked: list[tuple[int, _Candidate]]) -> list[_Candidate]:
     """Return the candidates of the lowest rank, one for each address.
 
     The type a role names does not choose, but between projects.
     """
     best = min((rank for rank, _ in ranked), default=_OTHER)
-    if taken_only and best == _OTHER:
-        return []
     unique: dict[str, _Candidate] = {}
     for rank, candidate in ranked:
         if rank == best:
@@ -339,11 +335,8 @@ def _resolved(
     inventory: str | None,
     *,
     implicit: bool,
-    taken_only: bool = False,
 ) -> Element | None:
     """Look a node up in the inventories; the node it becomes, or `None`.
-
-    With ``taken_only`` an item of a type that the role does not take is none.
 
     An implicit lookup, a plain role without ``<inventory>:``, keeps the
     opt-out of ``intersphinx_disabled_reftypes``, as intersphinx does: ``*``
@@ -381,7 +374,7 @@ def _resolved(
         if found is None:
             continue
         object_type = found.entry.object_type
-        if lookup.memberless and object_type is not None and object_type.member:
+        if lookup.no_member and object_type is not None and object_type.member:
             only_member = True
             continue
         candidate = _Candidate(searched, found)
@@ -393,14 +386,13 @@ def _resolved(
             # The name finds something else there: a class that no page describes.
             continue
         ranked.append((_rank(result, found, accepts), candidate))
-    unique = _nearest(ranked, taken_only=taken_only)
+    unique = _nearest(ranked)
     if not node.get("refexplicit"):
         contnode = _without_prefix(contnode, prefix)
     if not unique:
         # The type of a field is no member: text, or intersphinx would link it.
-        # Another type in another project may come later; an :external: role
-        # leaves the name to intersphinx.
-        return contnode if only_member and implicit and not ranked else None
+        # A role is left to intersphinx, which finds no member for it.
+        return contnode if only_member and lookup.quiet else None
     if len(unique) == 1:
         (found,) = unique
         item, entry = found.item, found.found.entry
@@ -432,9 +424,7 @@ class Resolvers:
     ----------
     resolve_missing : MissingReference
         ``missing-reference`` before intersphinx: the link into another
-        project, the text after a ``mat.ambiguous`` warning, the link to a member
-        of this project that the role does not take, when no other project has
-        what it takes, or `None`.
+        project, the text after a ``mat.ambiguous`` warning, or `None`.
     keep_quiet : MissingReference
         ``missing-reference`` after intersphinx: the text without a warning
         for a quiet reference or a name of ``matlab_external_names``, and after
@@ -459,22 +449,14 @@ def resolvers() -> Resolvers:
     tables = _Tables()
 
     def resolve_missing(
-        app: Sphinx,
+        app: Sphinx,  # noqa: ARG001 - the event's signature
         env: BuildEnvironment,
         node: pending_xref,
         contnode: TextElement,
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN or "intersphinx" in node:
             return None
-        # What the role takes, then a member of this project, then any type.
-        made = _resolved(
-            env, tables, node, contnode, None, implicit=True, taken_only=True
-        )
-        if made is None:
-            made = domain.member_xref(env, app.builder, node, contnode)
-        if made is None:
-            made = _resolved(env, tables, node, contnode, None, implicit=True)
-        return made
+        return _resolved(env, tables, node, contnode, None, implicit=True)
 
     def keep_quiet(
         app: Sphinx,  # noqa: ARG001 - the event's signature

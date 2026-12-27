@@ -495,18 +495,16 @@ When no page describes either, the text is no link, as for any object without a
 description. The path ``/Boiler.m.drain`` shows the name of what it links to, so
 ``Tank.drain()`` in the second case.
 
-The roles that find no members, such as ``:mat:class:`` and ``:mat:func:``, look past
-the members of a class, inherited or its own, while there is something else to find.
-In the content of ``Car``, which has a property ``Engine``, ``:mat:class:`Engine```
-finds the class ``Engine``, of this project or of another one
-(:ref:`links-into-other-projects`). When there is no such class, the link goes to the
-property, without a warning. A property that no page describes is no link, and
-hides nothing. A name of :confval:`matlab_external_names`, such as ``handle``,
-never links to the property. A name with its class, such as ``Car.Engine``, finds
-the property of this project before a class of another one.
-
-The type of a field that is a name alone never finds a member:
-``:type e: Engine`` finds the class.
+A name alone in a role that finds no members, such as ``:mat:class:`` and
+``:mat:func:``, never finds a member, inherited or the class's own. In MATLAB code a
+property is ``obj.Engine``, so ``Engine`` alone is never one. In the content of
+``Car``, which has a property ``Engine``, ``:mat:class:`Engine``` finds the class
+``Engine``, of this project or of another one (:ref:`links-into-other-projects`), or
+what else has the name. When nothing has it, the role is no link, as for any name
+that finds nothing. To link the property, write ``:mat:attr:`Engine``` or
+``:mat:class:`Car.Engine```: a name with its class finds the member. The type of a
+field that is a name alone follows the same rule: ``:type e: Engine`` finds the
+class.
 
 ``.. mat:method:: Boiler.drain`` describes the method by hand under ``Boiler``, at
 the path ``/Boiler.m.drain``, and links to ``Boiler.drain`` go there. A member of a
@@ -624,8 +622,7 @@ Links into other projects
 With ``sphinx.ext.intersphinx`` among the extensions, a role that no
 object of the project describes is looked up in the inventories that
 ``intersphinx_mapping`` names, by the rules of the project: by path
-reference or by MATLAB name. An object of the project always wins, but for a
-member that the role does not take (:ref:`inherited-member-names`).
+reference or by MATLAB name. An object of the project always wins.
 
 .. code-block:: python
 
