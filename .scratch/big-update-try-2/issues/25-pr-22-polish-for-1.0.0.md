@@ -57,3 +57,7 @@ Then make it ready:
 - Fix nothing here that changes behaviour. What the polish shows to be wrong gets a ticket and a PR of its own before this one merges.
 - For the maintainer, after the merge: propose `1.0-rc` to `master`, and delete the branches of the series.
 - Asked for by the maintainer on 2026-12-17.
+
+## Comments
+
+- 2026-12-26: the comments on PR 346 and issue 180 describe an older design of inherited members ([the new one](../../inherited-members/spec.md)). The maintainer corrects them or not.

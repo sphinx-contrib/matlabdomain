@@ -67,3 +67,7 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-26: [the design of inherited members](../../inherited-members/spec.md) is built in PR 30. The API pages write no option for it, and the setting `matlab_inherited_members` works on them. The hints of PR 30 that named a path first (`_inherited_paths`, `_inherited`) go; the one that stays says `write Tank.drain`, a MATLAB name, or a path where the name does not find the class.
