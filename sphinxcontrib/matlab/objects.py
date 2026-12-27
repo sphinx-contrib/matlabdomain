@@ -382,8 +382,8 @@ class ObjectStore:
             of_type[each.member.key] = InheritedMember(
                 each.reference, id(each) in beside
             )
-        own = (member.key for member in parsed.members)
-        return MemberKeys(frozenset((*own, *properties, *others)), properties, others)
+        own = frozenset(member.key for member in parsed.members)
+        return MemberKeys(own, properties, others)
 
     def reached(
         self, class_reference: PathReference, stop: Collection[str]

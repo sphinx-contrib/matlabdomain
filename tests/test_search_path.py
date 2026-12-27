@@ -781,6 +781,8 @@ def test_a_name_finds_an_inherited_member(
         # A role that takes no members: only a member that a page describes in the
         # class comes before the function, as one of its own does.
         ":mat:func:`drain`": drain if drain == "/Boiler.m.drain" else "/drain.m",
+        # The class's own property, whatever it inherits beside it.
+        ":mat:func:`level`": "/level.m" if prop == "-" else prop,
     }
     roles = bullets(*names) + f".. mat:autoclass:: Boiler\n{options}\n"
     roles += "".join(f"   * {role}\n" for role in inside)

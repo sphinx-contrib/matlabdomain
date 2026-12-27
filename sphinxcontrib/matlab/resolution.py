@@ -429,21 +429,26 @@ class MemberKeys(Collection[str]):
 
     Attributes
     ----------
-    keys : frozenset of str
-        Every member key, those of the inherited members included.
+    own : frozenset of str
+        The keys of the members that the class declares itself.
     properties : mapping of str to InheritedMember
         The inherited properties.
     others : mapping of str to InheritedMember
         The inherited members of any other type.
     """
 
-    keys: frozenset[str] = frozenset()
+    own: frozenset[str] = frozenset()
     properties: Mapping[str, InheritedMember] = field(
         default_factory=dict[str, InheritedMember]
     )
     others: Mapping[str, InheritedMember] = field(
         default_factory=dict[str, InheritedMember]
     )
+
+    @cached_property
+    def keys(self) -> frozenset[str]:
+        """Every member key, those of the inherited members included."""
+        return self.own.union(self.properties, self.others)
 
     def __contains__(self, key: object) -> bool:
         """Return whether the class has a member of this key."""
@@ -456,17 +461,6 @@ class MemberKeys(Collection[str]):
     def __len__(self) -> int:
         """Return the number of keys."""
         return len(self.keys)
-
-    @property
-    def own(self) -> frozenset[str]:
-        """The keys of the members that the class declares itself."""
-        # An inherited member beside the class's own leaves the key to that one.
-        return self.keys.difference(
-            key
-            for inherited in (self.properties, self.others)
-            for key, member in inherited.items()
-            if not member.beside
-        )
 
     def inherited(self, key: str, *, method: bool) -> InheritedMember | None:
         """Return where the member that a key names comes from.
@@ -1020,9 +1014,15 @@ def resolve(
         return found
     if found.inherited is not None and members is not None:
         # A caller that takes no members, such as the role of classes: what the
-        # class only inherits does not hide a class or a function of the name.
+        # class only inherits does not hide a class or a function of the name. For
+        # such a caller a member that the class declares itself is what the text
+        # means, also beside an inherited one.
         again = resolve(table, text, context, _own_only(members), fold=fold)
-        if isinstance(again, Found):
+        other = again if isinstance(again, Found) else again.other
+        if other is again or (
+            other is not None
+            and (other.entry, other.member) == (found.entry, found.member)
+        ):
             return again
     return NotFound(found)
 

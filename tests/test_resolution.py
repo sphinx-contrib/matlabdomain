@@ -262,12 +262,16 @@ INVENTORY = NameTable(map(_in_inventory, PAGES), SYNTAX)
 def outcome(result):
     """Write a result short: ``row [member]``, ``-``, ``- other``, ``-? lacking``.
 
-    The method of a method file beside a property is ``row [member: method file]``.
+    The method of a method file beside a property is ``row [member: method file]``,
+    and an inherited member ``row [member: where it is declared]``.
     """
     if isinstance(result, Found):
         if result.placed is not None:
             assert result.reference == result.placed
             return f"{result.entry.reference} [{result.member}: {result.reference}]"
+        if result.inherited is not None:
+            declared = result.inherited.declared
+            return f"{result.entry.reference} [{result.member}: {declared}]"
         text = str(result.entry.reference)
         return text if result.member is None else f"{text} [{result.member}]"
     if result.lacking is not None:
@@ -285,7 +289,7 @@ def accepts(role):
 
 #: What ``Sub`` inherits: `drain`, and of three names a property, a method or both.
 SUB = MemberKeys(
-    frozenset({"size", "drain", "level", "area", "run"}),
+    frozenset({"size", "area", "run"}),
     properties={
         "level": InheritedMember(ref("/Prop.m.level")),
         "run": InheritedMember(ref("/Prop.m.run"), beside=True),
@@ -360,8 +364,8 @@ def test_an_inherited_member_is_found_by_name_and_in_its_class(
         ("area", "- /Sub.m [area]"),
         ("size", "- /Sub.m [size]"),
         # Nothing else has the name.
-        ("Sub.drain", "- /Sub.m [drain]"),
-        ("/Sub.m.drain", "- /Sub.m [drain]"),
+        ("Sub.drain", "- /Sub.m [drain: /Tank.m.drain]"),
+        ("/Sub.m.drain", "- /Sub.m [drain: /Tank.m.drain]"),
     ],
 )
 def test_an_inherited_member_hides_nothing_from_a_role_without_members(text, expected):

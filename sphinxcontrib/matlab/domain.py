@@ -2720,7 +2720,7 @@ class _MatlabDomain(Domain):
                 return known
             # One of a key: the node's text finds it, whatever its type.
             one = {inherited.key: inherited.member}
-            return MemberKeys(frozenset({*known, inherited.key}), one, one)
+            return MemberKeys(frozenset(known - {inherited.key}), one, one)
 
         return resolve(self._tables()[1], text, here, members)
 

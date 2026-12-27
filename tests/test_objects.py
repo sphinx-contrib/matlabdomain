@@ -1312,7 +1312,7 @@ def test_the_member_keys_tell_the_inherited_members(hierarchy):
     store = hierarchy.store
     keys = store.member_keys(ref("/Bottom.m"))
     assert keys == MemberKeys(
-        frozenset({"shared", "b", "c", "secret", "a", "feed", "Fed"}),
+        frozenset({"shared"}),
         {
             key: InheritedMember(ref(file).with_member(key, "."))
             for key, file in (
@@ -1325,6 +1325,7 @@ def test_the_member_keys_tell_the_inherited_members(hierarchy):
             for key in ("feed", "Fed")
         },
     )
+    assert keys.keys == {"shared", "b", "c", "secret", "a", "feed", "Fed"}
     assert store.member_keys(ref("/Bottom.m")) is keys
     assert store.member_keys(ref("/f.m")) == MemberKeys()
     # Nobody knows the members of a file without a classification.
