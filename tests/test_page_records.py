@@ -918,6 +918,7 @@ def test_an_output_in_step_writes_nothing_when_no_link_can_change():
         pytest.param(lambda d: replace(d, synopsis="New."), id="synopsis"),
         pytest.param(lambda d: replace(d, platform="Windows"), id="platform"),
         pytest.param(lambda d: replace(d, deprecated=True), id="deprecated"),
+        pytest.param(lambda d: replace(d, inherited=True), id="inherited"),
     ],
 )
 def test_an_output_in_step_writes_the_linking_pages_when_a_link_can_change(change):

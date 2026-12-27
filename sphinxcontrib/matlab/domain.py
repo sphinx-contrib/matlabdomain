@@ -102,7 +102,7 @@ from sphinxcontrib.matlab.walk import (
     is_within,
 )
 
-DATA_VERSION: int = 46
+DATA_VERSION: int = 47
 """The version of what ``env.domaindata["mat"]`` holds; above 36, ``big-update``'s."""
 
 _NAME = "mat"
@@ -217,10 +217,7 @@ def _stage(env: BuildEnvironment) -> _Stage:
 
 
 class _Inherited(NamedTuple):
-    """An inherited member of a node's text, noted when the node was read.
-
-    The role of the node finds it, or takes no members and looks past it.
-    """
+    """An inherited member that a reference node finds, noted when it was read."""
 
     file: PathReference
     """The class that inherits it."""
@@ -247,6 +244,9 @@ class Lookup:
     inherited : tuple or None
         The class, the key and the origin of the inherited member that the text
         finds. It was noted when the page was read, since only the code says it.
+    no_member : bool
+        It finds no member: a type in a field that is a name alone. That is a
+        class, also when the class it stands in has a member of the name.
     """
 
     text: str
@@ -255,6 +255,7 @@ class Lookup:
     file: PathReference | None = None
     in_help: bool = False
     inherited: _Inherited | None = None
+    no_member: bool = False
 
 
 def help_source(path: Path, reference: PathReference) -> str:
@@ -386,13 +387,17 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     index = of(env).index
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
     quiet = bool(node.get(_QUIET))
-    if quiet:
-        # A type in a field: a class, also when the current class has a member of
-        # the name.
+    no_member = quiet and not _names_owner(text, syntax)
+    if no_member:
         here = replace(here, current_class=None)
     in_help = _DOCSTRING_OF in (node.source or "")
     inherited: _Inherited | None = node.get(_INHERITED)
-    return Lookup(text, here, quiet, file, in_help, inherited)
+    return Lookup(text, here, quiet, file, in_help, inherited, no_member)
+
+
+def _names_owner(text: str, syntax: ReferenceSyntax) -> bool:
+    """Whether a text can name a member with its owner: a path, or ``Tank.level``."""
+    return is_path(text) or any(end in text for _, end in syntax.separators if end)
 
 
 def warning_at(
@@ -2190,7 +2195,17 @@ class ObjectDirective(_Description):
             self.env.docname,
             anchor(reference),
             Path(),
+            inherited=self._inherits(reference),
         )
+
+    def _inherits(self, reference: PathReference) -> bool:
+        """Whether the class of a member inherits it, and does not declare it."""
+        project = self._project()
+        member = project.index.member_of(reference)
+        if member is None or member[0] not in project.index.files:
+            return False
+        known = project.objects.member_keys(member[0])
+        return known is not None and member[1] in known and member[1] not in known.own
 
     def _entry(self, reference: PathReference) -> str:
         """Return the text of the index entry; empty for a type without one."""
@@ -2563,6 +2578,25 @@ def _leading_dot(text: str) -> bool:
     return text.startswith(".") and not is_path(text)
 
 
+def _titled(made: nodes.reference | None, node: pending_xref) -> nodes.reference | None:
+    """Give a link the title that its node has, as a Markdown link's own."""
+    if isinstance(made, nodes.reference) and node.get("reftitle"):
+        made["reftitle"] = node["reftitle"]
+    return made
+
+
+_NO_MEMBERS = MemberKeys()
+
+
+def _untaken(result: Found | NotFound) -> bool:
+    """Whether a text means an inherited member that its role does not take."""
+    return (
+        isinstance(result, NotFound)
+        and result.other is not None
+        and result.other.inherited is not None
+    )
+
+
 class _MatlabDomain(Domain):
     """The domain ``mat``; `domain_class` makes one subclass for each setup."""
 
@@ -2578,7 +2612,7 @@ class _MatlabDomain(Domain):
         self.stage: _Stage | None = None
         self._made: tuple[NameTable, NameTable] | None = None
         self._chosen: dict[PathReference, Described] = {}
-        self._members: dict[PathReference, set[str]] = {}
+        self._members: dict[PathReference, MemberKeys] = {}
         self._names: dict[str, Described] | None = None
         self._paths: dict[str, Described] | None = None
 
@@ -2613,13 +2647,12 @@ class _MatlabDomain(Domain):
         for node in document.findall(pending_xref):
             if node.get("refdomain") == _NAME or node.get("reftype") == "any":
                 self.records.note_link(docname)
-                # A type in a field is a class, and never a member.
-                if node.get("reftype") != SIDECAR.role and not node.get(_QUIET):
+                if node.get("reftype") != SIDECAR.role:
                     self._note_inherited(docname, node)
         self.forget()
 
     def _note_inherited(self, docname: str, node: pending_xref) -> None:
-        """Note on a node the inherited member that its text finds or looks past.
+        """Note on a node the inherited member that its text finds.
 
         Only the code says what a class inherits, and it is read now: a link is
         made when the page is written, also in a build that reads no page. So the
@@ -2629,6 +2662,8 @@ class _MatlabDomain(Domain):
         """
         project = of(self.env)
         lookup = lookup_of(self.env, node)
+        if lookup.no_member:
+            return
         asked: list[PathReference] = []
 
         def members(file: PathReference) -> MemberKeys | None:
@@ -2638,10 +2673,9 @@ class _MatlabDomain(Domain):
         table = project.index.names(self.file_types)
         result = resolve(table, lookup.text, lookup.context, members)
         found = result if isinstance(result, Found) else result.other
-        member = found and (found.past or found)
-        if member is not None and member.inherited is not None:
-            key = member.member or ""
-            mark = _Inherited(member.entry.reference, key, member.inherited)
+        if found is not None and found.inherited is not None:
+            key = found.member or ""
+            mark = _Inherited(found.entry.reference, key, found.inherited)
             node[_INHERITED] = mark
         if is_path(lookup.text):
             of_member = found is None or found.member is not None
@@ -2650,7 +2684,7 @@ class _MatlabDomain(Domain):
             of_member = (
                 here.current_class is not None
                 or here.namespace is not None
-                or any(end in lookup.text for _, end in table.syntax.separators if end)
+                or _names_owner(lookup.text, table.syntax)
             )
         if of_member:
             self.records.note_lookup(docname)
@@ -2693,21 +2727,36 @@ class _MatlabDomain(Domain):
             self._chosen = {
                 each.reference: each for each in self.records.described_objects()
             }
-            self._members = {}
-            for entry in described:
-                if member := index.member_of(entry.reference):
-                    self._members.setdefault(member[0], set()).add(member[1])
+            self._members = self._known_members(index)
         return self._made
 
-    def _members_of(self, file: PathReference) -> Set[str]:
-        """Return the member keys of a file that a role knows.
+    def _known_members(self, index: ProjectIndex) -> dict[PathReference, MemberKeys]:
+        """Return the member keys that a role knows, of each file with any.
 
         They are those of the described members. Of a class beside a namespace
         of its name every member counts: ``Cls.sub`` is the static method
         before the namespace ``+Cls/+sub/``, described or not, and an address
         must not change with a description. `index_stage` read those.
         """
-        return self._members.get(file, set()) | self.data["members"].get(file, set())
+        own: dict[PathReference, set[str]] = {}
+        inherited: dict[PathReference, dict[str, InheritedMember]] = {}
+        for reference, described in self._chosen.items():
+            if member := index.member_of(reference):
+                file, key = member
+                if described.inherited:
+                    inherited.setdefault(file, {})[key] = InheritedMember(reference)
+                else:
+                    own.setdefault(file, set()).add(key)
+        # Of a key the pages describe one inherited member, whatever its type.
+        known = {
+            file: MemberKeys(frozenset(own.get(file, ())), inherited.get(file, {}), {})
+            for file in {*own, *inherited}
+        }
+        read: dict[PathReference, MemberKeys] = self.data["members"]
+        for file, members in read.items():
+            keys = members.own.union(own.get(file, ()))
+            known[file] = replace(members, own=keys)
+        return known
 
     def descriptions(self) -> dict[str, Described]:
         """Return the described object of each path, without the sidecar docs."""
@@ -2721,17 +2770,26 @@ class _MatlabDomain(Domain):
         return self._paths
 
     def _look_up(
-        self, text: str, here: Context, inherited: _Inherited | None = None
+        self,
+        text: str,
+        here: Context,
+        inherited: _Inherited | None = None,
+        *,
+        no_member: bool = False,
     ) -> Found | NotFound:
-        def members(file: PathReference) -> Collection[str]:
-            known = self._members_of(file)
+        table = self._tables()[1]
+
+        def members(file: PathReference) -> MemberKeys:
+            known = self._members.get(file, _NO_MEMBERS)
+            if no_member:
+                return _NO_MEMBERS
             if inherited is None or inherited.file != file:
                 return known
             # One of a key: the node's text finds it, whatever its type.
             one = {inherited.key: inherited.member}
-            return MemberKeys(frozenset(known - {inherited.key}), one, one)
+            return MemberKeys(known.own - {inherited.key}, one, one)
 
-        return resolve(self._tables()[1], text, here, members)
+        return resolve(table, text, here, members)
 
     def _description(self, found: Found) -> Described | None:
         """Return the description of what a role found, or `None`.
@@ -2825,12 +2883,19 @@ class _MatlabDomain(Domain):
         contnode: Element,
         *,
         links_only: bool = False,
+        last: bool = False,
     ) -> tuple[Element, str] | None:
         """Return the node a lookup becomes, with the role of what it found.
 
         With ``links_only`` a name that stays text gives `None` and no warning.
+        An inherited member that the role does not take counts only when the lookup
+        is the ``last``: another project may have what the role takes.
         """
-        result = self._look_up(lookup.text, lookup.context, lookup.inherited)
+        result = self._look_up(
+            lookup.text, lookup.context, lookup.inherited, no_member=lookup.no_member
+        )
+        if _untaken(result) is not last:
+            return None
         found = result
         if isinstance(found, NotFound):
             found = found.other or found.lacking
@@ -2878,9 +2943,7 @@ class _MatlabDomain(Domain):
         title on the node (a Markdown link's own) is the title of the link.
         """
         made = self._reference(env, fromdocname, builder, typ, node, contnode)
-        if isinstance(made, nodes.reference) and node.get("reftitle"):
-            made["reftitle"] = node["reftitle"]
-        return made
+        return _titled(made, node)
 
     def _reference(
         self,
@@ -2901,6 +2964,18 @@ class _MatlabDomain(Domain):
             return cast(nodes.reference, contnode)
         resolved = self._resolved(builder, fromdocname, lookup, node, contnode)
         return None if resolved is None else cast(nodes.reference, resolved[0])
+
+    def inherited_xref(
+        self, builder: Builder, node: pending_xref, contnode: Element
+    ) -> nodes.reference | None:
+        """Return the link to an inherited member that the role does not take."""
+        if node.get("reftype") == SIDECAR.role:
+            return None
+        lookup = lookup_of(self.env, node)
+        page = str(node["refdoc"])
+        resolved = self._resolved(builder, page, lookup, node, contnode, last=True)
+        made = None if resolved is None else cast(nodes.reference, resolved[0])
+        return _titled(made, node)
 
     def resolve_any_xref(
         self,
@@ -3148,7 +3223,7 @@ def index_stage(app: Sphinx) -> None:
     domain.stage = _Stage(project, found, moved)
     # Of a class beside a namespace of its name, a role finds every member.
     members = {
-        record.reference: frozenset(project.objects.member_keys(record.reference) or ())
+        record.reference: project.objects.member_keys(record.reference) or _NO_MEMBERS
         for record in current.files.values()
         if record.matlab_name in current.namespaces
     }
@@ -3208,6 +3283,31 @@ def missing_hint(
         return None
     warn(warning_at("not_found", message, node.source, node.line))
     return True
+
+
+def inherited_xref(
+    env: BuildEnvironment, builder: Builder, node: pending_xref, contnode: Element
+) -> Element | None:
+    """Return the link of a role to an inherited member that it does not take.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment.
+    builder : Builder
+        The builder.
+    node : pending_xref
+        A ``mat`` role that found nothing it takes, in no project.
+    contnode : Element
+        The content of the link.
+
+    Returns
+    -------
+    Element or None
+        `None` when the text means no inherited member, or none that a page
+        describes.
+    """
+    return _domain(env).inherited_xref(builder, node, contnode)
 
 
 def off_path_warning(

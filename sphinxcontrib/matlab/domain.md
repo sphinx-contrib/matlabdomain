@@ -29,7 +29,7 @@ Layer 9.
 ### The domain class and what is stored
 
 ```python
-DATA_VERSION: int = 46
+DATA_VERSION: int = 47
 OWN_DIRECTIVES: tuple[str, ...] = ("folder", "namespace", "currentfolder")
 OWN_ROLES: tuple[str, ...] = (ANY_ROLE, "const", "enum")
 
@@ -45,7 +45,7 @@ What lives where:
 
 | Where                   | What                                                                                                                                                                                                                                                                                                                                    | For how long                                                                          |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `env.domaindata["mat"]` | `index`: the `ProjectIndex` of the last build Sphinx saved (`None` in a new environment); `members`: the member keys of each class beside a namespace of its name, those it inherits included, each a `frozenset` of `str`; `records`: the `PageRecords`                                                                                | between builds, pickled with the environment; merged from the workers of a `-j` build |
+| `env.domaindata["mat"]` | `index`: the `ProjectIndex` of the last build Sphinx saved (`None` in a new environment); `members`: the members of each class beside a namespace of its name, those it inherits included, each a `resolution.MemberKeys`; `records`: the `PageRecords`                                                                                 | between builds, pickled with the environment; merged from the workers of a `-j` build |
 | the domain instance     | the `ObjectStore`; the name table of the described objects, the one the roles search, the chosen description at each path, and what each MATLAB name finds, made on the first lookup after reading; the `Changes` of the index stage, kept from `builder-inited` to `env-get-outdated`, because the stored index is replaced in between | one build, one process                                                                |
 
 `DATA_VERSION` rises by one with every change to a stored class. It starts above 36, the last number `big-update` used, so no environment of an earlier version is read; Sphinx discards an environment of another version and reads every page. A test keeps, beside `DATA_VERSION`, the fields of every dataclass reachable through the fields of `ProjectIndex` and `PageRecords`, and fails when the fields change and the number does not.
@@ -145,7 +145,7 @@ So a member in its owner's content shows its key also when it has no MATLAB name
 
 **Content.** The content is text of the object's file, as its help text is, and for a method with a method file it is text of that file. The content of an object without a file stands where its directive does, and that of a folder object or a namespace object is text of the page. The content of an object whose type has `has_members` also stands in that object as the current class, and so does the content of a description in it, such as a method's. Both end with the directive. In the content of an object with `has_members` that was refused, a directive without `:reference:` describes nothing and gives no warning of its own: the refused class has the one warning, and its members would stand under names of their own. With `:reference:` the same holds for a member, by its reference or by the directive's object type, that is written by hand, and for one that `has_member` does not find. A member that an auto directive found, and an object that is no member, are described.
 
-**Fields.** Parameters (`param`, `parameter`, `arg`, `argument`, `keyword`, `kwarg`, `kwparam`, with `type` or `paramtype`), variables (`var`, `ivar`, `cvar`, with `vartype`), exceptions (`raises`, `raise`, `exception`, `except`), the return value (`returns`, `return`) and its type (`rtype`). A type named in a field is an `obj` lookup that is marked as quiet: when it finds nothing, nothing warns. It is looked up without the current class, so a member of the class never hides the class that is its type. Before Sphinx's field transform, which moves the inline nodes of each field into nodes it makes without a line, every node of a field that has no source or line gets the field's (`transform_content`). So a problem docutils finds later in a field, such as an unknown target, is reported at the line of its own entry (CHF-29, ready).
+**Fields.** Parameters (`param`, `parameter`, `arg`, `argument`, `keyword`, `kwarg`, `kwparam`, with `type` or `paramtype`), variables (`var`, `ivar`, `cvar`, with `vartype`), exceptions (`raises`, `raise`, `exception`, `except`), the return value (`returns`, `return`) and its type (`rtype`). A type named in a field is an `obj` lookup that is marked as quiet: when it finds nothing, nothing warns. A type that is a name alone finds no member, so a member of the current class never hides the class that is its type. A path, or a name with a member separator such as `Tank.level`, is looked up as any other text. Before Sphinx's field transform, which moves the inline nodes of each field into nodes it makes without a line, every node of a field that has no source or line gets the field's (`transform_content`). So a problem docutils finds later in a field, such as an unknown target, is reported at the line of its own entry (CHF-29, ready).
 
 ### Folders, namespaces and where a text stands
 
@@ -182,10 +182,10 @@ A role is read as Sphinx's `XRefRole` reads it: `!` in front makes no link, `Tex
 
 **White space.** A role keeps the white space inside its target: its `process_link` takes the target before `XRefRole`'s own, which makes each run of white space one space (Sphinx 8.0 to 9.2 alike). So `/two  spaces/f.m` and `/two spaces/f.m` are two files. Sphinx's own `:any:` squeezes it.
 
-**While a page is read** the role stores the context on its node, and nothing is linked: that is done when the page is written, also in a build that reads no page, and `page_records.pages_to_write` names the page when what it links to moved. At the end `process_doc` looks at each `mat` reference node but those of `:mat:sidecar:` and the quiet ones, whose text is a type and never a member, and at each `:any:` node, whoever made it:
+**While a page is read** the role stores the context on its node, and nothing is linked: that is done when the page is written, also in a build that reads no page, and `page_records.pages_to_write` names the page when what it links to moved. At the end `process_doc` looks at each `mat` reference node but those of `:mat:sidecar:` and the types that find no member (`Lookup.no_member`), and at each `:any:` node, whoever made it:
 
 1. It notes the page with `records.note_link`.
-2. It looks the text up in the project index with the members that the code gives (`objects.ObjectStore.member_keys`), and notes on the node which inherited member the text finds, and where it is declared (`Lookup.inherited`). A role that takes no members, such as `:mat:class:`, looks past that member (`Found.past`), and the node has it then too: when the page is written, a member that a page describes in the class still counts as inherited, so a description never changes what such a role finds.
+2. It looks the text up in the project index with the members that the code gives (`objects.ObjectStore.member_keys`), and notes on the node which inherited member the text finds, and where it is declared (`Lookup.inherited`).
 3. When the text could name a member, it notes the page with `records.note_lookup`, since it can start to name an inherited one when the project gets or loses a file. That is any text but the path of a file or a folder, and a name without a member separator outside a class and a namespace.
 4. For each class whose members the lookup asked for, found or not, it notes the files of the class and of its superclasses with `note_read`.
 
@@ -216,7 +216,7 @@ A role that names an object by its path shows the object's **shown name**, so ``
 
 ### Resolving
 
-`resolve_xref` and `resolve_any_xref` call `resolution.resolve` with the node's text and context. The table has the rows of the project (`index.names`), described or not, and of the pages the rows `by_hand`: objects without a file, and descriptions with the reference of a file that the project does not have. So a role finds what MATLAB finds, and never a file that MATLAB would not take only because a page describes that one. The table has no rows of sidecar docs; so `:mat:obj:` never finds one (CH-SIDECAR-01). The members of a file are those that the pages describe, and the inherited member that the node has from the reading (`Lookup.inherited`); of a class beside a namespace of its name they are all its members, which the index stage reads (`members` above). So a name finds an inherited member before a function of the same name, also when no page describes the member; but for a role that takes no members the function comes first, whatever the pages describe. A role's `accepts` is `resolution.role_accepts(role, object types)`; for `:any:` it is `None`.
+`resolve_xref` and `resolve_any_xref` call `resolution.resolve` with the node's text and context. The table has the rows of the project (`index.names`), described or not, and of the pages the rows `by_hand`: objects without a file, and descriptions with the reference of a file that the project does not have. So a role finds what MATLAB finds, and never a file that MATLAB would not take only because a page describes that one. The table has no rows of sidecar docs; so `:mat:obj:` never finds one (CH-SIDECAR-01). The members of a file are those that the pages describe, each with whether the class inherits it (`Described.inherited`), and the inherited member that the node has from the reading (`Lookup.inherited`); of a class beside a namespace of its name they are all its members, which the index stage reads (`members` above). So a name finds an inherited member before a function of the same name, also when no page describes the member; but for a role that takes no members the function comes first, whatever the pages describe. When such a role finds only the inherited member, `resolve_xref` gives `None`, since another project may have the class or the function; `external` asks `inherited_xref` for the link to the member when no project has it. A role's `accepts` is `resolution.role_accepts(role, object types)`; for `:any:` it is `None`.
 
 What is linked is `records.description(reference)` of the object found, its **chosen description**. For an inherited member it is the description of the member under the class that inherits it, `/Boiler.m.drain`, in full or by hand; when no page has that one, the description under the class that declares it, `/Tank.m.drain`. A description under a class in between is not looked for. This holds whatever `matlab_inherited_members` and the option are. A namespace whose namespace object no page describes links to its folder, when the pages describe one of its folders and no other.
 
@@ -297,6 +297,7 @@ class Lookup:
     file: PathReference | None = None
     in_help: bool = False
     inherited: tuple[PathReference, str, InheritedMember] | None = None
+    no_member: bool = False
 
 
 def context(env: BuildEnvironment) -> tuple[Context, PathReference | None]: ...
@@ -359,6 +360,9 @@ def note_text_warning(
     file: PathReference,
     line: int | None,
 ) -> None: ...
+def inherited_xref(
+    env: BuildEnvironment, builder: Builder, node: pending_xref, contnode: Element
+) -> Element | None: ...
 def off_path_warning(
     env: BuildEnvironment, node: pending_xref
 ) -> ProjectWarning | None: ...
@@ -410,6 +414,7 @@ def no_path(name: str, object_types: Collection[ObjectType]) -> str: ...
 - `note_text_warning`: notes a warning about the text of a project file with the page and that file, by `records.note_rendered`. `updated` reports it with the parse-stage warnings, so it is given once in a build, however many descriptions show the text, and in every build until its cause is gone.
 - `off_path_warning`: the `mat.off_path` warning of a role in help text that nothing resolved, in no project; `None` for a role on a page, which gets `missing_hint`. It counts the same members as `members_of`, and notes nothing, since no page is read then. `external` asks it last.
 - `hint`: what to write for a directive's name that `resolve` does not find: the message of `resolution.near_miss` when it has something to write, else that of a file that the patterns leave out or that no listed folder brings; `None` when there is neither. A member that its file does not have is nothing to write, since a directive refuses it; when the near miss has nothing else, the message is that the file has no such member (`/@C/C.m.phantom/` and `C.m.phantom` give `/@C/C.m has no member phantom`). It reads the files of such members with `load`. `documenters` asks it for an auto directive's name, with `declared`: an auto directive refuses an inherited member, so the message has `name_of_declared` in its place.
+- `inherited_xref`: the link of a role to an inherited member that the role does not take, such as `:mat:class:` to a property; `None` when the text means none, or no page describes it. `external` calls it last, when no project has what the role takes.
 - `name_of_declared`: how a page names an inherited member by the class that declares it: the MATLAB name (`Tank.drain`) when `look_up` finds the member by it from `here`, else its path.
 - `refusal`: the message that refuses such a name: `hint`, else for every path that the project has no such file, else the near miss without something to write. `None` for the name of an object without a file.
 - `undeclared`: the message for a name whose file does not have the member, which `NotFound.lacking` gives. A text that is also the name of a file with its extension (`f.m`, the member `m` of `f`) gets that hint.
@@ -420,7 +425,7 @@ def no_path(name: str, object_types: Collection[ObjectType]) -> str: ...
 - `no_path`: the `mat.directive` warning of a signature, a `:reference:` or a member key that cannot be read; where what stands before an `=` or a name is what cannot be read, it says how outputs are written when one of the directive's object types has `parentheses`, and for `ATTRIBUTE` that `:annotation:` gives a value. An auto directive gives it for a name that `is_readable` refuses, as a hand-written directive does.
 - `is_readable`: whether a name can be a name or a path: `False` for a signature that cannot be read (`f(x`) and for outputs that cannot (`[a, b] f`, `~ = f`).
 - `context`: where a directive's argument stands at this point of the page, with `accepts=None`, and the file in whose description it stands, if any. An auto directive looks its argument up with it.
-- `lookup_of`: what a `mat` reference node or an `:any:` node asks: its text without `~`, its context with the object types the role accepts (`None` for `:any:`), whether it is quiet, the file in whose text it stands, whether that text is help text, and the inherited member that the text finds: the class that inherits it, its key, and the `resolution.InheritedMember`, or `None`. The last is there only when `process_doc` noted it on the node. `external` resolves the same lookup against an inventory.
+- `lookup_of`: what a `mat` reference node or an `:any:` node asks: its text without `~`, its context with the object types the role accepts (`None` for `:any:`), whether it is quiet, the file in whose text it stands, whether that text is help text, and the inherited member that the text finds: the class that inherits it, its key, and the `resolution.InheritedMember`, or `None`. The last is there only when `process_doc` noted it on the node. `no_member` says that the text is a type in a field that is a name alone. `external` resolves the same lookup against an inventory.
 - `help_source`: the docutils source of a line of **help text**: `<path with />:docstring of <reference>`. It is the form the suite pins for a warning of docutils in help text (CH-HELP-11); the word in it is Python's, kept because users' tools read it. `embedded` writes it and a role reads it.
 - `source_file`: the file a docutils source names: the path itself, or the path part of a help-text source. A relative one, as docutils gives for a file that an `include` reads, is read from the working folder, as docutils does. `None` for no source and for a relative one that names no file there.
 - `warning_at`: a `ProjectWarning` with the file of `source` and the line. A module that may not import `model` makes its page warnings with it.
@@ -444,7 +449,7 @@ def no_path(name: str, object_types: Collection[ObjectType]) -> str: ...
 ## Invariants
 
 - Nothing is kept in a module-level variable. Two domain classes of two `setup()` calls, and two environments, share no state.
-- `env.domaindata["mat"]` holds a `ProjectIndex`, a `PageRecords` and the member keys of `members`, and nothing else; no `ObjectType`, parsed object, node or callable is stored. The `ObjectStore`, the `Changes` and the name tables are never stored and never merged.
+- `env.domaindata["mat"]` holds a `ProjectIndex`, a `PageRecords` and the `MemberKeys` of `members`, and nothing else; no `ObjectType`, parsed object, node or callable is stored. The `ObjectStore`, the `Changes` and the name tables are never stored and never merged.
 - The index stage runs once in every build, in the main process, before any page is read, and it alone gives the warnings of the index stage to `reporting`.
 - `mat.duplicate` and the parse-stage warnings are given once in a build, at `env-updated`, in the main process; a serial and a `-j` build give the same ones.
 - No directive and no role gives `mat.duplicate`; a directive writes an anchor exactly when `note_described` returns `True`, so no page has one id twice.

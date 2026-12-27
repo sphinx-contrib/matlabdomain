@@ -791,13 +791,22 @@ def test_a_name_finds_an_inherited_member(
         # The class's own property, whatever it inherits beside it.
         ":mat:func:`level`": "/level.m" if prop == "-" and not more else prop,
     }
-    roles = bullets(*names) + f".. mat:autoclass:: Boiler\n{options}\n"
+    types = {"Boiler.drain": drain, "/Boiler.m.drain": drain, "Boiler.level": method}
+    fields = "".join(
+        f".. mat:function:: typed{number}(a)\n\n   :param a: One.\n"
+        f"   :type a: {name}\n\n"
+        for number, name in enumerate(types)
+    )
+    roles = fields + bullets(*names) + f".. mat:autoclass:: Boiler\n{options}\n"
     roles += "".join(f"   * {role}\n" for role in inside)
     settings = {"matlab_inherited_members": setting, "nitpicky": True}
     result = built(HEIR | more, FUNCTIONS + page + roles, **settings)
     expected = {**names, **inside}
     targets = [target for _, target in result.links()]
     assert dict(zip(expected, targets, strict=True)) == expected
+    # A type with the name of its class, or a path, is looked up as a role's text.
+    in_fields = [target for _, target in result.links(nodes.field_body)]
+    assert in_fields == list(types.values())
     in_help = dict(result.links(nodes.paragraph))["BOILER A tank, see drain()."]
     assert in_help == drain
     assert result.see_also() == ({} if drain == "-" else {"drain": drain})
@@ -838,6 +847,27 @@ def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attrib
         own if options and body else "/Engine.m",
         own if options else attribute,
     ]
+    assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
+
+
+@pytest.mark.parametrize("options", ["", IN_FULL])
+def test_two_inherited_members_in_a_row_hide_nothing(built, options):
+    """In `pkg.Car` a name means the member of `Car`, then that of the class `pkg`."""
+    engine = "properties\nEngine % ENGINE The engine.\nend\n"
+    code = {
+        "Engine.m": "classdef Engine\nend\n",
+        "Base.m": f"classdef Base\n{engine}end\n",
+        "Other.m": f"classdef Other\n{engine}end\n",
+        "pkg.m": "classdef pkg < Base\nend\n",
+        "+pkg/Car.m": "classdef Car < Other\nend\n",
+    }
+    page = (
+        ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Other\n   :members:\n\n"
+        f".. mat:autoclass:: pkg\n{options}\n.. mat:autoclass:: pkg.Car\n{options}\n"
+        "   * :mat:class:`Engine`\n\n   :param e: One.\n   :type e: Engine\n"
+    )
+    result = built(code, page)
+    assert result.links() == [("Engine", "/Engine.m")]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
 

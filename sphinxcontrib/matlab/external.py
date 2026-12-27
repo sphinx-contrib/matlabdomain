@@ -391,9 +391,11 @@ class Resolvers:
         ``missing-reference`` before intersphinx: the link into another
         project, the text after a ``mat.ambiguous`` warning, or `None`.
     keep_quiet : MissingReference
-        ``missing-reference`` after intersphinx: the text without a warning
-        for a quiet reference or a name of ``matlab_external_names``, and after
-        a ``mat.off_path`` warning for a role in help text.
+        ``missing-reference`` after intersphinx: the link to an inherited member
+        that the role does not take, when no project has what it takes. Else the
+        text without a warning for a quiet reference or a name of
+        ``matlab_external_names``, and after a ``mat.off_path`` warning for a role
+        in help text.
     role_resolver : type of SphinxPostTransform
         Resolves the ``mat`` references of intersphinx's ``:external:`` roles.
     """
@@ -424,13 +426,16 @@ def resolvers() -> Resolvers:
         return _resolved(env, tables, node, contnode, None, implicit=True)
 
     def keep_quiet(
-        app: Sphinx,  # noqa: ARG001 - the event's signature
+        app: Sphinx,
         env: BuildEnvironment,
         node: pending_xref,
         contnode: TextElement,
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN:
             return None
+        made = domain.inherited_xref(env, app.builder, node, contnode)
+        if made is not None:
+            return made
         lookup = domain.lookup_of(env, node)
         text = _name_in(lookup.text)
         if lookup.quiet or any(p.fullmatch(text) for p in _quiet_names(env)):

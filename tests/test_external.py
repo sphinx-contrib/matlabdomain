@@ -13,7 +13,7 @@ import re
 import zlib
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -829,19 +829,22 @@ Page
 """
 
 
+LOCAL = {"src/local.m": "function local\n% LOCAL A function.\nend\n"}
+
+
 def build_with_inventory(
-    make_app: Any, source: Path, parallel: int = 0, extra: str = ""
+    make_app: Any,
+    source: Path,
+    parallel: int = 0,
+    extra: str = "",
+    files: Mapping[str, str] = MappingProxyType({"index.rst": PAGE, **LOCAL}),
 ) -> Any:
     source.mkdir(parents=True)
     write_inventory(source / "lib.inv", LIB)
-    files = {
-        "conf.py": CONF.format(
-            extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}\n{extra}"
-        ),
-        "index.rst": PAGE,
-        "src/local.m": "function local\n% LOCAL A function.\nend\n",
-    }
-    for path, text in files.items():
+    conf = CONF.format(
+        extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}\n{extra}"
+    )
+    for path, text in {"conf.py": conf, **files}.items():
         (source / path).parent.mkdir(parents=True, exist_ok=True)
         (source / path).write_text(text, encoding="utf-8")
     app = make_app(
@@ -891,6 +894,31 @@ def test_a_build_links_by_role_and_external_role(make_app, tmp_path, extra, link
     assert "handle" not in warnings
     assert "double" not in warnings
     assert "nowhere_type" not in warnings
+
+
+@pytest.mark.parametrize("options", ["", "   :members:\n   :inherited-members:\n"])
+def test_an_inherited_member_does_not_hide_a_class_of_another_project(
+    make_app, tmp_path, options
+):
+    files = {
+        "src/Base.m": "classdef Base\nproperties\n"
+        "Tank % TANK The tank.\nValve % VALVE The valve.\nend\nend\n",
+        "src/Sub.m": "classdef Sub < Base\nend\n",
+        "index.rst": "T\n=\n\n.. mat:autoclass:: Base\n   :members:\n\n"
+        f".. mat:autoclass:: Sub\n{options}\n"
+        "   * :mat:class:`Tank`\n   * :mat:class:`Valve`\n   * :mat:class:`Sub.Tank`\n",
+    }
+    app = build_with_inventory(make_app, tmp_path / "docs", files=files)
+    page = app.env.get_and_resolve_doctree("index", app.builder)
+    links = [item.next_node(nodes.reference) for item in page.findall(nodes.list_item)]
+    member = "mat-/Sub.m" if options else "mat-/Base.m"
+    # What no project has as a class is the member still.
+    assert [link.get("refuri") or link.get("refid") for link in links] == [
+        SITE + "mat/ref/%40Tank/Tank.m.html",
+        f"{member}.Valve",
+        f"{member}.Tank",
+    ]
+    assert app.warning.getvalue() == ""
 
 
 def test_a_parallel_build_links_as_a_serial_one(make_app, tmp_path):

@@ -60,6 +60,8 @@ class Described:
         Options of a folder object or a namespace object; empty otherwise.
     deprecated : bool
         Option of a folder object or a namespace object; false otherwise.
+    inherited : bool
+        Whether the class of a member inherits it, and does not declare it.
     """
 
     reference: PathReference
@@ -73,6 +75,7 @@ class Described:
     synopsis: str = ""
     platform: str = ""
     deprecated: bool = False
+    inherited: bool = False
 
 
 @dataclass(frozen=True)
@@ -195,6 +198,7 @@ def _link_fields(described: Iterable[Described]) -> list[tuple[object, ...]]:
             description.synopsis,
             description.platform,
             description.deprecated,
+            description.inherited,
         )
         for description in described
     ]
