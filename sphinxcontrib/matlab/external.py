@@ -46,6 +46,7 @@ from sphinxcontrib.matlab.resolution import (
     Entry,
     Found,
     NameTable,
+    NotFound,
     resolve,
     role_accepts,
     takes_property,
@@ -59,6 +60,7 @@ _DOMAIN = "mat"
 _TYPE_PREFIX = f"{_DOMAIN}:"
 _SAME = "-"  # the shown name of an item whose shown name is its name
 _SEVERAL = "{!r} matches several objects: {}; write one of them"
+_OTHER = 2  # the rank of an object that the role does not take
 _ALL_DISABLED = frozenset({"*", f"{_DOMAIN}:*"})
 
 
@@ -298,6 +300,37 @@ def _disabled(env: BuildEnvironment) -> frozenset[str] | None:
     return None if not disabled.isdisjoint(_ALL_DISABLED) else disabled
 
 
+def _rank(
+    result: Found | NotFound, found: Found, accepts: frozenset[ObjectType] | None
+) -> int:
+    """How near an object is to what a role takes, `_OTHER` for one of another type.
+
+    The only folder of a namespace is the namespace, after a namespace object.
+    """
+    if found is result:
+        return 0
+    entry = found.entry
+    is_namespace = entry.object_type == FOLDER and entry.matlab_name is not None
+    return 1 if is_namespace and NAMESPACE in (accepts or ()) else _OTHER
+
+
+def _nearest(
+    ranked: list[tuple[int, _Candidate]], *, taken_only: bool
+) -> list[_Candidate]:
+    """Return the candidates of the lowest rank, one for each address.
+
+    The type a role names does not choose, but between projects.
+    """
+    best = min((rank for rank, _ in ranked), default=_OTHER)
+    if taken_only and best == _OTHER:
+        return []
+    unique: dict[str, _Candidate] = {}
+    for rank, candidate in ranked:
+        if rank == best:
+            unique.setdefault(candidate.item.uri, candidate)
+    return list(unique.values())
+
+
 def _resolved(
     env: BuildEnvironment,
     tables: _Tables,
@@ -339,8 +372,7 @@ def _resolved(
     inventories = tables.of(env, names, disabled)
     accepts = role_accepts(role, _this_project(env).object_types)
     context = Context(accepts=accepts)
-    others: list[_Candidate] = []
-    candidates: list[_Candidate] = []
+    ranked: list[tuple[int, _Candidate]] = []
     only_member = False
     for searched in inventories:
         table = searched.properties if takes_property(accepts) else searched.table
@@ -360,18 +392,15 @@ def _resolved(
         ):
             # The name finds something else there: a class that no page describes.
             continue
-        (others if found is not result else candidates).append(candidate)
-    unique: dict[str, _Candidate] = {}
-    # The type a role names does not choose, but between projects.
-    for candidate in candidates or ([] if taken_only else others):
-        unique.setdefault(candidate.item.uri, candidate)
+        ranked.append((_rank(result, found, accepts), candidate))
+    unique = _nearest(ranked, taken_only=taken_only)
     if not node.get("refexplicit"):
         contnode = _without_prefix(contnode, prefix)
     if not unique:
         # The type of a field is no member: text, or intersphinx would link it.
         return contnode if only_member else None
     if len(unique) == 1:
-        found = next(iter(unique.values()))
+        (found,) = unique
         item, entry = found.item, found.found.entry
         name = str(entry.reference) if item.shown == _SAME else item.shown
         shown = domain.role_text(env, node, text, name, entry.object_type)
@@ -379,7 +408,7 @@ def _resolved(
     if not lookup.quiet:
         labels = sorted(
             f"{candidate.inventory.name}:{candidate.found.reference}"
-            for candidate in unique.values()
+            for candidate in unique
         )
         message = _SEVERAL.format(_name_in(text), ", ".join(labels))
         warn(domain.warning_at("ambiguous", message, node.source, node.line))
@@ -439,11 +468,9 @@ def resolvers() -> Resolvers:
         made = _resolved(
             env, tables, node, contnode, None, implicit=True, taken_only=True
         )
-        if made is None:
+        if made is None and not _is_quiet_name(env, node):
+            # A listed name is a class of MATLAB, say, and never the member.
             made = domain.member_xref(env, app.builder, node, contnode)
-            if made is not None and _is_quiet_name(env, node):
-                # A class of MATLAB, say, which the member does not hide either.
-                return contnode
         if made is None:
             made = _resolved(env, tables, node, contnode, None, implicit=True)
         return made

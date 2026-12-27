@@ -571,6 +571,21 @@ def test_a_namespace_without_a_namespace_object_finds_its_only_folder(
     assert (None if made is None else link(made)[0]) == found
 
 
+@pytest.mark.parametrize(
+    ("kind", "found"),
+    [
+        ("mat:function", SITE + "mat/ref/a/%2Bq/index.html"),
+        ("mat:namespace", "https://tools.example.org/q.html"),
+    ],
+)
+def test_the_only_folder_counts_as_the_namespace_between_projects(built, kind, found):
+    name = "/+q" if kind == "mat:namespace" else "/q.m"
+    tools = inventory([(name, kind, "q.html", "q")], site="https://tools.example.org/")
+    lookups = built(lib=inventory(ONLY_Q), tools=tools)
+    assert link(lookups.missing("namespace", "q"))[0] == found
+    assert lookups.warnings() == []
+
+
 # --- Which inventories ----------------------------------------------------------
 
 
@@ -829,15 +844,17 @@ Page
 """
 
 
-#: A property that another project describes without a class, and a class there that
-#: has the name of a member here.
+#: A property that another project describes without a class, a class there that has
+#: the name of a member here, and a function with the name of a class of MATLAB.
 MORE = (
     ("Gauge", "mat:attribute", "mat/name/Gauge.html", "-"),
     ("Sub.Tank", "mat:class", "mat/name/Sub.Tank.html", "-"),
+    ("struct", "mat:function", "mat/name/struct.html", "-"),
 )
 MEMBERS = (
     "properties\nTank % TANK The tank.\nValve % VALVE The valve.\n"
-    "scale % SCALE The scale.\nhandle % HANDLE The handle.\nend\n"
+    "scale % SCALE The scale.\nhandle % HANDLE The handle.\n"
+    "struct % STRUCT The data.\nq % Q The heat.\nend\n"
 )
 LOCAL = {"src/local.m": "function local\n% LOCAL A function.\nend\n"}
 
@@ -925,7 +942,8 @@ def test_a_member_does_not_hide_a_class_of_another_project(
         "index.rst": "T\n=\n\n.. mat:autoclass:: Base\n   :members:\n\n"
         f".. mat:autoclass:: Sub\n{options}\n"
         "   * :mat:class:`Tank`\n   * :mat:class:`Valve`\n   * :mat:class:`scale`\n"
-        "   * :mat:class:`handle`\n   * :mat:class:`Sub.Tank`\n\n"
+        "   * :mat:class:`handle`\n   * :mat:class:`struct`\n"
+        "   * :mat:namespace:`q`\n   * :mat:class:`Sub.Tank`\n\n"
         "   :param g: One.\n   :type g: Gauge\n\n"
         ".. mat:autoclass:: Hue\n   :members:\n\n   * :mat:enum:`Tank`\n",
     }
@@ -934,12 +952,16 @@ def test_a_member_does_not_hide_a_class_of_another_project(
     links = [item.next_node(nodes.reference) for item in page.findall(nodes.list_item)]
     # What no project has as a class is the member still: `scale` is a function
     # there. So is a name with its class, and a role that takes members finds them.
-    # `handle` is a class of MATLAB by `matlab_external_names`: text.
+    # `handle` is a class of MATLAB by `matlab_external_names`: text, and as without
+    # the member a link where another project has the name, as `struct`. The only
+    # folder of a namespace there is the namespace.
     assert [link and (link.get("refuri") or link.get("refid")) for link in links] == [
         SITE + "mat/ref/%40Tank/Tank.m.html",
         f"{member}.Valve",
         f"{member}.scale",
         None,
+        SITE + "mat/name/struct.html",
+        SITE + "mat/ref/a/%2Bq/index.html",
         f"{member}.Tank",
         "mat-/Hue.m.Tank",
     ]
