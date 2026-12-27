@@ -81,16 +81,15 @@ itself is left out or not documented.
        ``mat:autoclass`` documents it without content
        (:ref:`function-class-or-script`).
    * - ``mat.property_and_method``
-     - A class has a property and a method file of one name, such as
+     - A class folder has a property and a method file of one name, such as
        ``level`` in ``/@Tank/Tank.m`` and ``/@Tank/level.m``. MATLAB allows it,
        and each is documented as any other member. ``Tank.level`` is the
        property for ``:mat:attr:`` and ``:mat:const:`` and the method for every
-       other role; a path says which one is meant (:ref:`property-and-method-file`). With
-       :confval:`matlab_inherited_members` it is also given for a class where
-       the two meet by inheritance: from two superclasses, or one of its own
-       and one inherited. That is likely a mistake. Rename one of
+       other role; a path says which one is meant
+       (:ref:`property-and-method-file`). Rename one of
        the two, or add ``"mat.property_and_method"`` to ``suppress_warnings``
-       to keep both.
+       to keep both. A property and a method of one name that meet by
+       inheritance give no warning.
    * - ``mat.not_callable``
      - MATLAB cannot call a file by its name at :confval:`matlab_version`.
        The warning gives the reason, one of those under
@@ -163,9 +162,9 @@ itself is left out or not documented.
        after the arrow is left out. Arguments given to ``mat:autofolder`` or ``mat:autonamespace``: the folder or namespace
        is documented without them. A help text or
        a sidecar doc that would be shown inside itself: it is shown once. An
-       auto directive given a file of another object type, or written with
-       ``:inherited-members:`` while
-       :confval:`matlab_inherited_members` is off; and, printed with
+       auto directive given a file of another object type, or a member that its
+       class only inherits: write the name in the warning, such as
+       ``Tank.drain`` for ``Boiler.drain``; and, printed with
        ``ERROR:``, an auto directive with an option it does not have or a
        value the option refuses. See :doc:`../user-guide/auto-directives`.
    * - ``mat.not_found``

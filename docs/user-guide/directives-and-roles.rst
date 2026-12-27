@@ -212,8 +212,8 @@ The name is looked up in the project, as a role's text is (below):
   almost right, and the warning says what to write
   (:ref:`almost-right`).
 * A member that its file does not have, such as ``geom.Circle.volume``, is
-  refused the same way. With :confval:`matlab_inherited_members`, a member that
-  the class inherits from a class of the project is one it has.
+  refused the same way. A member that the class inherits from a class of the
+  project is one it has (:ref:`inherited-member-names`).
 * A function has no members, so ``parser.parse`` is refused too when
   ``parser`` is a function of the project, also when that function returns a
   structure with a field ``parse``. Give the name in ``:reference:`` to describe
@@ -478,6 +478,34 @@ because a namespace has no path to write instead, and ``:mat:attr:`` and
 The names mean the same after ``.. mat:namespace:: Circle``, where ``fit`` and
 ``area`` alone work too.
 
+.. _inherited-member-names:
+
+A member that a class inherits
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When ``Boiler < Tank`` inherits the method ``drain``, ``Boiler.drain`` and
+``/Boiler.m.drain`` find it, and so does ``drain`` in the content of ``Boiler``. The
+link goes to the first of these that a page describes:
+
+#. the method under ``Boiler``, by a full description (:ref:`inherited-members`) or
+   by hand;
+#. the method under the class that declares it, ``Tank.drain``.
+
+When no page describes either, the text is no link, as for any object without a
+description. The path ``/Boiler.m.drain`` shows the name of what it links to, so
+``Tank.drain()`` in the second case.
+
+The roles that find no members do not take an inherited one either, while there is
+something else to find: in the content of ``Car``, which inherits the property
+``Engine``, ``:mat:class:`Engine``` finds the class ``Engine``, and so does the type of
+a field. When a page describes the property under ``Car``, both find the property, as
+for a member that ``Car`` declares itself.
+
+``.. mat:method:: Boiler.drain`` describes the method by hand under ``Boiler``, at
+the path ``/Boiler.m.drain``, and links to ``Boiler.drain`` go there. A member of a
+class outside the project, such as ``delete`` of ``handle``, is described in the
+content of the class only (:ref:`describing-an-object`).
+
 .. _property-and-method-file:
 
 A property and a method file of one name
@@ -510,34 +538,17 @@ to misread. Rename one of the two, or keep both and add
 ``"mat.property_and_method"`` to ``suppress_warnings``. A private property gives
 no warning: outside the class, MATLAB finds the method alone.
 
-The same holds for a class that has both through its superclasses, with
-:confval:`matlab_inherited_members`: it inherits both, from one class or from
-two, or has one itself and inherits the other. Its page describes both.
-``Sub.level`` finds the property for ``:mat:attr:`` and ``:mat:const:``, and the
-method for every other role. One of the two has the path ``/Sub.m.level``: the
-class's own, else the property. The other is written with the class that declares
-it, as MATLAB code writes the method of a superclass:
+A class can also have both by inheritance: ``Boiler < Tank`` with the property
+``level`` in ``Boiler`` and the method ``level`` in ``Tank``, or both from its
+superclasses. MATLAB accepts it, and the build gives no warning. ``Boiler.level``
+finds the property for ``:mat:attr:`` and ``:mat:const:``, and the method for every
+other role.
 
-======================================  =============================================
-Written                                 Finds, when ``Sub`` inherits both from ``Tank``
-======================================  =============================================
-``:mat:attr:`Sub.level```               the property
-``:mat:meth:`Sub.level```               the method, as ``help Sub.level`` does
-``/Sub.m.level``                        the property, in every role
-``/Sub.m.level@Tank``                   the method, in every role
-======================================  =============================================
-
-When ``Sub`` has a method ``level`` itself, ``/Sub.m.level`` is that method, and the
-inherited property is ``/Sub.m.level@Tank``. A directive refuses a path with an
-``@`` that names no inherited member, such as a mistyped ``/Sub.m.level@Tnak``, and
-the warning gives the right paths: ``mat.directive`` in the content of the class, and
-``mat.not_found`` elsewhere. Only a path has an ``@``: ``Sub.level@Tank`` finds
-nothing.
-
-``mat.property_and_method`` is given for the class where the two meet, since that
-is likely a mistake: the property and the method come from two superclasses, or one
-is the class's own and the other is inherited. When a superclass has both already,
-the warning is for the superclass, and not again for each class that inherits them.
+One path, ``/Boiler.m.level``, cannot name both. The class's own member has it, else
+the property, here the property in every role. The other one is always an inherited
+member. A link to it goes to the class that declares it: ``:mat:meth:`Boiler.level```
+links to ``Tank.level``, also when the page of ``Boiler`` describes the method. That
+description, by hand or a full one, has no anchor and no index entry.
 
 .. _almost-right:
 
@@ -619,7 +630,7 @@ reference or by MATLAB name. An object of the project always wins.
    :mat:func:`lib:/util/scale.m`
    :external:mat:class:`geom.Circle`, :external+lib:mat:func:`scale`
 
-In another project a lookup differs from one in this project in five ways:
+In another project a lookup differs from one in this project in six ways:
 
 * There is no current folder, namespace or class: write the MATLAB name or
   the path reference from the other project's root. A text with a leading
@@ -632,6 +643,10 @@ In another project a lookup differs from one in this project in five ways:
 * A name finds the file that the search path of the other project chooses. A
   file that this one shadows, a file off that search path and a private file
   are found by path reference only.
+* An inherited member is found by the name of the class that inherits it only
+  when a page there describes it under that class, by ``:inherited-members:`` or
+  by hand. Otherwise write ``Tank.drain``, the name in the class that declares
+  it.
 * ``lib:`` in front of the text looks in that inventory alone. The
   ``:external:`` roles of intersphinx look in other projects only, never in
   this one, and ``:external+lib:`` in one.

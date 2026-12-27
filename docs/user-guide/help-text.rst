@@ -55,10 +55,12 @@ MATLAB's ``help`` makes them:
    or a member, a method of the class links where it is written with
    ``()``, as in ``area()``.
 
-With :confval:`matlab_inherited_members`, the members of a class include
-those it inherits, in both modes: when ``geom.Circle`` inherits ``area``
-from ``geom.Shape``, ``area()`` and ``See also area`` in its help link to
-``geom.Circle.area``, where ``:inherited-members:`` describes it.
+The members of a class include those it inherits from the classes of the project,
+in both modes, and a member comes before a function of its name, as in MATLAB.
+When ``Boiler`` inherits ``drain`` from ``Tank``, ``See also drain`` in its help
+links to that method, also when the project has a function ``drain``. The link goes
+to the description of the method under ``Boiler`` when a page has one, else to that
+under ``Tank`` (:ref:`inherited-member-names`).
 
 Every kind of object links, scripts and the objects of other file types too.
 A name finds what the code of the file would find

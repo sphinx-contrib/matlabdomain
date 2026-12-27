@@ -186,6 +186,20 @@ A constant property and a method file of one name
    ``/@Tank/Tank.m.level``. Every other role links to the method, since a page is
    read as help (:ref:`property-and-method-file`).
 
+A member of a superclass outside the project
+   A class that is derived from ``handle``, ``matlab.mixin.Copyable`` or a class of
+   another toolbox inherits the members of that class, and ``methods`` lists them.
+   A page names such a superclass in the ``Bases:`` line and lists none of its
+   members. Where MATLAB would take a member from such a class, and a class of the
+   project declares it too, the page shows the project's. The extension does not
+   read the code of other projects.
+
+A class that MATLAB refuses for its superclasses
+   With an ordinary method ``run`` in both ``Pump`` and ``Valve``, MATLAB refuses
+   ``classdef Unit < Pump & Valve``. The extension documents ``Unit``, with the
+   ``run`` of ``Pump``, the first after the ``<``, and gives no warning. MATLAB
+   reports the error itself, and a wrong guess here would accuse valid code.
+
 A method in a P-file or a MEX file
    A method that has only a ``.p`` file or a MEX file in the class folder is not
    listed with the class. MATLAB's ``methods`` lists it. Such a file holds

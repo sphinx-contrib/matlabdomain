@@ -258,11 +258,15 @@ through the inventories of intersphinx
   ``/@Tank/level.m``, are both documented. ``:mat:attr:`Tank.level``` and
   ``:mat:const:`Tank.level``` link the property and every other role the method;
   the warning
-  ``mat.property_and_method`` gives the path of each. A class that inherits
-  them has both too: ``/Sub.m.level`` and ``/Sub.m.level@Tank``. It gets the
-  warning when the two first meet in it: from two superclasses, or one of its own
-  and one inherited. See
-  :ref:`property-and-method-file`.
+  ``mat.property_and_method`` gives the path of each. A property and a method of
+  one name that a class has by inheritance are both shown too, without a warning.
+  See :ref:`property-and-method-file`.
+* ``mat:autoclass`` with ``:members:`` ends with the section "Inherited Members":
+  one line for each superclass of the project, with a link to each member that the
+  class inherits from it. ``:inherited-members:`` for one class, or
+  :confval:`matlab_inherited_members` for all, describes them with their help text
+  instead. A name such as ``Boiler.drain`` finds an inherited member, in a role, in
+  a directive and in "See also". See :ref:`inherited-members`.
 * An ``html`` or ``dirhtml`` build writes ``mat/``, ``404.html`` and
   ``_static/mat_urls.js`` into the output folder, and the ``mat`` items of
   ``objects.inv`` and the "¶" links of objects lead to ``mat/``. A file of
@@ -354,9 +358,9 @@ Fixed:
   ``mat:autoevent``, ``mat:event`` and ``:mat:event:``.
 * Fixed `Issue 54`_. Enumeration members are documented, with their help:
   the section "Enumeration Values".
-* Fixed `Issue 180`_. ``:inherited-members:`` of ``mat:autoclass`` lists
-  the members a class inherits from the classes of the project, with
-  :confval:`matlab_inherited_members`. Thanks to `PR 346`_, which proposed it.
+* Fixed `Issue 180`_. ``mat:autoclass`` lists the members that a class inherits
+  from the classes of the project, and ``:inherited-members:`` describes them.
+  Thanks to `PR 346`_, which proposed it.
 * Fixed `Issue 184`_. A member's name alone links from the help text of its
   class.
 * Fixed `Issue 222`_. An abstract method, declared without a body in a

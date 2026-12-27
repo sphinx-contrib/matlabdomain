@@ -219,7 +219,8 @@ The members
 
 The members are written in up to five sections, in this order:
 "Constructor Summary", "Property Summary", "Enumeration Values", "Method
-Summary" and "Event Summary". A section without a member is not written.
+Summary" and "Event Summary". A section without a member is not written. What
+the class inherits is in a last section (:ref:`inherited-members`).
 Within a section they follow ``:member-order:``, else
 ``autodoc_member_order``: ``alphabetical`` (the default), ``bysource``
 (the order of the class file, then the methods in files of their own in a
@@ -246,11 +247,9 @@ Option                          Effect
                                 whose list names one of them, with or
                                 without ``?``. ``:friend-members:`` is its
                                 old name
-``:inherited-members:``         the members inherited from the classes of
-                                the project, with
-                                :confval:`matlab_inherited_members` on;
-                                ``:inherited-members: Base`` stops at
-                                ``Base``
+``:inherited-members:``         the inherited members with their help text,
+                                not only their names
+                                (:ref:`inherited-members`)
 ``:member-order:``              ``alphabetical``, ``groupwise`` or
                                 ``bysource``
 ``:show-inheritance:``          the ``Bases:`` line
@@ -265,22 +264,6 @@ class does not have warns ``mat.not_found``:
 .. code-block:: text
 
    index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object /+geom/Circle.m [mat.not_found]
-
-An inherited member is described under the class that inherits it
-(``geom.Circle.area`` for a method of ``Shape``), with a line "Inherited
-from" that links to the class it comes from; its help text keeps the file
-and lines of that class. When several superclasses declare a member, it is
-that of the class whose member MATLAB uses: a superclass that overrides the
-member of its own superclass comes before that one, wherever they stand after
-the ``<``, and an abstract member gives way to one that is not.
-``:inherited-members: Base`` leaves out what comes from ``Base``, and shows
-nothing else in its place. The constructor, enumeration members and private
-members are not inherited. A property and a method of one name are both
-inherited (:ref:`property-and-method-file`). ``:inherited-members:`` in
-``autodoc_default_options`` while :confval:`matlab_inherited_members` is off
-warns once for the build. The ``Bases:`` line and the "Inherited from" line
-link to a class of the project as a role does: under ``-n``, a class that no
-page describes warns that the reference target is not found.
 
 A member's description shows what its block says:
 
@@ -306,12 +289,92 @@ A member's description shows what its block says:
 ``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
 ``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
 or ``.. mat:autoattribute:: /+geom/Circle.m.Radius``. In the content of a
-class, the member's name alone is enough. A member that a class only
-inherits is documented on its own by its own class's name
-(``Shape.area``), not by the name of the class that inherits it; the warning
-``mat.directive`` gives the path to write. ``:annotation: text`` writes
+class, the member's name alone is enough. A member that a class only inherits is
+documented by the name of the class that declares it
+(:ref:`inherited-members`). ``:annotation: text`` writes
 ``= text`` after a property's or an enumeration member's name in place of
 what the code says; ``:annotation:`` without a value writes nothing there.
+
+.. _inherited-members:
+
+Inherited members
+~~~~~~~~~~~~~~~~~
+
+With ``:members:``, the last section of a class is "Inherited Members", the
+**inherited list**. It has one line for each superclass of the project that
+declares members the class inherits. The class ``Tank`` has the property
+``Volume`` and the methods ``drain`` and ``level``, and ``Boiler < Tank`` adds the
+property ``level``. The section of ``Boiler`` is then:
+
+.. code-block:: text
+
+   Inherited Members
+      From Tank: Volume, drain(), level()
+
+* The direct superclasses come first, in the order after the ``<``, then their
+  superclasses. In a line the properties come first, then the methods, then the
+  events.
+* A member that the class overrides is not in the list. Neither are
+  constructors, enumeration members and private members, which no class inherits.
+  A property and a method of one name do not override each other
+  (:ref:`property-and-method-file`).
+* The options of the class choose from the inherited members as from its own:
+  ``:members: a, b``, ``:undoc-members:``, ``:exclude-members:`` and those for
+  the access.
+* A name links to the description of the member under this class when a page has
+  one, else to that under the superclass. When no page has either, the name is
+  text, without a warning.
+* A superclass outside the project, such as ``handle``, has no line. It is named
+  in the ``Bases:`` line of ``:show-inheritance:`` only.
+
+When several superclasses declare a member, it is that of the class whose member
+MATLAB uses: a superclass that overrides the member of its own superclass comes
+before that one, wherever they stand after the ``<``; a sealed method comes before
+one that is not, and an abstract member gives way to one that is not.
+
+The list repeats no help text. ``:inherited-members:`` gives each inherited
+member a **full description** instead, in the section of its kind, under the class
+that inherits it: ``Boiler.drain``, with its own address, the help text of ``Tank``
+and a line "Inherited from" that links to ``Tank``.
+:confval:`matlab_inherited_members` does it for every class. Each works without
+the other:
+
+=====================================  =========================================
+Written                                What the page of the class has
+=====================================  =========================================
+nothing                                the inherited list
+``:inherited-members:``                full descriptions
+``:inherited-members: Tank``           full descriptions, but the members from
+                                       ``Tank``, and from its superclasses
+                                       through it, are in the inherited list
+``:no-inherited-members:``             the inherited list, whatever the default
+                                       of the project is
+``matlab_inherited_members = True``    full descriptions for every class, those
+in ``conf.py``                         of the API pages too
+=====================================  =========================================
+
+``inherited-members`` in ``autodoc_default_options`` works as the option does. The
+``Bases:`` line and the "Inherited from" line link to a class of the project as a
+role does: under ``-n``, a class that no page describes warns that the reference
+target is not found.
+
+.. rubric:: What full descriptions cost
+
+A name in the inherited list costs next to nothing. A full description costs
+about as much as any other description, in the time of the build and in the size
+of the site, and a class hierarchy has many of them. They can triple the site of
+a project with many class hierarchies. That of matpower, with 547 classes, has
+28 MB without inherited members and 92 MB with full descriptions, measured on
+2026-12-26. So do not turn them on for a large project: keep the list, and write
+``:inherited-members:`` at the few classes whose page has to be read alone.
+
+.. rubric:: One inherited member
+
+An auto directive documents a member by the class that declares it:
+``.. mat:automethod:: Tank.drain``. For ``Boiler.drain`` it warns
+``mat.directive``, which gives the name to write, and documents nothing. To
+describe the member under ``Boiler``, write the description by hand:
+``.. mat:method:: Boiler.drain`` (:ref:`inherited-member-names`).
 
 Folders and namespaces
 ----------------------
