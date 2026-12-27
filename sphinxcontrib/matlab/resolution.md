@@ -107,9 +107,10 @@ def role_accepts(
 
 ```python
 def takes_property(accepts: frozenset[ObjectType] | None) -> bool: ...
+def takes_no_member(accepts: frozenset[ObjectType] | None) -> bool: ...
 ```
 
-`takes_property` says whether a caller with this `Context.accepts` finds the property by a name that a property and a method have: when it takes `ATTRIBUTE` and not `METHOD`.
+`takes_property` says whether a caller with this `Context.accepts` finds the property by a name that a property and a method have: when it takes `ATTRIBUTE` and not `METHOD`. `takes_no_member` says whether it takes object types and none of a member, as the roles of classes and functions do; not a role that takes everything, and not `enum`, which has no object type and is for a class and its members.
 
 ```python
 @dataclass(frozen=True, kw_only=True)

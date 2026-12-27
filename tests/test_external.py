@@ -829,7 +829,12 @@ Page
 """
 
 
-TANK_AND_VALVE = "properties\nTank % TANK The tank.\nValve % VALVE The valve.\nend\n"
+#: A property that another project describes without a class.
+GAUGE = ("Gauge", "mat:attribute", "mat/name/Gauge.html", "-")
+MEMBERS = (
+    "properties\nTank % TANK The tank.\nValve % VALVE The valve.\n"
+    "scale % SCALE The scale.\nend\n"
+)
 LOCAL = {"src/local.m": "function local\n% LOCAL A function.\nend\n"}
 
 
@@ -841,7 +846,7 @@ def build_with_inventory(
     files: Mapping[str, str] = MappingProxyType({"index.rst": PAGE, **LOCAL}),
 ) -> Any:
     source.mkdir(parents=True)
-    write_inventory(source / "lib.inv", LIB)
+    write_inventory(source / "lib.inv", (*LIB, GAUGE))
     conf = CONF.format(
         extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}\n{extra}"
     )
@@ -902,7 +907,7 @@ def test_a_build_links_by_role_and_external_role(make_app, tmp_path, extra, link
     [
         ("", "", "mat-/Base.m"),
         ("", "   :members:\n   :inherited-members:\n", "mat-/Sub.m"),
-        (TANK_AND_VALVE, "   :members:\n", "mat-/Sub.m"),
+        (MEMBERS, "   :members:\n", "mat-/Sub.m"),
     ],
     ids=["inherited", "in-full", "own"],
 )
@@ -910,22 +915,30 @@ def test_a_member_does_not_hide_a_class_of_another_project(
     make_app, tmp_path, body, options, member
 ):
     files = {
-        "src/Base.m": f"classdef Base\n{TANK_AND_VALVE}end\n",
+        "src/Base.m": f"classdef Base\n{MEMBERS}end\n",
+        "src/Hue.m": "classdef Hue\nenumeration\nTank % TANK One hue.\nend\nend\n",
         "src/Sub.m": f"classdef Sub < Base\n{body}end\n",
         "index.rst": "T\n=\n\n.. mat:autoclass:: Base\n   :members:\n\n"
         f".. mat:autoclass:: Sub\n{options}\n"
-        "   * :mat:class:`Tank`\n   * :mat:class:`Valve`\n   * :mat:class:`Sub.Tank`\n",
+        "   * :mat:class:`Tank`\n   * :mat:class:`Valve`\n   * :mat:class:`scale`\n"
+        "   * :mat:class:`Sub.Tank`\n\n   :param g: One.\n   :type g: Gauge\n\n"
+        ".. mat:autoclass:: Hue\n   :members:\n\n   * :mat:enum:`Tank`\n",
     }
     app = build_with_inventory(make_app, tmp_path / "docs", files=files)
     page = app.env.get_and_resolve_doctree("index", app.builder)
     links = [item.next_node(nodes.reference) for item in page.findall(nodes.list_item)]
-    # What no project has as a class is the member still, and so is a name with
-    # its class.
+    # What no project has as a class is the member still: `scale` is a function
+    # there. So is a name with its class, and a role that takes members finds them.
     assert [link.get("refuri") or link.get("refid") for link in links] == [
         SITE + "mat/ref/%40Tank/Tank.m.html",
         f"{member}.Valve",
+        f"{member}.scale",
         f"{member}.Tank",
+        "mat-/Hue.m.Tank",
     ]
+    # A type is a class, there too.
+    (field,) = page.findall(nodes.field_body)
+    assert field.next_node(nodes.reference) is None
     assert app.warning.getvalue() == ""
 
 

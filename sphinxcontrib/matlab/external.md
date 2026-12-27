@@ -22,7 +22,7 @@ Without intersphinx among the extensions there are no inventories, and only `kee
 
 ## Public interface
 
-`resolvers()` gives the three things Sphinx calls. Two of them link: `resolve_missing` for a plain `mat` role that the domain could not resolve, and `role_resolver` for intersphinx's `:external:` roles. Both look a text up in the inventories by the steps of [the lookup](#the-lookup), and give [the link](#the-link), the role's text after a `mat.ambiguous` warning, or nothing. The third, `keep_quiet`, looks nothing up in an inventory: it links to a member that the role does not take (`domain.member_xref`), keeps `-n` quiet, and gives `mat.off_path`.
+`resolvers()` gives the three things Sphinx calls. Two of them link: `resolve_missing` for a plain `mat` role that the domain could not resolve, and `role_resolver` for intersphinx's `:external:` roles. Both look a text up in the inventories by the steps of [the lookup](#the-lookup), and give [the link](#the-link), the role's text after a `mat.ambiguous` warning, or nothing. The third, `keep_quiet`, links nothing: it keeps `-n` quiet, and gives `mat.off_path`.
 
 ```python
 MissingReference = Callable[
@@ -40,11 +40,11 @@ class Resolvers:
 def resolvers() -> Resolvers: ...
 ```
 
-| Field             | Sphinx calls it                                 | It returns                                                                                                                                                                                                                                |
-| ----------------- | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resolve_missing` | at `missing-reference`, priority 400            | for a `mat` reference that the domain did not resolve: the link, the text after a `mat.ambiguous` warning, or `None`                                                                                                                      |
-| `keep_quiet`      | at `missing-reference`, priority 900            | for a `mat` reference that nothing resolved: the link to a member that its role does not take; the text without a warning when the reference is quiet or matches `matlab_external_names`, and after a `mat.off_path` warning, else `None` |
-| `role_resolver`   | as a post-transform with `default_priority = 8` | nothing; it replaces the `mat` references of the `:external:` roles that it finds, before intersphinx's own resolver (9) sees them, and leaves the others to it                                                                           |
+| Field             | Sphinx calls it                                 | It returns                                                                                                                                                                              |
+| ----------------- | ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resolve_missing` | at `missing-reference`, priority 400            | for a `mat` reference that the domain did not resolve: the link, the text after a `mat.ambiguous` warning, or `None`                                                                    |
+| `keep_quiet`      | at `missing-reference`, priority 900            | for a `mat` reference that nothing resolved: the text without a warning when the reference is quiet or matches `matlab_external_names`, and after a `mat.off_path` warning, else `None` |
+| `role_resolver`   | as a post-transform with `default_priority = 8` | nothing; it replaces the `mat` references of the `:external:` roles that it finds, before intersphinx's own resolver (9) sees them, and leaves the others to it                         |
 
 The three share the name tables of the inventories. A table is made when its inventory is first searched, and is kept by this one `Resolvers` result, not by the module.
 
@@ -52,11 +52,11 @@ An `:any:` reference is not handled here. Intersphinx looks it up as written, wh
 
 ### The two callers
 
-`resolve_missing` handles a node with `refdomain == "mat"` that is no `:external:` role. It runs when the domain returned `None`: no page of this project describes what the name finds, and `mat.undescribed` was not given; or the role takes no members and a name alone finds only a member. So a described object of this project always wins, but for such a member: `:mat:class:`Engine`` in the text of `Car`, which has a property `Engine`, links to the class `Engine` of another project.
+`resolve_missing` handles a node with `refdomain == "mat"` that is no `:external:` role. It runs when the domain returned `None`: no page of this project describes what the name finds, and `mat.undescribed` was not given; or the role takes no members and a name alone finds only a member. So a described object of this project always wins, but for such a member: `:mat:class:`Engine`` in the text of `Car`, which has a property `Engine`, links to the class `Engine` of another project. Then `resolve_missing` looks for these, in this order: an item of a type that the role takes; the member of this project (`domain.member_xref`), also when the search of the inventories is off; an item of any type.
 
 `role_resolver` handles each `pending_xref` with `refdomain == "mat"` that intersphinx's `:external:` role made (`:external:mat:func:`scale``, `:external+lib:mat:func:`scale``). Such a node never asks the domain, so an object of this project is never found. A link replaces the node; after a `mat.ambiguous` warning the node's content replaces it. A node with no candidate is left to intersphinx's own resolver, which looks the target up as written; when that finds nothing either, it warns `external mat:<role> reference target not found: <target>`.
 
-`keep_quiet` first asks `domain.member_xref`, and gives its link. Else it returns the node's content, so Sphinx makes no link and gives no warning, for a `mat` node that nothing resolved when:
+`keep_quiet` returns the node's content, so Sphinx makes no link and gives no warning, for a `mat` node that nothing resolved when:
 
 - the lookup is quiet (`Lookup.quiet`, a type in a field), or
 - its text, as a role reads it and without a final `()`, matches one of the regular expressions of `matlab_external_names` as a whole (`re.fullmatch`), or
@@ -140,10 +140,10 @@ The classes of the second row are those of a local link of the same role (CHF-14
 ## Invariants
 
 - A text finds in an inventory what `resolution.resolve` finds on that inventory's table with the role's object types; the module has no lookup order of its own.
-- A reference that a described object of this project answers never reaches this module, and an `:external:` role never finds a local object.
+- A reference that a described object of this project answers never reaches this module, but for a member that the role does not take ("The two callers"), and an `:external:` role never finds a local object.
 - A link goes to an address that the inventory holds. The module makes no address.
 - A name that finds objects in several other projects is warned about, never silent, unless the lookup is quiet. Within one project no name is ambiguous.
-- `keep_quiet` never stops a link into another project: it answers only what the domain, this module's lookup and intersphinx left unresolved.
+- `keep_quiet` never stops a link: it answers only what the domain, this module's lookup and intersphinx left unresolved.
 - The tables are kept by one `Resolvers` and are made again when intersphinx holds another inventory under a name. Two `setup()` calls share nothing, nothing is in a module-level variable, and nothing of this module is stored in the environment.
 - With and without kept tables the outcome is the same, in a serial and a `-j` build.
 - The module names no file type and no extension: the object types and the syntax come from `domain.of(env)`.

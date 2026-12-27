@@ -15,7 +15,7 @@ calls them.
 import os
 import re
 import unicodedata
-from collections.abc import Collection, Iterable, Iterator, Mapping, Set
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Set
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -92,6 +92,7 @@ from sphinxcontrib.matlab.resolution import (
     resolve,
     role_accepts,
     shadowed,
+    takes_no_member,
 )
 from sphinxcontrib.matlab.walk import (
     CHANGES_SETTING,
@@ -2581,22 +2582,43 @@ def _is_member(found: Found | None) -> bool:
     return found.member is not None or (object_type is not None and object_type.member)
 
 
-def _of_role(table: NameTable, lookup: Lookup, members: Members) -> Found | NotFound:
+def _of_role(
+    table: NameTable,
+    lookup: Lookup,
+    members: Members,
+    described: Callable[[Found], ObjectType | None] = lambda _found: None,
+) -> Found | NotFound:
     """Return what the text of a role finds.
 
     A role that takes no members, such as those of classes and functions, finds
     what the text means without them: no member hides a class or a function of its
     name. Only when there is nothing else is the member what the text means.
+    ``described`` gives the object type that a page describes an object as: no
+    file is ``data``.
     """
     without = replace(lookup.context, current_class=None)
     if lookup.no_member:
-        return resolve(table, lookup.text, without, _no_members)
+        result = resolve(table, lookup.text, without, _no_members)
+        found = result if isinstance(result, Found) else result.other
+        return NotFound() if _is_member(found) else result
     result = resolve(table, lookup.text, lookup.context, members)
-    if isinstance(result, NotFound) and _is_member(result.other):
+    if _is_untaken(result, lookup):
         again = resolve(table, lookup.text, without, _no_members)
-        if isinstance(again, Found):
+        accepts = lookup.context.accepts or ()
+        if isinstance(again, Found) or (
+            again.other is not None and described(again.other) in accepts
+        ):
             return again
     return result
+
+
+def _is_untaken(result: Found | NotFound, lookup: Lookup) -> bool:
+    """Whether a role that takes no members found one."""
+    return (
+        isinstance(result, NotFound)
+        and _is_member(result.other)
+        and takes_no_member(lookup.context.accepts)
+    )
 
 
 def _no_members(_file: PathReference) -> Collection[str]:
@@ -2800,6 +2822,11 @@ class _MatlabDomain(Domain):
                 return self._chosen[folders[0].reference]
         return described
 
+    def _described_type(self, found: Found) -> ObjectType | None:
+        """Return the object type that a page describes an object as."""
+        described = self._description(found)
+        return None if described is None else self.mat_types.get(described.object_type)
+
     def name_objects(self) -> dict[str, Described]:
         """Return the described object that each MATLAB name finds."""
         self._tables()
@@ -2881,12 +2908,12 @@ class _MatlabDomain(Domain):
         A name alone that finds only a member that the role does not take counts
         when the lookup is the ``last``: another project may have what the role takes.
         """
-        result = _of_role(self._tables()[1], lookup, self._members_for(lookup))
-        untaken = (
-            isinstance(result, NotFound)
-            and _is_member(result.other)
-            and not _names_owner(lookup.text, self.file_types.syntax())
+        table = self._tables()[1]
+        result = _of_role(
+            table, lookup, self._members_for(lookup), self._described_type
         )
+        syntax = self.file_types.syntax()
+        untaken = _is_untaken(result, lookup) and not _names_owner(lookup.text, syntax)
         if untaken is not last:
             return None
         found = result

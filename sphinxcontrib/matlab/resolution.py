@@ -324,6 +324,23 @@ def takes_property(accepts: frozenset[ObjectType] | None) -> bool:
     return accepts is not None and ATTRIBUTE in accepts and METHOD not in accepts
 
 
+def takes_no_member(accepts: frozenset[ObjectType] | None) -> bool:
+    """Whether a role is one of objects that are no members, such as classes.
+
+    Parameters
+    ----------
+    accepts : frozenset of ObjectType or None
+        `Context.accepts`.
+
+    Returns
+    -------
+    bool
+        `False` for a role that takes everything, and for one without an object
+        type: ``enum``, for an enumeration class and its members.
+    """
+    return bool(accepts) and not any(each.member for each in accepts or ())
+
+
 @dataclass(frozen=True, kw_only=True)
 class Context:
     """Where a text stands.

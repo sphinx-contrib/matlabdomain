@@ -869,6 +869,24 @@ def test_two_inherited_members_in_a_row_hide_nothing(built, options):
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 
 
+def test_what_a_page_describes_as_data_is_not_hidden_by_a_member(built):
+    """No file is data: only a page says so. A property by hand is no type."""
+    code = {
+        "Flow.m": "% FLOW The data.\nx = 1;\n",
+        "Car.m": "classdef Car\nproperties\nFlow % FLOW The flow.\nend\nend\n",
+    }
+    page = (
+        ".. mat:data:: Flow\n\n.. mat:attribute:: Loose\n\n"
+        ".. mat:autoclass:: Car\n   :members:\n\n"
+        "   * :mat:data:`Flow`\n   * :mat:scpt:`Flow`\n   * :mat:class:`Flow`\n\n"
+        "   :param a: One.\n   :type a: Loose\n"
+    )
+    result = built(code, page)
+    targets = [target for _, target in result.links()]
+    assert targets == ["/Flow.m", "/Flow.m", "/Car.m.Flow"]
+    assert [target for _, target in result.links(nodes.field_body)] == ["-"]
+
+
 def test_a_class_beside_a_namespace_gives_its_inherited_member(built):
     """`fill` of `Pot` has no description: the name is that of the class `Boiler`."""
     fill = "methods\nfunction fill(t)\n{}end\nend\n"

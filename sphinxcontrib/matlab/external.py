@@ -306,8 +306,11 @@ def _resolved(
     inventory: str | None,
     *,
     implicit: bool,
+    taken_only: bool = False,
 ) -> Element | None:
     """Look a node up in the inventories; the node it becomes, or `None`.
+
+    With ``taken_only`` an item of a type that the role does not take is none.
 
     An implicit lookup, a plain role without ``<inventory>:``, keeps the
     opt-out of ``intersphinx_disabled_reftypes``, as intersphinx does: ``*``
@@ -338,15 +341,20 @@ def _resolved(
     context = Context(accepts=accepts)
     others: list[_Candidate] = []
     candidates: list[_Candidate] = []
+    only_member = False
     for searched in inventories:
         table = searched.properties if takes_property(accepts) else searched.table
         result = resolve(table, text, context)
         found = result if isinstance(result, Found) else result.other
         if found is None:
             continue
+        object_type = found.entry.object_type
+        if lookup.no_member and object_type is not None and object_type.member:
+            only_member = True
+            continue
         candidate = _Candidate(searched, found)
         if (
-            found.entry.object_type == NAMESPACE
+            object_type == NAMESPACE
             and candidate.item.shown == _SAME
             and NAMESPACE not in (accepts or ())
         ):
@@ -355,12 +363,13 @@ def _resolved(
         (others if found is not result else candidates).append(candidate)
     unique: dict[str, _Candidate] = {}
     # The type a role names does not choose, but between projects.
-    for candidate in candidates or others:
+    for candidate in candidates or ([] if taken_only else others):
         unique.setdefault(candidate.item.uri, candidate)
     if not node.get("refexplicit"):
         contnode = _without_prefix(contnode, prefix)
     if not unique:
-        return None
+        # The type of a field is no member: text, or intersphinx would link it.
+        return contnode if only_member else None
     if len(unique) == 1:
         found = next(iter(unique.values()))
         item, entry = found.item, found.found.entry
@@ -389,13 +398,13 @@ class Resolvers:
     ----------
     resolve_missing : MissingReference
         ``missing-reference`` before intersphinx: the link into another
-        project, the text after a ``mat.ambiguous`` warning, or `None`.
+        project, the text after a ``mat.ambiguous`` warning, the link to a member
+        of this project that the role does not take, when no other project has
+        what it takes, or `None`.
     keep_quiet : MissingReference
-        ``missing-reference`` after intersphinx: the link to a member that
-        the role does not take, when no project has what it takes. Else the
-        text without a warning for a quiet reference or a name of
-        ``matlab_external_names``, and after a ``mat.off_path`` warning for a role
-        in help text.
+        ``missing-reference`` after intersphinx: the text without a warning
+        for a quiet reference or a name of ``matlab_external_names``, and after
+        a ``mat.off_path`` warning for a role in help text.
     role_resolver : type of SphinxPostTransform
         Resolves the ``mat`` references of intersphinx's ``:external:`` roles.
     """
@@ -416,26 +425,31 @@ def resolvers() -> Resolvers:
     tables = _Tables()
 
     def resolve_missing(
-        app: Sphinx,  # noqa: ARG001 - the event's signature
+        app: Sphinx,
         env: BuildEnvironment,
         node: pending_xref,
         contnode: TextElement,
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN or "intersphinx" in node:
             return None
-        return _resolved(env, tables, node, contnode, None, implicit=True)
+        # What the role takes, then a member of this project, then any type.
+        made = _resolved(
+            env, tables, node, contnode, None, implicit=True, taken_only=True
+        )
+        if made is None:
+            made = domain.member_xref(env, app.builder, node, contnode)
+        if made is None:
+            made = _resolved(env, tables, node, contnode, None, implicit=True)
+        return made
 
     def keep_quiet(
-        app: Sphinx,
+        app: Sphinx,  # noqa: ARG001 - the event's signature
         env: BuildEnvironment,
         node: pending_xref,
         contnode: TextElement,
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN:
             return None
-        made = domain.member_xref(env, app.builder, node, contnode)
-        if made is not None:
-            return made
         lookup = domain.lookup_of(env, node)
         text = _name_in(lookup.text)
         if lookup.quiet or any(p.fullmatch(text) for p in _quiet_names(env)):
