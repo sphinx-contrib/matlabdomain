@@ -168,6 +168,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-25: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/420.
 - 2026-12-24, decided by the maintainer: a plain folder below a private folder that the user lists on the search path counts as an ordinary folder. Its files, and those of its `+` and `@` folders, are found by name as those of any listed folder. Before, rule 6 allowed such a folder in the lists, while "What a folder has" left out every private file, so a listed `/private/x/` would have brought files that no name finds. MATLAB finds them once the folder is on the path ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 3b).
 - 2026-12-24: PR 26 adds the entry "An ordinary folder below a private folder is private too" to the page of deviations. It changes with this PR.
 - 2026-12-24, decided by the maintainer: `scmd apidoc` lists the files of a folder such as `/private/x/` that is on the search path without `matlab_apidoc_private`. The decision covers only a folder that is on the search path. Files directly in a private folder, and those of a folder below one that is not on the search path, still need the setting.

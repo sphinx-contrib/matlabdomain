@@ -239,3 +239,4 @@ One finding took five rounds: each fix gave a warning advice that did not work i
 - The advice is tried with the lookup that the text itself uses. A superclass is found by another function than a name in help text.
 - A match that is ambiguous is no "nothing found": the steps that follow a miss must not run for it. When one such place is fixed, look for every other caller of the same step in that round.
 - A sentence of the docs that says what a setting does for the user ("makes it a link") is tried on a real project of the gauntlet: there the file was on no page.
+- A lookup of several steps tells "two of them, so none" apart from "nothing": a table gives each step two candidates that differ only in case, beside a later step that would find something (a member, a file on the search path).

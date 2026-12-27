@@ -178,7 +178,7 @@ No link is removed, and nothing reached through one. These paths are skipped, al
 - a path that has a link in a folder between `root` and it;
 - a path with a `..` part that steps up from `root` or a folder below it.
 
-A path of `keep` that is skipped in the same way is not stat'ed and matches nothing. The removal of emptied folders stops at a link, which is never removed.
+A path of `keep` that is skipped in the same way is not stat'ed and matches nothing. One call looks at each folder once, however many files it holds, so a folder that becomes a link during the call is not seen; and it compares a file with `keep` before it reads it, so a file that stays is not read. The removal of emptied folders stops at a link, which is never removed.
 
 The `..` rule exists because each part of a path is looked at as it is given, not tidied first. `os.path.abspath` drops `dir/link/..` by its text alone, while the system reads that `..` from the link's target. So below `root`, a path is spelled without `..`, and its text is where it leads. For example, `out` and `outside` are folders side by side, `out/a/f.html` carries the marker, and `out/link` is a link to `outside`. With `root` `out`:
 
@@ -208,16 +208,16 @@ Removes every empty folder below `folder`, also one that was empty before, and r
 - A second `write_if_changed` with the same arguments returns `UNCHANGED` and leaves the file's time stamp.
 - With `dry_run`, no function changes anything on disk, and each returns what it would return without it.
 - `write_if_changed` touches `path` and makes the folders above it. `rename_case` renames only below `root`. `folds_case` makes one probe file at or below `root` and removes it before it returns, unless the removal fails. `remove_owned` removes only paths it was given and empty folders below `root`, and `remove_empty_folders` only empty folders below `folder`. Neither removes anything reached through a link below `root`, nor such a link; `root` itself may be a link. Nothing else is written, renamed or removed.
-- `rename_case` lists each folder at most once for each spelling of it in `paths`. Only `remove_empty_folders` walks a folder tree, with `os.walk`, pruning links; nothing is recursive.
+- `rename_case` lists each folder at most once for each spelling of it in `paths`, and `remove_owned` looks at each folder at most once for each spelling of it, whether it is a link. Only `remove_empty_folders` walks a folder tree, with `os.walk`, pruning links; nothing is recursive.
 - Nothing is kept between calls, and the module names no tool, page or address beyond the text of `API_PAGE_MARKER`.
 
 ## Errors and warnings
 
-| Condition                                                                                                                                                                                                      | Type         | Message                                                          |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
-| `write_if_changed` gets a `marker` and a `text` that does not carry it; `<path>` with `/` on every system                                                                                                      | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
-| `remove_empty_folders` gets a `folder` that is not `root` or a folder below it; `<folder>` and `<root>` as given, with `/` on every system                                                                     | `ValueError` | `The folder <folder> is not <root> or a folder below it.`        |
-| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing, but for a probe that `remove_owned` leaves; `remove_empty_folders` cannot remove a folder | `OSError`    | the system's; it passes through                                  |
+| Condition                                                                                                                                                                                                                                                   | Type         | Message                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------- |
+| `write_if_changed` gets a `marker` and a `text` that does not carry it; `<path>` with `/` on every system                                                                                                                                                   | `ValueError` | `The text for <path> does not carry the marker '<marker text>'.` |
+| `remove_empty_folders` gets a `folder` that is not `root` or a folder below it; `<folder>` and `<root>` as given, with `/` on every system                                                                                                                  | `ValueError` | `The folder <folder> is not <root> or a folder below it.`        |
+| `write_if_changed` or `remove_owned` cannot read, write or remove a file for another reason than that it is missing, but for a probe that `remove_owned` leaves and a file of `keep`, which it does not read; `remove_empty_folders` cannot remove a folder | `OSError`    | the system's; it passes through                                  |
 
 `rename_case` raises no `OSError`; it reports the path in `failed`.
 
