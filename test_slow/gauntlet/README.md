@@ -1,6 +1,6 @@
 # Real-project gauntlet
 
-Runs `scmd apidoc` and `sphinx-build` on 15 real MATLAB projects (about 24,000 `.m` files). It reports crashes, warnings by type, times, and differences between a serial and a `-j` build.
+Runs `scmd apidoc` and `sphinx-build` on 15 real MATLAB projects (about 24,000 `.m` files) and on one [generated project](#the-generated-project). It reports crashes, warnings by type, times, and differences between a serial and a `-j` build.
 
 ## When to run it
 
@@ -32,7 +32,7 @@ For each project, `gauntlet.py`:
 
 1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`). It lists every folder with MATLAB code: those of `genpath` as the search path, in its order, and the plain folders inside a namespace, class or private folder, which `genpath` leaves out, as off-path folders;
 2. generates them again with `-f`, which must succeed, and create and update nothing;
-3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, documents the inherited members of every class.
+3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, gives every class full descriptions of its inherited members.
 
 It exits with 1 when it finds a problem, and lists each one at the end:
 
@@ -57,7 +57,17 @@ So a page that changes without changing its size is not seen, and a changed numb
 uv run python test_slow/gauntlet/gauntlet.py --quickstart --out test_slow/gauntlet/runs/quickstart
 ```
 
-This runs `scmd quickstart -q` in place of the steps above, on a temporary `git worktree` of each checkout, and then `sphinx-build -E -n` on what it wrote. The checkout must stay as it was. It has no baseline.
+This runs `scmd quickstart -q` in place of the steps above, on a temporary `git worktree` of each checkout (so not for the generated project), and then `sphinx-build -E -n` on what it wrote. The checkout must stay as it was. It has no baseline.
+
+### The generated project
+
+`synthetic` is for the cost of inherited members: 430 classes in chains up to 6 deep, with 1 to 4 of 30 mixins each, have 66,848 names in their inherited lists, against 17,234 in matpower. `synthetic.py` writes it into `test_slow/repos/synthetic` at the start of each run. It needs no download and has no commit. A test checks that the files are the same on every system. To run it alone:
+
+```bash
+uv run python test_slow/gauntlet/gauntlet.py synthetic --jobs
+```
+
+`--variant inherited` builds it too: the full descriptions take 164 s of CPU time and 144 MB, not much more than those of matpower.
 
 ### Coverage
 
@@ -72,6 +82,7 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 | `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                                                   |
 | `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                                                      |
 | `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones.                                  |
+| `synthetic.py`       | Writes the generated project.                                                                                                                           |
 | `projects.py`        | Reads the two lists, for the scripts.                                                                                                                   |
 | `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`, and one for Windows, `windows.json`. |
 
@@ -81,6 +92,18 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 - Without `commit`, the first fetch takes the newest commit of the default branch and records it in `projects.lock.toml`. Later fetches keep it, and `fetch.py --update` moves it.
 - A checkout with local changes is not moved, and `fetch.py` says so. `fetch.py --reset` discards the changes (`git reset --hard`, `git clean -fd`).
 - New checkouts have no history (depth 1) and set `core.symlinks=true`. Without it, Git for Windows writes a symbolic link as a text file, and the pages differ from Linux.
+
+## The cost of inherited members
+
+The gauntlet compares no times, so these are compared by hand. They are the CPU time and the size of the site, without the doctrees, of the build `conf`, on 2026-12-26 on Linux with Python 3.15.2 and Sphinx 9.2.0. "None" is `1.0-rc` at `130f5ee4`, whose class pages do not show inherited members by default. The inherited list is the default of PR 30, and full descriptions are the variant `inherited`.
+
+| Project   | None            | Inherited list  | Full descriptions |
+| --------- | --------------- | --------------- | ----------------- |
+| synthetic | 12.8 s, 12.2 MB | 17.7 s, 18.7 MB | 164.4 s, 143.5 MB |
+| matpower  | 49.6 s, 26.9 MB | 48.9 s, 30.0 MB | 120.1 s, 92.0 MB  |
+| mtex      | 19.7 s, 12.7 MB | 17.4 s, 13.7 MB | 42.4 s, 29.3 MB   |
+
+Each time is the lower of two runs, but for the one run of the full descriptions of synthetic. Four builds ran at a time on a machine with other work, so a difference of a few seconds says nothing. Alone, synthetic takes 9.4 s without inherited members and 11.3 s with the list: about 0.03 ms and 100 bytes for each name.
 
 ## The baseline
 
@@ -114,12 +137,7 @@ versions, it holds the changes of PR 30:
   first in a help text and now are under a title, and 1 more in
   vhlab-toolbox-matlab, in the help text of `kolmogorov_smirnov_cdf`.
 
-The variant `inherited` is not in the baseline. With it, chebfun has 2 and mtex 21
-more inherited members, each a method or property whose class has another member of
-its name, such as `/S1Fun/S1KernelFunctions/S1Kernel.m.even@S1FunHarmonic`. It
-also has 2 more `mat.property_and_method` in chebfun and 11 more in mtex, each for a
-class that has one of the two itself and inherits the other, such as `halfwidth` of
-`S1BumpKernel`.
+The variant `inherited` is not in the baseline.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
 `54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as

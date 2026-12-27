@@ -8,7 +8,8 @@ cloned and a missing checkout is a problem):
   python test_slow/gauntlet/gauntlet.py --quickstart [NAME ...] [--out DIR]
 
 For each enabled project in the list (NAME arguments keep the projects whose
-name contains one of them), on its checkout test_slow/repos/<name>:
+name contains one of them), on its checkout test_slow/repos/<name>, where
+synthetic.py first writes the generated project:
 - generates N times (default 3) into fresh folders, each with a conf.py
   (the checkout as the root, the folder as the output): exit code, wall
   time and the CLI summary; CLI warnings by subtype
@@ -31,9 +32,10 @@ name contains one of them), on its checkout test_slow/repos/<name>:
 With --quickstart, instead: runs scmd quickstart -q on a temporary
 git worktree of each checkout (the Sphinx source folder ``docs``, or
 ``sphinx-docs`` when ``docs`` exists), then a sphinx-build -E -n of what it
-wrote; the worktree is removed and the checkout stays as it was. Records
-the exit codes, wall times, the command's summary (files, API pages,
-indexed files, warnings) and the build's warnings by subtype
+wrote; the worktree is removed and the checkout stays as it was. The
+generated project is left out: it has no repository. Records the exit codes,
+wall times, the command's summary (files, API pages, indexed files, warnings)
+and the build's warnings by subtype
 (OUT/<name>/quickstart.warnings.txt, quickstart.stdout.txt).
 
 Writes OUT/results.json (the summary: the environment and, per project, the
@@ -63,6 +65,7 @@ from importlib import metadata
 from pathlib import Path
 
 import projects as P
+import synthetic
 
 REPO = P.HERE.parents[1]
 PY = sys.executable
@@ -354,9 +357,13 @@ def run_project(project, lock, args, out):
     """Return the row, the manifest (None without a checkout) and the problems."""
     root = project.source
     row = {"commit": None, "changed_files": None, "root": project.root}
-    if not (project.checkout / ".git").exists() or not root.is_dir():
+    if project.generated:
+        synthetic.write(root)
+        found = []
+    elif not (project.checkout / ".git").exists() or not root.is_dir():
         return row, None, [f"no checkout {root} (run fetch.py)"]
-    found = check_commit(project, lock, row)
+    else:
+        found = check_commit(project, lock, row)
 
     (out / project.name).mkdir(parents=True, exist_ok=True)
     conf = conf_text(root)
@@ -634,7 +641,10 @@ def main():
     args = parser.parse_args()
     # a pipe on Windows may have an encoding without a character of a name
     sys.stdout.reconfigure(errors="backslashreplace")
-    selected = P.select(P.load(args.projects), args.names)
+    listed = P.load(args.projects)
+    if args.quickstart:  # its worktree needs a repository
+        listed = [p for p in listed if not p.generated]
+    selected = P.select(listed, args.names)
     if args.fetch:
         fetch = [sys.executable, str(P.HERE / "fetch.py"), *args.names]
         if subprocess.run([*fetch, "--projects", str(args.projects)]).returncode:
