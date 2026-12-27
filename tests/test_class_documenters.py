@@ -1281,6 +1281,7 @@ FAMILY = {
 
 
 ON = "matlab_inherited_members = True\n"
+OF_SUB = ".. mat:autoclass:: Sub\n   :members:\n\n"
 OPTION = "   :inherited-members:"
 LISTED = [
     ("Method Summary", ["mat-/Sub.m.own"]),
@@ -1621,15 +1622,20 @@ def test_the_inherited_list_warns_for_the_names_of_superclasses(make_app, tmp_pa
 
 @pytest.mark.parametrize(
     ("before", "number"),
-    # The last: the number of a list that the page shows already.
-    [("", "0"), ("", "x"), (".. mat:autoclass:: Sub\n   :members:\n\n", "0")],
+    # After a list and, in the content of the class, before it.
+    [("", "0"), ("", "x"), (OF_SUB, "0"), (f"{OF_SUB}   Text.\n\n   ", "0")],
 )
 def test_the_directive_of_the_inherited_list_is_not_for_a_page(
     make_app, tmp_path, before, number
 ):
     rst = f"{before}.. mat:inheritedlist:: {number}\n"
     page = build(make_app, tmp_path, FAMILY, rst)
-    assert "ERROR: mat:inheritedlist is not for a page." in page.warnings
+    line = 3 + rst.count("\n")
+    error = f"index.rst:{line}: ERROR: mat:inheritedlist is not for a page."
+    assert error in page.warnings
+    assert page.warnings.count("ERROR") == 1
+    # The class keeps its list.
+    assert page.sections() == ([LISTED] if before else [])
 
 
 def test_an_inherited_member_is_described_under_the_class(make_app, tmp_path):

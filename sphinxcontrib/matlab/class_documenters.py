@@ -18,6 +18,7 @@ from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import suppress
 from html import escape
 from typing import Any, ClassVar, NamedTuple, Self, TypeVar, cast
+from uuid import uuid4
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -227,14 +228,10 @@ class InheritedList(SphinxDirective):
 
     def run(self) -> list[nodes.Node]:
         """Return one node for each line."""
-        lists: list[_ShownList | None] = self.env.temp_data.get(_LISTS) or []
-        number = self.arguments[0]
-        known = number.isdecimal() and int(number) < len(lists)
-        shown = lists[int(number)] if known else None
-        # Only a class documenter writes the directive, once for each list.
+        lists: dict[str, _ShownList] = self.env.temp_data.get(_LISTS) or {}
+        shown = lists.get(self.arguments[0])
         if shown is None:
             raise self.error(f"{self.name} is not for a page.")
-        lists[int(number)] = None
         return [
             inherited_line("", line=line, heir=shown.heir, beside=shown.beside)
             for line in shown.lines
@@ -666,15 +663,17 @@ class ClassDocumenter(MatDocumenter):
             lines,
             frozenset(str(each.reference) for each in members if not each.addressed),
         )
-        kept = cast(list[_ShownList | None], self.env.temp_data.setdefault(_LISTS, []))
-        kept.append(shown)
+        # Only a class documenter writes the directive: no page can know the mark.
+        mark = uuid4().hex
+        kept = cast(dict[str, _ShownList], self.env.temp_data.setdefault(_LISTS, {}))
+        kept[mark] = shown
         # Its links change with the descriptions of other pages.
         self.project.records.note_link(self.env.docname)
         self.write(_INHERITED_SECTION)
         self.indent += self.content_indent
         self.write("..")
         self.write("")
-        self.write(f".. mat:{INHERITED_LIST}:: {len(kept) - 1}")
+        self.write(f".. mat:{INHERITED_LIST}:: {mark}")
         self.write("")
 
     def _line(self, owner: PathReference, members: list[Subject]) -> _Line:
