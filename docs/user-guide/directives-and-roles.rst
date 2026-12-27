@@ -501,7 +501,7 @@ In the content of ``Car``, which has a property ``Engine``, ``:mat:class:`Engine
 finds the class ``Engine``, of this project or of another one
 (:ref:`links-into-other-projects`). When there is no such class, the link goes to the
 property, without a warning; but a name of :confval:`matlab_external_names`, such as
-``handle``, stays text. A name with its class, such as ``Car.Engine``, finds the
+``handle``, never links to the property. A name with its class, such as ``Car.Engine``, finds the
 property of this project before a class of another one.
 
 The type of a field that is a name alone never finds a member:
@@ -623,7 +623,8 @@ Links into other projects
 With ``sphinx.ext.intersphinx`` among the extensions, a role that no
 object of the project describes is looked up in the inventories that
 ``intersphinx_mapping`` names, by the rules of the project: by path
-reference or by MATLAB name. An object of the project always wins.
+reference or by MATLAB name. An object of the project always wins, but for a
+member that the role does not take (:ref:`inherited-member-names`).
 
 .. code-block:: python
 
