@@ -246,7 +246,8 @@ class Lookup:
         The class, the key and the origin of the inherited member that the text
         finds. It was noted when the page was read, since only the code says it.
     no_member : bool
-        It finds no member: a type in a field that is a name alone. That is a
+        It finds no member: a type in a field that is a name alone, or a name of
+        ``matlab_external_names`` in a role that takes no members. That is a
         class, also when the class it stands in has a member of the name.
     """
 
@@ -389,6 +390,10 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
     quiet = bool(node.get(_QUIET))
     no_member = quiet and not _names_owner(text, syntax)
+    if not no_member and takes_no_member(accepts):
+        name = text.strip().removesuffix("()")
+        patterns = env.config.matlab_external_names
+        no_member = any(re.fullmatch(pattern, name) for pattern in patterns)
     in_help = _DOCSTRING_OF in (node.source or "")
     inherited: _Inherited | None = node.get(_INHERITED)
     return Lookup(text, here, quiet, file, in_help, inherited, no_member)
@@ -2592,9 +2597,10 @@ def _of_role(
 
     A role that takes no members, such as those of classes and functions, finds
     what the text means without them: no member hides a class or a function of its
-    name. Only when there is nothing else is the member what the text means.
-    ``described`` gives the object type that a page describes an object as: no
-    file is ``data``.
+    name. Only when there is nothing else is the member what the text means; a
+    member that no page describes is nothing, so an object of another type that
+    a page describes counts before it. ``described`` gives the object type that a
+    page describes an object as, `None` for none: no file is ``data``.
     """
     without = replace(lookup.context, current_class=None)
     if lookup.no_member:
@@ -2602,13 +2608,17 @@ def _of_role(
         found = result if isinstance(result, Found) else result.other
         return NotFound() if _is_member(found) else result
     result = resolve(table, lookup.text, lookup.context, members)
-    if _is_untaken(result, lookup):
-        again = resolve(table, lookup.text, without, _no_members)
-        accepts = lookup.context.accepts or ()
-        if isinstance(again, Found) or (
-            again.other is not None and described(again.other) in accepts
-        ):
-            return again
+    if isinstance(result, Found) or not _is_untaken(result, lookup):
+        return result
+    again = resolve(table, lookup.text, without, _no_members)
+    if isinstance(again, Found):
+        return again
+    if again.other is None or result.other is None:
+        return result
+    kind = described(again.other)
+    accepts = lookup.context.accepts or ()
+    if kind in accepts or (kind is not None and described(result.other) is None):
+        return again
     return result
 
 

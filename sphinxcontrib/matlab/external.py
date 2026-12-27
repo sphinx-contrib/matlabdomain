@@ -468,8 +468,7 @@ def resolvers() -> Resolvers:
         made = _resolved(
             env, tables, node, contnode, None, implicit=True, taken_only=True
         )
-        if made is None and not _is_quiet_name(env, node):
-            # A listed name is a class of MATLAB, say, and never the member.
+        if made is None:
             made = domain.member_xref(env, app.builder, node, contnode)
         if made is None:
             made = _resolved(env, tables, node, contnode, None, implicit=True)

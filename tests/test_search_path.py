@@ -828,22 +828,32 @@ def test_a_name_finds_an_inherited_member(
     ids=["inherited", "own"],
 )
 def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attribute):
-    """A property often has the name of its class; a type is always the class."""
+    """A property often has the name of its class; a type is always the class.
+
+    A member that no page describes hides nothing, and a name of
+    `matlab_external_names` is never a member.
+    """
     code = {
-        "Car.m": f"classdef Car < Base\n{body}end\n",
+        "Car.m": f"classdef Car < Base & Tap\n{body}end\n",
         "Base.m": "classdef Base\nproperties\nEngine % ENGINE The engine.\nend\nend\n",
+        "Tap.m": "classdef Tap\nproperties\npump % PUMP\nstruct % STRUCT\nend\nend\n",
         "Engine.m": "classdef Engine\nend\n",
+        "pump.m": "function pump\nend\n",
+        "struct.m": "function struct\nend\n",
     }
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Base\n   :members:\n\n"
+        ".. mat:autofunction:: pump\n\n.. mat:autofunction:: struct\n\n"
         f".. mat:autoclass:: Car\n{options}\n   * :mat:class:`Engine`\n"
-        "   * :mat:attr:`Engine`\n\n"
+        "   * :mat:attr:`Engine`\n   * :mat:class:`pump`\n   * :mat:class:`struct`\n\n"
         "   :param e: One.\n   :type e: Engine\n"
     )
     result = built(code, page)
     assert [target for _, target in result.links()] == [
         "/Engine.m",
         "/Car.m.Engine" if options else attribute,
+        "/Car.m.pump" if options else "/pump.m",
+        "/struct.m",
     ]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 

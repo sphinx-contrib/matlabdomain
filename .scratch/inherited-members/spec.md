@@ -61,8 +61,8 @@ Else it is a link without a target, with the warning that such a link has today.
 Decided by the maintainer on 2026-12-27, after rounds 7 to 10 of the agent review of PR 421 found that this design did not say it. `Car` has a property `Engine`, inherited or its own, and there is a class `Engine`:
 
 - In the text of `Car`, `` :mat:class:`Engine` `` finds the class, whatever the pages describe. In MATLAB code the property is `obj.Engine`, so `Engine` alone is the class. The same holds for `:mat:func:` and a function, and for a class or a function of another project.
-- When no project has the class or the function, the link goes to the member, without a warning: no role warns when it finds an object of another type.
-- A name that `matlab_external_names` has, such as `handle`, is a class of MATLAB. In the text of a class with a property `handle`, `` :mat:class:`handle` `` is what it is in a class without the property: a link when another project has the name, else text, without a warning. It is never a link to the property.
+- When no project has the class or the function, the link goes to the member, without a warning: no role warns when it finds an object of another type. A member that no page describes is no link, so it hides nothing: the name finds what it finds in a class without the member.
+- A name that `matlab_external_names` has, such as `handle`, is a class of MATLAB. In the text of a class with a property `handle`, `` :mat:class:`handle` `` is what it is in a class without the property: what a page of this project describes, else a link when another project has the name, else text, without a warning. It is never a link to the property.
 - The rule is for a name alone. `` :mat:class:`pkg.Engine` `` starts with the class `pkg` of this project, so it finds the member of `pkg` before a class `pkg.Engine` of another project.
 - `.. mat:autoclass:: Engine` in the content of `Car` keeps what it does: a directive there describes a member of `Car`, so a member that `Car` declares itself gives the warning that the directive cannot document it.
 
