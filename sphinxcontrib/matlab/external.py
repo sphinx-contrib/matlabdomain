@@ -47,8 +47,10 @@ from sphinxcontrib.matlab.resolution import (
     Found,
     NameTable,
     NotFound,
+    names_owner,
     resolve,
     role_accepts,
+    takes_no_member,
     takes_property,
 )
 
@@ -363,8 +365,14 @@ def _resolved(
     if disabled is None:
         return None
     inventories = tables.of(env, names, disabled)
-    accepts = role_accepts(role, _this_project(env).object_types)
+    this = _this_project(env)
+    accepts = role_accepts(role, this.object_types)
     context = Context(accepts=accepts)
+    no_member = lookup.no_member
+    if prefix is not None:
+        # Whether a name is alone is read without the name of its inventory.
+        alone = not names_owner(text, this.syntax)
+        no_member = alone and (lookup.quiet or takes_no_member(accepts))
     ranked: list[tuple[int, _Candidate]] = []
     only_member = False
     for searched in inventories:
@@ -374,7 +382,7 @@ def _resolved(
         if found is None:
             continue
         object_type = found.entry.object_type
-        if lookup.no_member and object_type is not None and object_type.member:
+        if no_member and object_type is not None and object_type.member:
             only_member = True
             continue
         candidate = _Candidate(searched, found)

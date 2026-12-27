@@ -856,9 +856,11 @@ def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attrib
     page = (
         ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Base\n   :members:\n\n"
         ".. mat:autofunction:: pump\n\n.. mat:autofunction:: struct\n\n"
-        f".. mat:autoclass:: Car\n{options}\n   * :mat:class:`Engine`\n"
+        f".. mat:autoclass:: Car\n{options}\n   .. mat:attribute:: foo:bar\n\n"
+        "   * :mat:class:`Engine`\n"
         "   * :mat:attr:`Engine`\n   * :mat:class:`pump`\n   * :mat:class:`struct`\n"
-        "   * :mat:class:`Base.Engine`\n\n"
+        "   * :mat:class:`Base.Engine`\n   * :mat:class:`Car.foo:bar`\n"
+        "   * :mat:class:`/Car.m.foo:bar`\n\n"
         "   :param e: One.\n   :type e: Engine\n"
     )
     result = built(code, page)
@@ -868,6 +870,9 @@ def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attrib
         "/pump.m",
         "/struct.m",
         "/Base.m.Engine",
+        # A member key may have a colon.
+        "/Car.m.foo:bar",
+        "/Car.m.foo:bar",
     ]
     assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
 

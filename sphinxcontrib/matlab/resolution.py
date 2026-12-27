@@ -1039,7 +1039,7 @@ def resolve(
         found.inherited is not None
         and members is not None
         and takes_no_member(context.accepts)
-        and not _names_owner(text, table.syntax)
+        and not names_owner(text, table.syntax)
     ):
         # A directive that takes no members, with a name alone: what the class
         # only inherits does not hide a class or a function of the name. For
@@ -1059,8 +1059,21 @@ def _is_member_type(object_type: ObjectType | None) -> bool:
     return object_type is not None and object_type.member
 
 
-def _names_owner(text: str, syntax: ReferenceSyntax) -> bool:
-    """Whether a text can name a member with its owner: a path, or ``Tank.level``."""
+def names_owner(text: str, syntax: ReferenceSyntax) -> bool:
+    """Return whether a text can name a member with its owner.
+
+    Parameters
+    ----------
+    text : str
+        The text of a role or a directive.
+    syntax : ReferenceSyntax
+        The reference syntax of the project's file types.
+
+    Returns
+    -------
+    bool
+        For a path, and for a name with a member separator, such as ``Tank.level``.
+    """
     return is_path(text) or any(end in text for _, end in syntax.separators if end)
 
 
