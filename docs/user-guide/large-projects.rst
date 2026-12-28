@@ -17,8 +17,9 @@ In short, in this order:
    Python's standard library is: no site tree in the sidebar.
 
 :confval:`matlab_apidoc_group` ``= "folder"`` is an option when most files are
-in the global namespace: one page for the global namespace then becomes a page
-for each folder. ``scmd quickstart`` suggests ``"namespace"`` for every project.
+in the global namespace: they are then on a page for each folder, in place of
+the ranged pages of Global, a hundred files each. ``scmd quickstart`` suggests
+``"namespace"`` for every project.
 
 Why a build gets slow
 ---------------------
@@ -37,18 +38,20 @@ API pages are narrow (:ref:`how-the-api-pages-are-nested`), so with such a
 theme the build grows about as the pages do.
 
 A theme's depth options, such as ``maxdepth`` or ``titles_only``, make the
-HTML smaller, and the build somewhat faster. They do not keep the build from
-growing with pages × entries: Sphinx builds the whole tree first and cuts it
-afterwards.
+HTML smaller and the build faster, but the build still grows with pages ×
+entries: Sphinx builds the whole tree first and cuts it afterwards. Below,
+shibuya with depth 2 and no collapse took fifteen times as long as with the
+collapsed tree.
 
 What was measured
 -----------------
 
-Each row is one full build with ``-j 1``, its wall time, and the size of the
+Each cell is one full build with ``-j 1``: its wall time, and the size of the
 HTML folder. "Pages" is the number of API pages that ``scmd apidoc`` wrote,
-with :confval:`matlab_apidoc_separate` off and on; the stable addresses add
-small files of their own. Four builds ran at a time on a machine of 20 cores,
-so a time is good to about 20%.
+by namespace or by folder, with :confval:`matlab_apidoc_separate` off and on;
+the stable addresses add small files of their own. Most of the pages by
+namespace are ranged pages of Global. Each build ran once, four at a time on a
+machine of 20 cores, so take a time as a rough one.
 
 .. list-table:: fieldtrip, 5,332 files
    :header-rows: 1
@@ -58,19 +61,19 @@ so a time is good to about 20%.
      - furo
      - shibuya, collapsed
      - Standard library layout
-   * - 43, one for each namespace
+   * - 43, by namespace
      - 22 s, 15 MB
      - 19 s, 14 MB
      - 19 s, 14 MB
-   * - 175, ``"folder"``
+   * - 175, by folder
      - 32 s, 23 MB
      - 20 s, 17 MB
      - 20 s, 16 MB
-   * - 3,872, ``separate``
-     - not done after 30 min, 1.3 GB
+   * - 3,872, by namespace, ``separate``
+     - not done after 30 min
      - 68 s, 110 MB
      - 36 s, 29 MB
-   * - 4,004, ``"folder"`` and ``separate``
+   * - 4,004, by folder, ``separate``
      - not run
      - 74 s, 105 MB
      - 39 s, 30 MB
@@ -83,11 +86,11 @@ so a time is good to about 20%.
      - furo
      - shibuya, collapsed
      - Standard library layout
-   * - 18, one for each namespace
+   * - 18, by namespace
      - 17 s, 14 MB
      - 16 s, 14 MB
      - 16 s, 14 MB
-   * - 1,504, ``separate``
+   * - 1,504, by namespace, ``separate``
      - 369 s, 351 MB
      - 32 s, 50 MB
      - 22 s, 21 MB
@@ -174,7 +177,7 @@ hierarchies that repeats the same help on many pages. Keep the inherited list
 for a large project, and give ``:inherited-members:`` to the few classes that
 need full descriptions.
 
-With one page for each namespace of mtex, the setting took the build from 16 s
+With mtex's 18 pages by namespace, the setting took the build from 16 s
 to 34 s in shibuya and from 17 s to 35 s in furo, and the HTML folder from
 14 MB to 30 MB: every inherited member also gets its stable addresses.
 
