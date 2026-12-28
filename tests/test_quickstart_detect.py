@@ -1298,17 +1298,23 @@ def test_the_lists_of_files_to_look_at(tmp_path):
 
 
 @pytest.mark.parametrize(
-    ("order", "chosen", "shadowed"),
+    ("order", "in_c", "chosen", "shadowed"),
     [
-        ("ca", "/c/f.m", ("/c/@f/f.m", "/a/f.m")),
-        ("ac", "/a/f.m", ("/c/f.m", "/c/@f/f.m")),
+        ("ca", "c/@f/f.m", "/c/f.m", ("/c/@f/f.m", "/a/f.m")),
+        ("ac", "c/@f/f.m", "/a/f.m", ("/c/f.m", "/c/@f/f.m")),
+        # The index lists c/f.m first; the kind of file puts the app first.
+        ("ca", "c/f.mlapp", "/c/f.mlapp", ("/c/f.m", "/a/f.m")),
+        ("ac", "c/f.mlapp", "/a/f.m", ("/c/f.mlapp", "/c/f.m")),
     ],
 )
-def test_the_chosen_file_is_the_one_the_lookup_finds(tmp_path, order, chosen, shadowed):
-    # In c/ a file comes before its class folder; b/ is off the path, so the
-    # name never finds b/f.m. Changing the order changes the file found.
-    code = {f"{folder}/f.m": function("f") for folder in "abc"}
-    code["c/@f/f.m"] = "classdef f\nend\n"
+def test_the_chosen_file_is_the_one_the_lookup_finds(
+    tmp_path, order, in_c, chosen, shadowed
+):
+    # Within c/ the kind of file decides the order, beside c/f.m a class
+    # folder or an app; b/ is off the path, so the name never finds b/f.m.
+    # Changing the order of the folders changes the file found.
+    code: dict[str, str | bytes] = {f"{folder}/f.m": function("f") for folder in "abc"}
+    code[in_c] = app() if in_c.endswith(".mlapp") else "classdef f\nend\n"
     settings = ProjectSettings(
         write(tmp_path, code),
         search_path=tuple(ROOT.with_folder(folder) for folder in order),
