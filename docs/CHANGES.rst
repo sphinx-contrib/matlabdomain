@@ -166,9 +166,9 @@ through the inventories of intersphinx
   described on two pages does; the second description gets no anchor and no
   index entry.
 * A name written almost right warns ``mat.not_found`` and says what to write:
-  ``/tools/scale.m`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the
-  class for a class folder, and the path of a file that MATLAB does not find by
-  its name. A role gets it under ``-n`` only, also for a file that
+  ``scale`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the class for a
+  class folder, and the path of a file that MATLAB does not find by its name. A
+  role gets it under ``-n`` only, also for a file that
   :confval:`matlab_src_exclude_patterns` leaves out or no listed folder brings,
   in place of Sphinx's
   ``ref.func``: a ``suppress_warnings`` entry for ``ref.func`` no longer hides
