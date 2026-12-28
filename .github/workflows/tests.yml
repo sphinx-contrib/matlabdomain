@@ -40,12 +40,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Every supported Python on every system, with the newest Sphinx, in
-        # the checks of every PR as in the monthly run.
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # Every supported Python on every system, with the newest Sphinx.
+        # The checks of a PR run macOS on one Python only, the first row of
+        # "include": its runners run out for hours, and one job without a
+        # runner fails the checks. The monthly run and a run of this workflow
+        # by hand test macOS on every Python. In a called workflow,
+        # github.workflow is the caller's name.
+        os: ${{ fromJSON(github.workflow == 'Tests' && '["windows-latest", "macos-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         sphinx-version: ["latest"]
         include:
+        -   description: macOS in the checks of a PR, on its fastest Python
+            # In the workflow "Tests" the matrix has this job already, and
+            # the row adds only this description to it.
+            os: macos-latest
+            python-version: "3.15"
+            sphinx-version: latest
         -   description: oldest supported dependencies on oldest supported python
             # uv's lowest-direct resolution (tox.env_run_base in pyproject.toml)
             os: ubuntu-latest
