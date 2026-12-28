@@ -1,2 +1,2 @@
-<src>/twin.rst:8: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for '/twin/thing' (use a path reference, a MATLAB name, or a "mat:currentfolder" directive) [mat.not_found]
+<src>/twin.rst:8: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for '/twin/thing' (use a MATLAB name, a path reference, or a "mat:currentfolder" directive) [mat.not_found]
 <src>/twin.rst:10: WARNING: mat:obj reference target not found: /twin/thing [ref.obj]

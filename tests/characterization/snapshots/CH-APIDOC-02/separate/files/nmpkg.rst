@@ -13,7 +13,8 @@ Functions
 ---------
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    +nmpkg/nm_func.m
 
@@ -21,6 +22,7 @@ Classes
 -------
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    +nmpkg/@NmCls/NmCls.m

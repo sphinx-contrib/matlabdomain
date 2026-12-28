@@ -47,28 +47,52 @@ Status: ready-for-agent
 
 **Acceptance criteria:**
 
-- [ ] Each rule of the nested pages has a test in both groupings, with a namespace seven deep whose parents hold no file, a level where branches meet, a group one item over the page size, and `matlab_apidoc_separate`.
-- [ ] `index-1` stays free as `index-2` does: no folder or file of a project takes the name of a ranged page.
-- [ ] Every page is in exactly one toctree, and the written pages build strictly.
-- [ ] `scmd apidoc` on a project with the pages of an earlier run removes those that are gone, and `--check` says so.
-- [ ] Each directive in the pages finds the file it stands for, with a shared name, an off-path folder and `matlab_apidoc_private`. A test builds the pages and compares.
-- [ ] A template with `page` or `pages` in the namespace or folder template fails with a text that a user can act on, or the user guide says what to change. The copies in `tests/characterization/projects/apidoc-example/templates/` have the new variables.
-- [ ] The values of `matlab_apidoc_tocfile` named above are refused, `global` and `api` are taken, and the text says which characters are allowed.
-- [ ] `docs/user-guide/apidoc.rst` describes the shape of the pages and the template variables, and says that the name and the content of an API page can change with the project and between releases, and that the stable addresses are for a lasting link. `docs/reference/configuration.rst` has the new default.
-- [ ] CHF-66 is `done`. "Open (CHF-66)" is gone from `apidoc/pages.md` and `apidoc/command.md`.
+- [x] Each rule of the nested pages has a test in both groupings, with a namespace seven deep whose parents hold no file, a level where branches meet, a group one item over the page size, and `matlab_apidoc_separate`.
+- [x] `index-1` stays free as `index-2` does: no folder or file of a project takes the name of a ranged page.
+- [x] Every page is in exactly one toctree, and the written pages build strictly.
+- [x] `scmd apidoc` on a project with the pages of an earlier run removes those that are gone, and `--check` says so.
+- [x] Each directive in the pages finds the file it stands for, with a shared name, an off-path folder and `matlab_apidoc_private`. A test builds the pages and compares.
+- [x] A template with `page` or `pages` in the namespace or folder template fails with a text that a user can act on, or the user guide says what to change. The copies in `tests/characterization/projects/apidoc-example/templates/` have the new variables.
+- [x] The values of `matlab_apidoc_tocfile` named above are refused, `global` and `api` are taken, and the text says which characters are allowed.
+- [x] `docs/user-guide/apidoc.rst` describes the shape of the pages and the template variables, and says that the name and the content of an API page can change with the project and between releases, and that the stable addresses are for a lasting link. `docs/reference/configuration.rst` has the new default.
+- [x] CHF-66 is `done`. "Open (CHF-66)" is gone from `apidoc/pages.md` and `apidoc/command.md`.
 
 For every PR of the stack:
 
-- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
-- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
-- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
-- [ ] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
+- [x] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [x] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [x] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [x] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
 - [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
-- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
-- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [x] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [x] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
 
 ## Comments
 
-- 2026-12-25: branch `1.0-pr-31-api-pages`, from PR 30. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 07 (PR 29), which is not built and waits for the maintainer. E69 writes a MATLAB name where the search path finds that file by it, and the path reference for a shadowed or an off-path file. There is no search path yet, so neither the rule nor its tests (a shared name, an off-path folder) can be built. The other two entries do not need PR 29, by the inventory's list of dependencies: E66 (the names `matlab_apidoc_tocfile` takes) and E67 (nested pages). E67 and E69 change the same files. PR 28 is merged now, so nothing holds PR 29 any more. The branches of PRs 29 and 30 were cut before the code of PRs 25 to 28; it comes in when `1.0-rc` is merged into PR 29. PR 30 had no review, so there is no lesson to add. The agent review of PR 28 had six findings, whose lessons are not in `lessons.md` yet: PR 29 was opened before that review. The session that builds PR 29 adds them. Ticket 06 here is the version of `1.0-rc`, set to `done`.
+- 2026-12-25: built on `1.0-rc` with PRs 24 to 29 merged in, in two commits: `9f2c22ac` (the advice texts) and `00577c43` (the pages, the templates and `matlab_apidoc_tocfile`). How points that the ticket leaves open were read, for the maintainer to check. The first two freeze at 1.0.0:
+  - `children` is empty on a ranged page, and `parts` is the same on every page of a split group.
+  - The root template has a new variable, `folder_index`: whether a page describes a folder or a namespace. Without it the root page of a project with only Global would link to an index that is not written.
+  - With `matlab_warn_shadowed = True`, the directive of the file that MATLAB chooses warns `mat.shadowed` on its API page, since it now has the shared name.
+  - Files of one name in one namespace keep their paths as titles, also the one whose directive has the name. Decided otherwise, see the last comment.
+  - On the page of a folder whose private folder has a file of the same name, the directive of the folder's own file has the path, because the name finds the private file there.
+  - With `html_domain_indices = False` the link of the root page to the folder index leads nowhere; the user guide says how to take it out.
+  - The namespace `self`, and one whose name ends in `md` or `rst` after a dot, were in no toctree: Sphinx reads `self` as the page itself and drops the suffix. Their pages are `~73elf` and `x~2Emd` now.
+- 2026-12-25: a fresh agent reviewed the whole diff. What it found is fixed, but for the first two:
+  - The warning `mat.shadowed` on an API page, in the list above, was a question for the maintainer. Decided, see the last comment.
+  - The page of a namespace `a.txt` is in no toctree when a project adds `.txt` to `source_suffix`. It was so before; the spec of `output_names` says it.
+  - A current folder or namespace that a README, help text or the content of a description sets now ends with that text. It held to the end of the page, so a generated directive with a MATLAB name could describe another file without a warning. A current folder in `rst_prolog` still can; the user guide says not to set one.
+  - The hint for what to write outside the content of a class looks the name up from the page's current folder and namespace.
+- 2026-12-25: what waits until PR 30 is in `1.0-rc`: the merge, the snapshots again, the gauntlet with its new baseline, and the agent review on the PR. Also to check then: a class that inherits a property and a method of one name documents both, the second with a path such as `/Sub.m.level@Tank`. An advice text must not give that member a MATLAB name that finds the other one.
+- 2026-12-25: the maintainer decided the points above that were open questions:
+  - The template variables `children`, `parts` and `folder_index` stay as built, with their names and what they hold, and freeze at 1.0.0.
+  - The link of the root page to the folder index stays, also where the index is not written (`singlehtml`, `html_domain_indices = False`). The user guide says how to take it out.
+  - `mat.shadowed` stays on API pages as on every other page, with no exception for a page that `scmd apidoc` wrote. It is there until the project renames or excludes one of the files, or takes one off the search path.
+  - In namespace grouping the title of a file that shares its name is what its directive says: the name for the file that the name finds, the path for each other one. The warning `mat.apidoc` names the file that the name finds. In folder grouping, where the files are on different pages, both titles stay the name.
 - 2026-12-26: [the design of inherited members](../../inherited-members/spec.md) is built in PR 30. The API pages write no option for it, and the setting `matlab_inherited_members` works on them. The hints of PR 30 that named a path first (`domain._inherited_paths` and its callers) are gone. The one that stays, `documenters._inherited`, says `write Tank.drain`, a MATLAB name, or a path where the name does not find the member.
+- 2026-12-27: PR 30 is in, and `1.0-rc` is merged into the branch. What waited for it is done:
+  - PR 30 dropped the path `/Sub.m.level@Tank`. An auto directive that names an inherited member is told `write Tank.level`, the name in the class that declares it.
+  - Of a property and a method of one name, the hint of an auto directive wrote the MATLAB name for both, so `mat:autoattribute:: @C/area.m` was told `write C.area`, which finds the property there. It writes the name for the one that the directive finds by it, and the path for the other. The warning `mat.property_and_method` keeps the paths of both, since the name finds one or the other by the role.
+  - The snapshots are made again. Only CH-NSPACE-04 differs, by two texts of PR 30.
+  - The gauntlet at `765d5f53` on Linux: 0 problems in 16 projects. `test_slow/gauntlet/README.md` explains each difference, and this run is the baseline. It is not run on Windows.
+- Superseded: 2026-12-25: branch `1.0-pr-31-api-pages`, from PR 30. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 07 (PR 29), which is not built and waits for the maintainer. E69 writes a MATLAB name where the search path finds that file by it, and the path reference for a shadowed or an off-path file. There is no search path yet, so neither the rule nor its tests (a shared name, an off-path folder) can be built. The other two entries do not need PR 29, by the inventory's list of dependencies: E66 (the names `matlab_apidoc_tocfile` takes) and E67 (nested pages). E67 and E69 change the same files. PR 28 is merged now, so nothing holds PR 29 any more. The branches of PRs 29 and 30 were cut before the code of PRs 25 to 28; it comes in when `1.0-rc` is merged into PR 29. PR 30 had no review, so there is no lesson to add. The agent review of PR 28 had six findings, whose lessons are not in `lessons.md` yet: PR 29 was opened before that review. The session that builds PR 29 adds them. Ticket 06 here is the version of `1.0-rc`, set to `done`.

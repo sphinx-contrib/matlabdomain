@@ -152,7 +152,7 @@ CORE = [
 APIDOC_ROWS = [
     ("matlab_apidoc_output_dir", None, (str, type(None)), "", {"apidoc", "html"}),
     ("matlab_apidoc_separate", False, (bool,), "", {"apidoc"}),
-    ("matlab_apidoc_maxdepth", 4, (int,), "", {"apidoc"}),
+    ("matlab_apidoc_maxdepth", 2, (int,), "", {"apidoc"}),
     ("matlab_apidoc_tocfile", "index", (str,), "", {"apidoc"}),
     ("matlab_apidoc_templatedir", None, (str, type(None)), "", {"apidoc"}),
     ("matlab_apidoc_remove_old", True, (bool,), "", {"apidoc"}),
@@ -653,16 +653,16 @@ APIDOC_BAD_VALUES = [
         "matlab_apidoc_maxdepth must be 1 or more, or -1 for no limit, not -2.",
     ),
     ("matlab_apidoc_tocfile", None, "matlab_apidoc_tocfile must be str, not None."),
-    ("matlab_apidoc_tocfile", "", "matlab_apidoc_tocfile '' must be a file name."),
-    (
-        "matlab_apidoc_tocfile",
-        "api/index",
-        "matlab_apidoc_tocfile 'api/index' must be a file name.",
-    ),
-    (
-        "matlab_apidoc_tocfile",
-        "api\\index",
-        "matlab_apidoc_tocfile 'api\\\\index' must be a file name.",
+    # test_output_names.py has the table of names; these are of each rule.
+    *(
+        (
+            "matlab_apidoc_tocfile",
+            name,
+            f"matlab_apidoc_tocfile {name!r} must be a page name: at most 180 ASCII "
+            "letters, digits and _ . + @ -. It must not end in '.', '.rst' or '.md', "
+            "and not be the name of a Windows device, such as aux or aux.x.",
+        )
+        for name in ("", "api/index", "api\\index", "..", "a:b", "aux", "index.rst")
     ),
     (
         "matlab_apidoc_templatedir",
@@ -695,6 +695,8 @@ APIDOC_GOOD_VALUES = [
     ("matlab_apidoc_maxdepth", 1),
     # Finding 3 of the agent review of #380: names a page of a group may
     # have; apidoc.pages escapes the group's page, not the root page.
+    ("matlab_apidoc_tocfile", "global"),
+    ("matlab_apidoc_tocfile", "api"),
     ("matlab_apidoc_tocfile", "global-2"),
     ("matlab_apidoc_tocfile", "root-2"),
     ("matlab_apidoc_tocfile", "Global"),

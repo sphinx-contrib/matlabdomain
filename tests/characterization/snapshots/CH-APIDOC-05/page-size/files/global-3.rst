@@ -13,7 +13,7 @@ Classes
 NmBox
 ~~~~~
 
-.. mat:autoclass:: /@NmBox/NmBox.m
+.. mat:autoclass:: NmBox
    :members:
    :undoc-members:
    :show-inheritance:
@@ -24,7 +24,7 @@ Scripts
 ap\_script
 ~~~~~~~~~~
 
-.. mat:autoscript:: /ap_script.m
+.. mat:autoscript:: ap_script
 
 Apps
 ----
@@ -32,4 +32,4 @@ Apps
 Application
 ~~~~~~~~~~~
 
-.. mat:autoapplication:: /Application.mlapp
+.. mat:autoapplication:: Application

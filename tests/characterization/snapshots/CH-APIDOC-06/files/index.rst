@@ -4,8 +4,8 @@ Demo API reference
 ==================
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    global
    demo
-   demo.geometry

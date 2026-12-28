@@ -15,7 +15,7 @@ Classes
 ApCls
 ~~~~~
 
-.. mat:autoclass:: /@ApCls/ApCls.m
+.. mat:autoclass:: ApCls
    :members:
    :undoc-members:
    :show-inheritance:
@@ -23,7 +23,7 @@ ApCls
 NmBox
 ~~~~~
 
-.. mat:autoclass:: /@NmBox/NmBox.m
+.. mat:autoclass:: NmBox
    :members:
    :undoc-members:
    :show-inheritance:
@@ -34,17 +34,17 @@ Functions
 Bad.bad\_fn
 ~~~~~~~~~~~
 
-.. mat:autofunction:: /@Bad/bad_fn.m
+.. mat:autofunction:: Bad.bad_fn
 
 OldStyle
 ~~~~~~~~
 
-.. mat:autofunction:: /@OldStyle/OldStyle.m
+.. mat:autofunction:: OldStyle
 
 OldStyle.display
 ~~~~~~~~~~~~~~~~
 
-.. mat:autofunction:: /@OldStyle/display.m
+.. mat:autofunction:: OldStyle.display
 
 Scripts
 -------
@@ -52,7 +52,7 @@ Scripts
 ap\_script
 ~~~~~~~~~~
 
-.. mat:autoscript:: /ap_script.m
+.. mat:autoscript:: ap_script
 
 Apps
 ----
@@ -60,4 +60,4 @@ Apps
 Application
 ~~~~~~~~~~~
 
-.. mat:autoapplication:: /Application.mlapp
+.. mat:autoapplication:: Application

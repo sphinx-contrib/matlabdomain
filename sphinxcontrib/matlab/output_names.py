@@ -28,6 +28,8 @@ _LONGEST = 180  # the longest segment that rule 8 leaves as it is
 _KEPT = 160  # the characters that rule 8 keeps of a longer one
 _SHORT_DIGITS = 16  # the hex digits of a shortened segment's hash
 _FULL_DIGITS = 64  # ... where 16 would leave it equal to a sibling
+_PAGE_SUFFIXES = (".rst", ".md")
+"""The suffixes of a source page, which a toctree drops from an entry."""
 _FOLDER = "folder"
 _PAGE = "page"
 _OWN_PAGE = "index"
@@ -100,14 +102,14 @@ def _escape_upper(name: str) -> str:
 
 
 def _is_page_or_split(name: str, page: str) -> bool:
-    """Return whether ``name`` is ``page`` or the name of a later page of it.
+    """Return whether ``name`` is ``page`` or the name of a ranged page of it.
 
-    That is ``page``, ``-`` and a number of 2 or more without a leading zero,
+    That is ``page``, ``-`` and a number of 1 or more without a leading zero,
     as `ranged_page_name` makes it.
     """
     head, dash, number = name.rpartition("-")
     is_number = number.isascii() and number.isdigit() and not number.startswith("0")
-    return name == page or (bool(dash) and head == page and is_number and number != "1")
+    return name == page or (bool(dash) and head == page and is_number)
 
 
 def _cut(name: str, digits: int) -> str:
@@ -344,6 +346,43 @@ class _Tree:
 # --- API pages --------------------------------------------------------------
 
 
+def is_page_name(name: str) -> bool:
+    """Return whether a name can be that of an API page as it is written.
+
+    Parameters
+    ----------
+    name : str
+        The name, one segment without a suffix.
+
+    Returns
+    -------
+    bool
+        `True` when rules 1 to 3 and 8 leave the name as it is, and it does
+        not end in ``.rst`` or ``.md``, in any letter case, which a toctree
+        would drop.
+    """
+    return (
+        0 < len(name) <= _LONGEST
+        and _escape_segment(name) == name
+        and not name.lower().endswith(_PAGE_SUFFIXES)
+    )
+
+
+def _toctree_entry(name: str) -> str:
+    """Return the name of a namespace's page as a toctree reads it.
+
+    Sphinx's toctree takes the entry ``self`` for the page it stands on, and
+    drops a source suffix at the end of an entry. Such a name gets the
+    character escaped that makes it one.
+    """
+    if name == "self":
+        return _escape_first(name)
+    if name.lower().endswith(_PAGE_SUFFIXES):
+        base, _, last = name.rpartition(".")
+        return f"{base}{_escape_char('.')}{last}"
+    return name
+
+
 @dataclass(frozen=True)
 class PageNames:
     """The names of API pages.
@@ -431,7 +470,11 @@ def namespace_page_names(
         180 characters is shortened by rule 8.
     """
     escaped = {
-        namespace: _GLOBAL_PAGE if namespace is None else _escape_segment(namespace)
+        namespace: (
+            _GLOBAL_PAGE
+            if namespace is None
+            else _toctree_entry(_escape_segment(namespace))
+        )
         for namespace in namespaces
     }
     by_lower: dict[str, list[str | None]] = {}
@@ -466,21 +509,21 @@ def namespace_page_names(
 
 
 def ranged_page_name(name: str, number: int) -> str:
-    """Return the name of page ``number`` of a split page.
+    """Return the name of a ranged page.
 
     Parameters
     ----------
     name : str
-        The name of the first page.
+        The name of the overview page.
     number : int
         The page's number, 1 or more.
 
     Returns
     -------
     str
-        ``name`` for page 1, ``<name>-<number>`` from page 2 on.
+        ``<name>-<number>``.
     """
-    return name if number == 1 else f"{name}-{number}"
+    return f"{name}-{number}"
 
 
 # --- Stable addresses -------------------------------------------------------

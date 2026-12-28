@@ -1035,6 +1035,33 @@ def _only_inherited(auto: str, path: str) -> str:
             "finds nothing: a MATLAB name holds no / and no file extension, and a path "
             "starts with /, ./ or ../; write C.other [mat.not_found]",
         ),
+        # Also in a directive that takes no member.
+        (
+            {},
+            ".. mat:autofunction:: {}(k)\n",
+            "D.m.other",
+            "finds nothing: a MATLAB name holds no / and no file extension, and a path "
+            "starts with /, ./ or ../; write C.other [mat.not_found]",
+        ),
+        # Of a property and a method, the name in a hint is the one's that the
+        # directive takes by it; the other has its path.
+        *(
+            (
+                {},
+                rst,
+                written,
+                "finds nothing: a MATLAB name holds no / and no file extension, and a "
+                f"path starts with /, ./ or ../; write {write} [mat.not_found]",
+            )
+            for rst, written, write in (
+                (METHOD_OF, "@C/area.m", "C.area"),
+                (METHOD_OF, "@C/C.m.area", "/@C/C.m.area"),
+                (METHOD_OF, "D.m.area", "/@C/C.m.area"),
+                (PROPERTY_OF, "@C/area.m", "/@C/area.m"),
+                (PROPERTY_OF, "@C/C.m.area", "C.area"),
+                (PROPERTY_OF, "D.m.area", "C.area"),
+            )
+        ),
         ({}, PROPERTY_OF, "/D.m.area", _only_inherited("autoattribute", "C.area")),
         ({}, PROPERTY_OF, "D.area", _only_inherited("autoattribute", "C.area")),
         ({}, PROPERTY_OF, "D.other", _only_inherited("autoattribute", "C.other")),

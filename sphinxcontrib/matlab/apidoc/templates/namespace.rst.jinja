@@ -1,7 +1,19 @@
 {#- scmd apidoc: one page of a namespace, or of the global
     namespace, in namespace grouping. Copy this file
     to a folder and name it in matlab_apidoc_templatedir to change the
-    output. Context keys are listed in the documentation. -#}
+    output. Context keys are listed in the documentation.
+    The toctree macro is adapted from Sphinx's apidoc templates
+    (sphinx/templates/apidoc/package.rst.jinja), Copyright (c) 2007-2026 by
+    the Sphinx team, BSD-2-Clause. -#}
+{%- macro toctree(docnames) -%}
+.. toctree::
+   :maxdepth: {{ maxdepth }}
+   :titlesonly:
+{% for docname in docnames %}
+   {{ docname }}
+{%- endfor %}
+{%- endmacro -%}
+
 {%- macro autodoc(entry) -%}
 .. {{ entry.directive }}:: {{ entry.ref }}
 {%- for name, value in entry.options.items() %}
@@ -10,24 +22,34 @@
 {%- endmacro -%}
 
 {{ title | e | heading }}
-{%- if namespace and page == 1 %}
+{%- if namespace and part is none %}
 
 .. mat:namespace:: {{ namespace }}
 {%- endif %}
+{%- if sections or sidecars %}
 
 .. contents::
    :local:
    :backlinks: none
+{%- endif %}
+{%- if children %}
+
+{{ "Namespaces" | heading(2) }}
+
+{{ toctree(children) }}
+{%- endif %}
+{%- if parts and part is none %}
+
+{{ "Pages" | heading(2) }}
+
+{{ toctree(parts) }}
+{%- endif %}
 {%- for section, entries in sections %}
 
 {{ section | e | heading(2) }}
 {%- if separate %}
 
-.. toctree::
-   :maxdepth: {{ maxdepth }}
-{% for entry in entries %}
-   {{ entry.docname }}
-{%- endfor %}
+{{ toctree(entries | map(attribute="docname")) }}
 {%- else %}
 {%- for entry in entries %}
 

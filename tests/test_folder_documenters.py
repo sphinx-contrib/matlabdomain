@@ -470,8 +470,7 @@ NO_FOLDER = (
                 (
                     "class-folder",
                     "/tools/@Cls/",
-                    "a class folder is documented through its class; write "
-                    "/tools/@Cls/Cls.m",
+                    "a class folder is documented through its class; write Cls",
                 ),
             )
         ),

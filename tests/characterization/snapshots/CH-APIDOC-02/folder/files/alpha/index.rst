@@ -15,4 +15,4 @@ Functions
 nm\_shared
 ~~~~~~~~~~
 
-.. mat:autofunction:: /alpha/nm_shared.m
+.. mat:autofunction:: nm_shared

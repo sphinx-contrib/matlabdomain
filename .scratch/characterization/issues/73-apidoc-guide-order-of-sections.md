@@ -1,0 +1,19 @@
+# The guide gives one order of the sections of an API page, and folder grouping has another
+
+Status: ready-for-agent
+
+Found by the agent review of PR 423 (user pass, round 1, under "Not from this PR"). It is older than that PR.
+
+## What happens
+
+`docs/user-guide/apidoc.rst` says: "In both groupings a page lists its files in sections, by object type: Functions, Classes, Scripts and Apps." That is the order of namespace grouping. With `matlab_apidoc_group = "folder"` a page has Classes, Functions, Scripts, Apps.
+
+## Why it is wrong
+
+The code does what its spec says ("Sections" in `sphinxcontrib/matlab/apidoc/pages.md`): on a folder page the object types that are classes come first. Only the guide is wrong.
+
+## What to do
+
+Say both orders in that paragraph of the guide. The code, its spec and the snapshots stay.
+
+## Comments

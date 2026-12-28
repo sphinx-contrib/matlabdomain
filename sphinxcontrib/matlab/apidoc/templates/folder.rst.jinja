@@ -7,6 +7,7 @@
 {%- macro toctree(docnames) -%}
 .. toctree::
    :maxdepth: {{ maxdepth }}
+   :titlesonly:
 {% for docname in docnames %}
    {{ docname }}
 {%- endfor %}
@@ -20,7 +21,7 @@
 {%- endmacro -%}
 
 {{ title | e | heading }}
-{%- if page == 1 %}
+{%- if part is none %}
 
 .. mat:autofolder:: {{ ref }}
 {%- endif %}
@@ -34,6 +35,18 @@
 
 .. mat:autosidecar:: {{ readme }}
    :no-title:
+{%- endif %}
+{%- if children %}
+
+{{ "Folders" | heading(2) }}
+
+{{ toctree(children) }}
+{%- endif %}
+{%- if parts and part is none %}
+
+{{ "Pages" | heading(2) }}
+
+{{ toctree(parts) }}
 {%- endif %}
 {%- for section, entries in sections %}
 

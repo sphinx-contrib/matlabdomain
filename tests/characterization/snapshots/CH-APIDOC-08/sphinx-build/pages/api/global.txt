@@ -22,8 +22,8 @@
                     <bullet_list>
                         <list_item>
                             <paragraph>
-                                <reference ids="id4" refid="thing-mlapp">
-                                    /thing.mlapp
+                                <reference ids="id4" refid="thing">
+                                    thing
         <section ids="functions" names="functions">
             <title>
                 Functions
@@ -44,9 +44,9 @@
         <section ids="apps" names="apps">
             <title>
                 Apps
-            <section ids="thing-mlapp" names="/thing.mlapp">
+            <section ids="thing" names="thing">
                 <title>
-                    /thing.mlapp
+                    thing
                 <index entries="('single',\ 'thing\ (application\ in\ /)',\ 'mat-/thing.mlapp',\ '',\ None)">
                 <desc classes="mat application" desctype="application" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="application">
                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/thing.mlapp">

@@ -15,7 +15,7 @@ Functions
 nmpkg.nm\_func
 ~~~~~~~~~~~~~~
 
-.. mat:autofunction:: /+nmpkg/nm_func.m
+.. mat:autofunction:: nmpkg.nm_func
 
 pk\_priv
 ~~~~~~~~
@@ -28,7 +28,7 @@ Classes
 nmpkg.NmCls
 ~~~~~~~~~~~
 
-.. mat:autoclass:: /+nmpkg/@NmCls/NmCls.m
+.. mat:autoclass:: nmpkg.NmCls
    :members:
    :undoc-members:
    :show-inheritance:

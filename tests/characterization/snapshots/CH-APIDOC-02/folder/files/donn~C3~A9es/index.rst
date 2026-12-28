@@ -15,4 +15,4 @@ Functions
 donnees\_fn
 ~~~~~~~~~~~
 
-.. mat:autofunction:: /données/donnees_fn.m
+.. mat:autofunction:: donnees_fn

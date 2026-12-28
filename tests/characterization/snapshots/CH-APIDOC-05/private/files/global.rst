@@ -10,11 +10,6 @@ Global
 Functions
 ---------
 
-\/alpha\/nm\_shared.m
-~~~~~~~~~~~~~~~~~~~~~
-
-.. mat:autofunction:: /alpha/nm_shared.m
-
 \/beta\/nm\_shared.m
 ~~~~~~~~~~~~~~~~~~~~
 
@@ -28,32 +23,37 @@ ap\_cls\_helper
 Bad.bad\_fn
 ~~~~~~~~~~~
 
-.. mat:autofunction:: /@Bad/bad_fn.m
+.. mat:autofunction:: Bad.bad_fn
 
 donnees\_fn
 ~~~~~~~~~~~
 
-.. mat:autofunction:: /données/donnees_fn.m
+.. mat:autofunction:: donnees_fn
 
 nm\_priv
 ~~~~~~~~
 
 .. mat:autofunction:: /private/nm_priv.m
 
+nm\_shared
+~~~~~~~~~~
+
+.. mat:autofunction:: nm_shared
+
 nm\_spaced
 ~~~~~~~~~~
 
-.. mat:autofunction:: /my folder/nm_spaced.m
+.. mat:autofunction:: nm_spaced
 
 OldStyle
 ~~~~~~~~
 
-.. mat:autofunction:: /@OldStyle/OldStyle.m
+.. mat:autofunction:: OldStyle
 
 OldStyle.display
 ~~~~~~~~~~~~~~~~
 
-.. mat:autofunction:: /@OldStyle/display.m
+.. mat:autofunction:: OldStyle.display
 
 Classes
 -------
@@ -61,7 +61,7 @@ Classes
 ApCls
 ~~~~~
 
-.. mat:autoclass:: /@ApCls/ApCls.m
+.. mat:autoclass:: ApCls
    :members:
    :undoc-members:
    :show-inheritance:
@@ -69,7 +69,7 @@ ApCls
 NmBox
 ~~~~~
 
-.. mat:autoclass:: /@NmBox/NmBox.m
+.. mat:autoclass:: NmBox
    :members:
    :undoc-members:
    :show-inheritance:
@@ -80,7 +80,7 @@ Scripts
 ap\_script
 ~~~~~~~~~~
 
-.. mat:autoscript:: /ap_script.m
+.. mat:autoscript:: ap_script
 
 Apps
 ----
@@ -88,4 +88,4 @@ Apps
 Application
 ~~~~~~~~~~~
 
-.. mat:autoapplication:: /Application.mlapp
+.. mat:autoapplication:: Application

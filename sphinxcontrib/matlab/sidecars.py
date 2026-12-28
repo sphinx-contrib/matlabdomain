@@ -32,6 +32,7 @@ from sphinxcontrib.matlab.domain import (
     SIDECAR_SLUGS,
     Project,
     context,
+    current_kept,
     of,
     sidecar_path,
     source_file,
@@ -245,9 +246,10 @@ def render(
     origin = Origin(path)
     lines = lines_from(decoded.text.splitlines(), origin)
     markdown = path.suffix == _MARKDOWN
-    parsed = parse_into(
-        state, lines, origin, parse=_markdown(state, path) if markdown else None
-    )
+    with current_kept(env):
+        parsed = parse_into(
+            state, lines, origin, parse=_markdown(state, path) if markdown else None
+        )
     if parsed.refused:
         return None
     for missing in parsed.missing:

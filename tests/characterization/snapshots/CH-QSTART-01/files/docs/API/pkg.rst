@@ -15,7 +15,7 @@ Classes
 pkg.Thing
 ~~~~~~~~~
 
-.. mat:autoclass:: /src/+pkg/Thing.m
+.. mat:autoclass:: pkg.Thing
    :members:
    :undoc-members:
    :show-inheritance:

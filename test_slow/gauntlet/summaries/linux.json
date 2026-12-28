@@ -1,12 +1,12 @@
 {
  "environment": {
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "platform": "linux",
   "python": "3.15.2",
   "sphinx": "9.2.0",
   "tree-sitter": "0.27.0",
   "tree-sitter-matlab": "1.3.6",
-  "matlabdomain": "00bb8f7dc04d"
+  "matlabdomain": "765d5f5346c8"
  },
  "projects": {
   "Psychtoolbox-3": {
@@ -16,43 +16,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 1.322,
+     "wall_s": 1.381,
      "summary": [
-      "40",
-      "40",
+      "41",
+      "41",
       "0",
       "0",
       "4265",
       "300",
-      "0.91"
+      "0.98"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.309,
+     "wall_s": 1.386,
      "summary": [
-      "40",
-      "40",
+      "41",
+      "41",
       "0",
       "0",
       "4265",
       "300",
-      "0.90"
+      "0.98"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.327,
+     "wall_s": 1.379,
      "summary": [
-      "40",
-      "40",
+      "41",
+      "41",
       "0",
       "0",
       "4265",
       "300",
-      "0.91"
+      "0.97"
      ],
      "traceback": false
     }
@@ -65,19 +65,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "40",
+     "41",
      "0",
      "0",
-     "40",
+     "41",
      "4265",
      "300",
-     "0.90"
+     "0.97"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 12.54,
+    "wall_s": 12.13,
     "warnings": {
      "docutils": 916,
      "mat.encoding": 1,
@@ -87,12 +87,12 @@
     "warning_records": 1217,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7828,
-    "html_bytes": 12478959
+    "html_files": 7829,
+    "html_bytes": 11580489
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 6.86,
+    "wall_s": 6.54,
     "warnings": {
      "docutils": 916,
      "mat.encoding": 1,
@@ -102,13 +102,13 @@
     "warning_records": 1217,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7828,
-    "html_bytes": 12478959,
+    "html_files": 7829,
+    "html_bytes": 11580489,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 14.19,
+    "wall_s": 13.97,
     "warnings": {
      "docutils": 916,
      "mat.encoding": 1,
@@ -118,8 +118,8 @@
     "warning_records": 1217,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7828,
-    "html_bytes": 13398817
+    "html_files": 7829,
+    "html_bytes": 12500599
    },
    "all_jobs": {
     "rc": 0,
@@ -133,13 +133,13 @@
     "warning_records": 1217,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7828,
-    "html_bytes": 13398817,
+    "html_files": 7829,
+    "html_bytes": 12500599,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 10.69,
+    "wall_s": 10.75,
     "warnings": {
      "docutils": 916,
      "mat.api_check": 6026,
@@ -188,7 +188,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 4.33,
+    "wall_s": 4.48,
     "warnings": {
      "docutils": 916,
      "mat.api_check": 6026,
@@ -246,41 +246,41 @@
      "rc": 0,
      "wall_s": 0.421,
      "summary": [
-      "4",
-      "4",
+      "5",
+      "5",
       "0",
       "0",
       "171",
       "3",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.414,
+     "wall_s": 0.435,
      "summary": [
-      "4",
-      "4",
+      "5",
+      "5",
       "0",
       "0",
       "171",
       "3",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.415,
+     "wall_s": 0.422,
      "summary": [
-      "4",
-      "4",
+      "5",
+      "5",
       "0",
       "0",
       "171",
       "3",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     }
@@ -291,69 +291,69 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "4",
+     "5",
      "0",
      "0",
-     "4",
+     "5",
      "171",
      "3",
-     "0.02"
+     "0.03"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 1.88,
+    "wall_s": 1.91,
     "warnings": {
      "docutils": 39
     },
     "warning_records": 39,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1207,
-    "html_bytes": 1246019
+    "html_files": 1208,
+    "html_bytes": 1204992
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 1.88,
+    "wall_s": 1.93,
     "warnings": {
      "docutils": 39
     },
     "warning_records": 39,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1207,
-    "html_bytes": 1246019,
+    "html_files": 1208,
+    "html_bytes": 1204992,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 1.95,
+    "wall_s": 2.03,
     "warnings": {
      "docutils": 39
     },
     "warning_records": 39,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1207,
-    "html_bytes": 1258217
+    "html_files": 1208,
+    "html_bytes": 1217216
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 1.97,
+    "wall_s": 2.03,
     "warnings": {
      "docutils": 39
     },
     "warning_records": 39,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1207,
-    "html_bytes": 1258217,
+    "html_files": 1208,
+    "html_bytes": 1217216,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.65,
+    "wall_s": 1.68,
     "warnings": {
      "docutils": 39,
      "mat.api_check": 591
@@ -399,7 +399,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.64,
+    "wall_s": 1.72,
     "warnings": {
      "docutils": 39,
      "mat.api_check": 591
@@ -452,43 +452,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.418,
+     "wall_s": 0.431,
      "summary": [
-      "4",
-      "4",
+      "5",
+      "5",
       "0",
       "0",
       "224",
       "10",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.414,
+     "wall_s": 0.434,
      "summary": [
-      "4",
-      "4",
+      "5",
+      "5",
       "0",
       "0",
       "224",
       "10",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.418,
+     "wall_s": 0.442,
      "summary": [
-      "4",
-      "4",
+      "5",
+      "5",
       "0",
       "0",
       "224",
       "10",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     }
@@ -499,19 +499,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "4",
+     "5",
      "0",
      "0",
-     "4",
+     "5",
      "224",
      "10",
-     "0.02"
+     "0.03"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 1.69,
+    "wall_s": 1.8,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -519,12 +519,12 @@
     "warning_records": 10,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1081,
-    "html_bytes": 1069981
+    "html_files": 1082,
+    "html_bytes": 1001662
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 1.6,
+    "wall_s": 1.61,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -532,13 +532,13 @@
     "warning_records": 10,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1081,
-    "html_bytes": 1069981,
+    "html_files": 1082,
+    "html_bytes": 1001662,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 1.71,
+    "wall_s": 1.76,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -546,12 +546,12 @@
     "warning_records": 10,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1081,
-    "html_bytes": 1070441
+    "html_files": 1082,
+    "html_bytes": 1002126
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 1.6,
+    "wall_s": 1.67,
     "warnings": {
      "docutils": 9,
      "mat.invalid_matlab": 1
@@ -559,13 +559,13 @@
     "warning_records": 10,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1081,
-    "html_bytes": 1070441,
+    "html_files": 1082,
+    "html_bytes": 1002126,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.5,
+    "wall_s": 1.49,
     "warnings": {
      "docutils": 9,
      "mat.api_check": 859,
@@ -612,7 +612,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.4,
+    "wall_s": 1.44,
     "warnings": {
      "docutils": 9,
      "mat.api_check": 859,
@@ -666,43 +666,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.561,
+     "wall_s": 0.599,
      "summary": [
-      "18",
-      "18",
+      "19",
+      "19",
       "0",
       "0",
       "1701",
       "17",
-      "0.17"
+      "0.20"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.561,
+     "wall_s": 0.595,
      "summary": [
-      "18",
-      "18",
+      "19",
+      "19",
       "0",
       "0",
       "1701",
       "17",
-      "0.17"
+      "0.20"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.562,
+     "wall_s": 0.592,
      "summary": [
-      "18",
-      "18",
+      "19",
+      "19",
       "0",
       "0",
       "1701",
       "17",
-      "0.17"
+      "0.20"
      ],
      "traceback": false
     }
@@ -715,19 +715,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "18",
+     "19",
      "0",
      "0",
-     "18",
+     "19",
      "1701",
      "17",
-     "0.17"
+     "0.20"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 4.85,
+    "wall_s": 4.76,
     "warnings": {
      "docutils": 73,
      "mat.empty_code_file": 1,
@@ -736,8 +736,8 @@
     "warning_records": 77,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 3408,
-    "html_bytes": 3861545
+    "html_files": 3409,
+    "html_bytes": 3485598
    },
    "conf_jobs": {
     "rc": 0,
@@ -750,13 +750,13 @@
     "warning_records": 77,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 3408,
-    "html_bytes": 3861545,
+    "html_files": 3409,
+    "html_bytes": 3485598,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 5.08,
+    "wall_s": 5.0,
     "warnings": {
      "docutils": 73,
      "mat.empty_code_file": 1,
@@ -765,12 +765,12 @@
     "warning_records": 77,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 3408,
-    "html_bytes": 4005368
+    "html_files": 3409,
+    "html_bytes": 3629580
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 2.84,
+    "wall_s": 2.8,
     "warnings": {
      "docutils": 73,
      "mat.empty_code_file": 1,
@@ -779,13 +779,13 @@
     "warning_records": 77,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 3408,
-    "html_bytes": 4005368,
+    "html_files": 3409,
+    "html_bytes": 3629580,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 4.24,
+    "wall_s": 4.37,
     "warnings": {
      "docutils": 73,
      "mat.api_check": 5490,
@@ -833,7 +833,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.33,
+    "wall_s": 2.36,
     "warnings": {
      "docutils": 73,
      "mat.api_check": 5490,
@@ -888,43 +888,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.707,
+     "wall_s": 0.744,
      "summary": [
-      "15",
-      "15",
+      "16",
+      "16",
       "0",
       "0",
       "3435",
       "165",
-      "0.31"
+      "0.34"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.703,
+     "wall_s": 0.771,
      "summary": [
-      "15",
-      "15",
+      "16",
+      "16",
       "0",
       "0",
       "3435",
       "165",
-      "0.31"
+      "0.35"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.705,
+     "wall_s": 0.75,
      "summary": [
-      "15",
-      "15",
+      "16",
+      "16",
       "0",
       "0",
       "3435",
       "165",
-      "0.31"
+      "0.35"
      ],
      "traceback": false
     }
@@ -935,19 +935,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "15",
+     "16",
      "0",
      "0",
-     "15",
+     "16",
      "3435",
      "165",
-     "0.31"
+     "0.36"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 10.07,
+    "wall_s": 10.38,
     "warnings": {
      "docutils": 731,
      "mat.property_and_method": 3
@@ -955,12 +955,12 @@
     "warning_records": 734,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7871,
-    "html_bytes": 8569451
+    "html_files": 7872,
+    "html_bytes": 8205219
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 8.15,
+    "wall_s": 7.83,
     "warnings": {
      "docutils": 731,
      "mat.property_and_method": 3
@@ -968,13 +968,13 @@
     "warning_records": 734,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7871,
-    "html_bytes": 8569451,
+    "html_files": 7872,
+    "html_bytes": 8205219,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 24.41,
+    "wall_s": 24.97,
     "warnings": {
      "docutils": 731,
      "mat.property_and_method": 3
@@ -982,12 +982,12 @@
     "warning_records": 734,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7871,
-    "html_bytes": 9226765
+    "html_files": 7872,
+    "html_bytes": 8862235
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 22.97,
+    "wall_s": 23.02,
     "warnings": {
      "docutils": 731,
      "mat.property_and_method": 3
@@ -995,13 +995,13 @@
     "warning_records": 734,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 7871,
-    "html_bytes": 9226765,
+    "html_files": 7872,
+    "html_bytes": 8862235,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 8.47,
+    "wall_s": 8.61,
     "warnings": {
      "docutils": 731,
      "mat.api_check": 10078,
@@ -1048,7 +1048,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 6.59,
+    "wall_s": 6.67,
     "warnings": {
      "docutils": 731,
      "mat.api_check": 10078,
@@ -1102,24 +1102,24 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.713,
+     "wall_s": 0.741,
      "summary": [
-      "8",
-      "8",
+      "9",
+      "9",
       "0",
       "0",
       "659",
       "0",
-      "0.32"
+      "0.34"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.721,
+     "wall_s": 0.728,
      "summary": [
-      "8",
-      "8",
+      "9",
+      "9",
       "0",
       "0",
       "659",
@@ -1130,15 +1130,15 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.711,
+     "wall_s": 0.739,
      "summary": [
-      "8",
-      "8",
+      "9",
+      "9",
       "0",
       "0",
       "659",
       "0",
-      "0.32"
+      "0.34"
      ],
      "traceback": false
     }
@@ -1147,69 +1147,69 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "8",
+     "9",
      "0",
      "0",
-     "8",
+     "9",
      "659",
      "0",
-     "0.32"
+     "0.33"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 4.87,
+    "wall_s": 4.78,
     "warnings": {
      "docutils": 1868
     },
     "warning_records": 1868,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1401,
-    "html_bytes": 2753131
+    "html_files": 1402,
+    "html_bytes": 2627704
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 2.75,
+    "wall_s": 2.72,
     "warnings": {
      "docutils": 1868
     },
     "warning_records": 1868,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1401,
-    "html_bytes": 2753131,
+    "html_files": 1402,
+    "html_bytes": 2627704,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 5.6,
+    "wall_s": 5.54,
     "warnings": {
      "docutils": 1868
     },
     "warning_records": 1868,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1401,
-    "html_bytes": 3352367
+    "html_files": 1402,
+    "html_bytes": 3227474
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 3.06,
+    "wall_s": 3.08,
     "warnings": {
      "docutils": 1868
     },
     "warning_records": 1868,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1401,
-    "html_bytes": 3352367,
+    "html_files": 1402,
+    "html_bytes": 3227474,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 4.35,
+    "wall_s": 4.37,
     "warnings": {
      "docutils": 1868,
      "mat.api_check": 544
@@ -1308,43 +1308,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 1.495,
+     "wall_s": 1.57,
      "summary": [
-      "42",
-      "42",
+      "43",
+      "43",
       "0",
       "0",
       "5332",
       "184",
-      "1.10"
+      "1.16"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.484,
+     "wall_s": 1.587,
      "summary": [
-      "42",
-      "42",
+      "43",
+      "43",
       "0",
       "0",
       "5332",
       "184",
-      "1.09"
+      "1.18"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 1.495,
+     "wall_s": 1.589,
      "summary": [
-      "42",
-      "42",
+      "43",
+      "43",
       "0",
       "0",
       "5332",
       "184",
-      "1.09"
+      "1.18"
      ],
      "traceback": false
     }
@@ -1357,19 +1357,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "42",
+     "43",
      "0",
      "0",
-     "42",
+     "43",
      "5332",
      "184",
-     "1.08"
+     "1.18"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 16.76,
+    "wall_s": 16.47,
     "warnings": {
      "docutils": 4553,
      "mat.empty_code_file": 1,
@@ -1379,12 +1379,12 @@
     "warning_records": 4585,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8421,
-    "html_bytes": 12302457
+    "html_files": 8422,
+    "html_bytes": 11395262
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 8.07,
+    "wall_s": 8.09,
     "warnings": {
      "docutils": 4553,
      "mat.empty_code_file": 1,
@@ -1394,13 +1394,13 @@
     "warning_records": 4585,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8421,
-    "html_bytes": 12302457,
+    "html_files": 8422,
+    "html_bytes": 11395262,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 18.89,
+    "wall_s": 18.91,
     "warnings": {
      "docutils": 4555,
      "mat.empty_code_file": 1,
@@ -1410,12 +1410,12 @@
     "warning_records": 4587,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8421,
-    "html_bytes": 13740142
+    "html_files": 8422,
+    "html_bytes": 12836580
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 9.09,
+    "wall_s": 8.89,
     "warnings": {
      "docutils": 4555,
      "mat.empty_code_file": 1,
@@ -1425,13 +1425,13 @@
     "warning_records": 4587,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8421,
-    "html_bytes": 13740142,
+    "html_files": 8422,
+    "html_bytes": 12836580,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 15.81,
+    "wall_s": 15.94,
     "warnings": {
      "docutils": 4553,
      "mat.api_check": 12809,
@@ -1480,7 +1480,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 7.65,
+    "wall_s": 7.6,
     "warnings": {
      "docutils": 4553,
      "mat.api_check": 12809,
@@ -1536,35 +1536,35 @@
    "trials": [
     {
      "rc": 0,
+     "wall_s": 0.447,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "65",
+      "0",
+      "0.05"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.449,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "65",
+      "0",
+      "0.05"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
      "wall_s": 0.443,
-     "summary": [
-      "2",
-      "2",
-      "0",
-      "0",
-      "65",
-      "0",
-      "0.05"
-     ],
-     "traceback": false
-    },
-    {
-     "rc": 0,
-     "wall_s": 0.44,
-     "summary": [
-      "2",
-      "2",
-      "0",
-      "0",
-      "65",
-      "0",
-      "0.05"
-     ],
-     "traceback": false
-    },
-    {
-     "rc": 0,
-     "wall_s": 0.444,
      "summary": [
       "2",
       "2",
@@ -1593,7 +1593,7 @@
    },
    "conf": {
     "rc": 0,
-    "wall_s": 1.08,
+    "wall_s": 1.07,
     "warnings": {
      "docutils": 46
     },
@@ -1601,7 +1601,7 @@
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 47,
-    "html_bytes": 81107
+    "html_bytes": 76364
    },
    "conf_jobs": {
     "rc": 0,
@@ -1613,7 +1613,7 @@
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 47,
-    "html_bytes": 81107,
+    "html_bytes": 76364,
     "diff": "identical"
    },
    "all": {
@@ -1626,11 +1626,11 @@
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 47,
-    "html_bytes": 88658
+    "html_bytes": 83915
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 1.15,
+    "wall_s": 1.14,
     "warnings": {
      "docutils": 46
     },
@@ -1638,12 +1638,12 @@
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 47,
-    "html_bytes": 88658,
+    "html_bytes": 83915,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.03,
+    "wall_s": 1.02,
     "warnings": {
      "docutils": 46,
      "mat.api_check": 155
@@ -1689,7 +1689,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.12,
+    "wall_s": 1.13,
     "warnings": {
      "docutils": 46,
      "mat.api_check": 155
@@ -1742,10 +1742,10 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.458,
+     "wall_s": 0.473,
      "summary": [
-      "65",
-      "65",
+      "69",
+      "69",
       "0",
       "0",
       "449",
@@ -1756,29 +1756,29 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.454,
+     "wall_s": 0.466,
      "summary": [
-      "65",
-      "65",
+      "69",
+      "69",
       "0",
       "0",
       "449",
       "1",
-      "0.06"
+      "0.07"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.455,
+     "wall_s": 0.467,
      "summary": [
-      "65",
-      "65",
+      "69",
+      "69",
       "0",
       "0",
       "449",
       "1",
-      "0.06"
+      "0.07"
      ],
      "traceback": false
     }
@@ -1789,19 +1789,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "65",
+     "69",
      "0",
      "0",
-     "65",
+     "69",
      "449",
      "1",
-     "0.06"
+     "0.07"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 4.86,
+    "wall_s": 4.78,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1
@@ -1809,12 +1809,12 @@
     "warning_records": 65,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 4555,
-    "html_bytes": 5913861
+    "html_files": 4567,
+    "html_bytes": 5331832
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 3.53,
+    "wall_s": 3.39,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1
@@ -1822,13 +1822,13 @@
     "warning_records": 65,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 4555,
-    "html_bytes": 5913861,
+    "html_files": 4567,
+    "html_bytes": 5331832,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 5.66,
+    "wall_s": 5.68,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1,
@@ -1837,12 +1837,12 @@
     "warning_records": 86,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 4555,
-    "html_bytes": 6052615
+    "html_files": 4567,
+    "html_bytes": 5470586
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 4.02,
+    "wall_s": 3.91,
     "warnings": {
      "docutils": 64,
      "mat.encoding": 1,
@@ -1851,13 +1851,13 @@
     "warning_records": 86,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 4555,
-    "html_bytes": 6052615,
+    "html_files": 4567,
+    "html_bytes": 5470586,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 3.94,
+    "wall_s": 3.87,
     "warnings": {
      "docutils": 64,
      "mat.api_check": 4100,
@@ -1904,7 +1904,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.52,
+    "wall_s": 2.45,
     "warnings": {
      "docutils": 64,
      "mat.api_check": 4100,
@@ -1958,43 +1958,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 2.045,
+     "wall_s": 2.087,
      "summary": [
-      "25",
-      "25",
+      "27",
+      "27",
       "0",
       "0",
       "2429",
       "795",
-      "1.64"
+      "1.69"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 2.008,
+     "wall_s": 2.065,
      "summary": [
-      "25",
-      "25",
+      "27",
+      "27",
       "0",
       "0",
       "2429",
       "795",
-      "1.61"
+      "1.67"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 2.05,
+     "wall_s": 2.11,
      "summary": [
-      "25",
-      "25",
+      "27",
+      "27",
       "0",
       "0",
       "2429",
       "795",
-      "1.65"
+      "1.70"
      ],
      "traceback": false
     }
@@ -2005,87 +2005,87 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "25",
+     "27",
      "0",
      "0",
-     "25",
+     "27",
      "2429",
      "795",
-     "1.62"
+     "1.68"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 36.48,
+    "wall_s": 36.76,
     "warnings": {
-     "docutils": 1951,
+     "docutils": 1940,
      "ref.equation": 66,
      "ref.numref": 4,
      "ref.ref": 106
     },
-    "warning_records": 2127,
+    "warning_records": 2116,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8469,
-    "html_bytes": 27371239
+    "html_files": 8471,
+    "html_bytes": 26183300
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 24.84,
+    "wall_s": 21.82,
     "warnings": {
-     "docutils": 1951,
-     "ref.equation": 30,
+     "docutils": 1940,
+     "ref.equation": 19,
      "ref.numref": 4,
      "ref.ref": 106
     },
-    "warning_records": 2091,
+    "warning_records": 2069,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8469,
-    "html_bytes": 27371239,
-    "diff": "2 files differ: mp-3.html, mp-5.html; warnings differ: serial 2127, parallel 2091"
+    "html_files": 8471,
+    "html_bytes": 26183025,
+    "diff": "7 files differ: global-1.html, global-12.html, global-8.html, global-9.html, mp-1.html; warnings differ: serial 2116, parallel 2069"
    },
    "all": {
     "rc": 0,
-    "wall_s": 40.33,
+    "wall_s": 40.07,
     "warnings": {
-     "docutils": 1949,
+     "docutils": 1938,
      "ref.equation": 66,
      "ref.numref": 4,
      "ref.ref": 106
     },
-    "warning_records": 2125,
+    "warning_records": 2114,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8469,
-    "html_bytes": 29453936
+    "html_files": 8471,
+    "html_bytes": 28272651
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 26.09,
+    "wall_s": 22.95,
     "warnings": {
-     "docutils": 1949,
-     "ref.equation": 30,
+     "docutils": 1938,
+     "ref.equation": 19,
      "ref.numref": 4,
      "ref.ref": 106
     },
-    "warning_records": 2089,
+    "warning_records": 2067,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 8469,
-    "html_bytes": 29453936,
-    "diff": "2 files differ: mp-3.html, mp-5.html; warnings differ: serial 2125, parallel 2089"
+    "html_files": 8471,
+    "html_bytes": 28272376,
+    "diff": "7 files differ: global-1.html, global-12.html, global-8.html, global-9.html, mp-1.html; warnings differ: serial 2114, parallel 2067"
    },
    "api": {
     "rc": 1,
-    "wall_s": 32.27,
+    "wall_s": 33.12,
     "warnings": {
-     "docutils": 1951,
+     "docutils": 1940,
      "mat.api_check": 11241,
      "ref.equation": 66
     },
-    "warning_records": 13258,
+    "warning_records": 13247,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 0,
@@ -2126,13 +2126,13 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 37.16,
+    "wall_s": 34.56,
     "warnings": {
-     "docutils": 1951,
+     "docutils": 1940,
      "mat.api_check": 11241,
-     "ref.equation": 30
+     "ref.equation": 19
     },
-    "warning_records": 13222,
+    "warning_records": 13200,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 0,
@@ -2170,7 +2170,7 @@
       "sidecar-links": 0
      }
     },
-    "diff": "warnings differ: serial 13258, parallel 13222"
+    "diff": "warnings differ: serial 13247, parallel 13200"
    }
   },
   "mtex": {
@@ -2180,43 +2180,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.836,
+     "wall_s": 0.888,
      "summary": [
-      "17",
-      "17",
+      "18",
+      "18",
       "0",
       "0",
       "3414",
       "4",
-      "0.43"
+      "0.47"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.824,
+     "wall_s": 0.874,
      "summary": [
-      "17",
-      "17",
+      "18",
+      "18",
       "0",
       "0",
       "3414",
       "4",
-      "0.42"
+      "0.47"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.84,
+     "wall_s": 0.873,
      "summary": [
-      "17",
-      "17",
+      "18",
+      "18",
       "0",
       "0",
       "3414",
       "4",
-      "0.44"
+      "0.47"
      ],
      "traceback": false
     }
@@ -2227,19 +2227,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "17",
+     "18",
      "0",
      "0",
-     "17",
+     "18",
      "3414",
      "4",
-     "0.43"
+     "0.46"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 12.65,
+    "wall_s": 12.79,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4,
@@ -2248,12 +2248,12 @@
     "warning_records": 1621,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 10330,
-    "html_bytes": 11937349
+    "html_files": 10331,
+    "html_bytes": 11508855
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 7.98,
+    "wall_s": 7.85,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4,
@@ -2262,13 +2262,13 @@
     "warning_records": 1621,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 10330,
-    "html_bytes": 11937349,
+    "html_files": 10331,
+    "html_bytes": 11508855,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 19.2,
+    "wall_s": 19.08,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4,
@@ -2277,12 +2277,12 @@
     "warning_records": 1621,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 10330,
-    "html_bytes": 13108932
+    "html_files": 10331,
+    "html_bytes": 12680588
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 11.21,
+    "wall_s": 10.95,
     "warnings": {
      "docutils": 1613,
      "mat.encoding": 4,
@@ -2291,13 +2291,13 @@
     "warning_records": 1621,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 10330,
-    "html_bytes": 13108932,
+    "html_files": 10331,
+    "html_bytes": 12680588,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 10.7,
+    "wall_s": 10.93,
     "warnings": {
      "docutils": 1613,
      "mat.api_check": 8386,
@@ -2345,7 +2345,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 5.53,
+    "wall_s": 5.61,
     "warnings": {
      "docutils": 1613,
      "mat.api_check": 8386,
@@ -2400,35 +2400,35 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.404,
-     "summary": [
-      "2",
-      "2",
-      "0",
-      "0",
-      "24",
-      "1",
-      "0.01"
-     ],
-     "traceback": false
-    },
-    {
-     "rc": 0,
-     "wall_s": 0.398,
-     "summary": [
-      "2",
-      "2",
-      "0",
-      "0",
-      "24",
-      "1",
-      "0.01"
-     ],
-     "traceback": false
-    },
-    {
-     "rc": 0,
      "wall_s": 0.405,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "24",
+      "1",
+      "0.01"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.408,
+     "summary": [
+      "2",
+      "2",
+      "0",
+      "0",
+      "24",
+      "1",
+      "0.01"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.407,
      "summary": [
       "2",
       "2",
@@ -2468,36 +2468,9 @@
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 59,
-    "html_bytes": 121112
+    "html_bytes": 114305
    },
    "conf_jobs": {
-    "rc": 0,
-    "wall_s": 1.1,
-    "warnings": {
-     "docutils": 5,
-     "image.not_readable": 1
-    },
-    "warning_records": 6,
-    "duplicate_objects": 0,
-    "traceback": false,
-    "html_files": 59,
-    "html_bytes": 121112,
-    "diff": "identical"
-   },
-   "all": {
-    "rc": 0,
-    "wall_s": 1.06,
-    "warnings": {
-     "docutils": 5,
-     "image.not_readable": 1
-    },
-    "warning_records": 6,
-    "duplicate_objects": 0,
-    "traceback": false,
-    "html_files": 59,
-    "html_bytes": 125727
-   },
-   "all_jobs": {
     "rc": 0,
     "wall_s": 1.11,
     "warnings": {
@@ -2508,12 +2481,39 @@
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 59,
-    "html_bytes": 125727,
+    "html_bytes": 114305,
+    "diff": "identical"
+   },
+   "all": {
+    "rc": 0,
+    "wall_s": 1.1,
+    "warnings": {
+     "docutils": 5,
+     "image.not_readable": 1
+    },
+    "warning_records": 6,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 59,
+    "html_bytes": 118920
+   },
+   "all_jobs": {
+    "rc": 0,
+    "wall_s": 1.17,
+    "warnings": {
+     "docutils": 5,
+     "image.not_readable": 1
+    },
+    "warning_records": 6,
+    "duplicate_objects": 0,
+    "traceback": false,
+    "html_files": 59,
+    "html_bytes": 118920,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 0.96,
+    "wall_s": 0.98,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1,
@@ -2560,7 +2560,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.05,
+    "wall_s": 1.1,
     "warnings": {
      "docutils": 5,
      "image.not_readable": 1,
@@ -2614,10 +2614,10 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.42,
+     "wall_s": 0.435,
      "summary": [
-      "3",
-      "3",
+      "4",
+      "4",
       "0",
       "0",
       "158",
@@ -2628,29 +2628,29 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.414,
+     "wall_s": 0.426,
      "summary": [
-      "3",
-      "3",
+      "4",
+      "4",
       "0",
       "0",
       "158",
       "1",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.421,
+     "wall_s": 0.432,
      "summary": [
-      "3",
-      "3",
+      "4",
+      "4",
       "0",
       "0",
       "158",
       "1",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     }
@@ -2661,19 +2661,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "3",
+     "4",
      "0",
      "0",
-     "3",
+     "4",
      "158",
      "1",
-     "0.02"
+     "0.03"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 2.04,
+    "wall_s": 2.07,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2682,12 +2682,12 @@
     "warning_records": 265,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1038,
-    "html_bytes": 1115556
+    "html_files": 1039,
+    "html_bytes": 1082843
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 1.86,
+    "wall_s": 1.92,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2696,13 +2696,13 @@
     "warning_records": 265,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1038,
-    "html_bytes": 1115556,
+    "html_files": 1039,
+    "html_bytes": 1082843,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 2.48,
+    "wall_s": 2.53,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2711,12 +2711,12 @@
     "warning_records": 265,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1038,
-    "html_bytes": 1359767
+    "html_files": 1039,
+    "html_bytes": 1327428
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 2.28,
+    "wall_s": 2.35,
     "warnings": {
      "docutils": 263,
      "mat.encoding": 1,
@@ -2725,13 +2725,13 @@
     "warning_records": 265,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 1038,
-    "html_bytes": 1359767,
+    "html_files": 1039,
+    "html_bytes": 1327428,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 1.75,
+    "wall_s": 1.8,
     "warnings": {
      "docutils": 263,
      "mat.api_check": 1188,
@@ -2779,7 +2779,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.6,
+    "wall_s": 1.65,
     "warnings": {
      "docutils": 263,
      "mat.api_check": 1188,
@@ -2834,7 +2834,7 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.411,
+     "wall_s": 0.43,
      "summary": [
       "22",
       "22",
@@ -2842,13 +2842,13 @@
       "0",
       "430",
       "0",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.417,
+     "wall_s": 0.433,
      "summary": [
       "22",
       "22",
@@ -2856,13 +2856,13 @@
       "0",
       "430",
       "0",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.413,
+     "wall_s": 0.425,
      "summary": [
       "22",
       "22",
@@ -2870,7 +2870,7 @@
       "0",
       "430",
       "0",
-      "0.02"
+      "0.03"
      ],
      "traceback": false
     }
@@ -2885,55 +2885,55 @@
      "22",
      "430",
      "0",
-     "0.02"
+     "0.03"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 11.39,
+    "wall_s": 11.76,
     "warnings": {},
     "warning_records": 0,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 13618,
-    "html_bytes": 17180679
+    "html_bytes": 16935936
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 5.57,
+    "wall_s": 5.74,
     "warnings": {},
     "warning_records": 0,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 13618,
-    "html_bytes": 17180679,
+    "html_bytes": 16935936,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 15.11,
+    "wall_s": 15.44,
     "warnings": {},
     "warning_records": 0,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 13618,
-    "html_bytes": 18275779
+    "html_bytes": 18031036
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 6.4,
+    "wall_s": 6.41,
     "warnings": {},
     "warning_records": 0,
     "duplicate_objects": 0,
     "traceback": false,
     "html_files": 13618,
-    "html_bytes": 18275779,
+    "html_bytes": 18031036,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 9.58,
+    "wall_s": 10.0,
     "warnings": {
      "mat.api_check": 13195
     },
@@ -2978,7 +2978,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.46,
+    "wall_s": 2.68,
     "warnings": {
      "mat.api_check": 13195
     },
@@ -3030,43 +3030,43 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.546,
+     "wall_s": 0.623,
      "summary": [
-      "95",
-      "95",
+      "101",
+      "101",
       "0",
       "0",
       "1726",
       "57",
-      "0.15"
+      "0.19"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.553,
+     "wall_s": 0.611,
      "summary": [
-      "95",
-      "95",
+      "101",
+      "101",
       "0",
       "0",
       "1726",
       "57",
-      "0.15"
+      "0.19"
      ],
      "traceback": false
     },
     {
      "rc": 0,
-     "wall_s": 0.553,
+     "wall_s": 0.615,
      "summary": [
-      "95",
-      "95",
+      "101",
+      "101",
       "0",
       "0",
       "1726",
       "57",
-      "0.15"
+      "0.19"
      ],
      "traceback": false
     }
@@ -3078,19 +3078,19 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "95",
+     "101",
      "0",
      "0",
-     "95",
+     "101",
      "1726",
      "57",
-     "0.15"
+     "0.19"
     ],
     "traceback": false
    },
    "conf": {
     "rc": 0,
-    "wall_s": 9.19,
+    "wall_s": 9.71,
     "warnings": {
      "docutils": 1426,
      "mat.invalid_matlab": 1,
@@ -3099,8 +3099,8 @@
     "warning_records": 1433,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6797,
-    "html_bytes": 10563286
+    "html_files": 6813,
+    "html_bytes": 9230469
    },
    "conf_jobs": {
     "rc": 0,
@@ -3113,13 +3113,13 @@
     "warning_records": 1433,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6797,
-    "html_bytes": 10563286,
+    "html_files": 6813,
+    "html_bytes": 9230469,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 10.12,
+    "wall_s": 10.16,
     "warnings": {
      "docutils": 1422,
      "mat.invalid_matlab": 1,
@@ -3128,12 +3128,12 @@
     "warning_records": 1429,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6797,
-    "html_bytes": 10858509
+    "html_files": 6813,
+    "html_bytes": 9526630
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 5.28,
+    "wall_s": 5.34,
     "warnings": {
      "docutils": 1422,
      "mat.invalid_matlab": 1,
@@ -3142,13 +3142,13 @@
     "warning_records": 1429,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 6797,
-    "html_bytes": 10858509,
+    "html_files": 6813,
+    "html_bytes": 9526630,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 7.42,
+    "wall_s": 7.8,
     "warnings": {
      "docutils": 1426,
      "mat.api_check": 6177,
@@ -3196,7 +3196,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 2.99,
+    "wall_s": 3.14,
     "warnings": {
      "docutils": 1426,
      "mat.api_check": 6177,
@@ -3251,10 +3251,24 @@
    "trials": [
     {
      "rc": 0,
-     "wall_s": 0.415,
+     "wall_s": 0.435,
      "summary": [
-      "22",
-      "22",
+      "23",
+      "23",
+      "0",
+      "0",
+      "189",
+      "2",
+      "0.03"
+     ],
+     "traceback": false
+    },
+    {
+     "rc": 0,
+     "wall_s": 0.424,
+     "summary": [
+      "23",
+      "23",
       "0",
       "0",
       "189",
@@ -3265,24 +3279,10 @@
     },
     {
      "rc": 0,
-     "wall_s": 0.41,
+     "wall_s": 0.419,
      "summary": [
-      "22",
-      "22",
-      "0",
-      "0",
-      "189",
-      "2",
-      "0.02"
-     ],
-     "traceback": false
-    },
-    {
-     "rc": 0,
-     "wall_s": 0.417,
-     "summary": [
-      "22",
-      "22",
+      "23",
+      "23",
       "0",
       "0",
       "189",
@@ -3298,10 +3298,10 @@
    "rerun": {
     "rc": 0,
     "summary": [
-     "22",
+     "23",
      "0",
      "0",
-     "22",
+     "23",
      "189",
      "2",
      "0.02"
@@ -3310,57 +3310,57 @@
    },
    "conf": {
     "rc": 0,
-    "wall_s": 2.67,
+    "wall_s": 2.75,
     "warnings": {
      "docutils": 8
     },
     "warning_records": 8,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 2430,
-    "html_bytes": 2635631
+    "html_files": 2433,
+    "html_bytes": 2502465
    },
    "conf_jobs": {
     "rc": 0,
-    "wall_s": 1.93,
+    "wall_s": 2.03,
     "warnings": {
      "docutils": 8
     },
     "warning_records": 8,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 2430,
-    "html_bytes": 2635631,
+    "html_files": 2433,
+    "html_bytes": 2502465,
     "diff": "identical"
    },
    "all": {
     "rc": 0,
-    "wall_s": 2.79,
+    "wall_s": 2.9,
     "warnings": {
      "docutils": 8
     },
     "warning_records": 8,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 2430,
-    "html_bytes": 2644563
+    "html_files": 2433,
+    "html_bytes": 2511397
    },
    "all_jobs": {
     "rc": 0,
-    "wall_s": 1.93,
+    "wall_s": 1.99,
     "warnings": {
      "docutils": 8
     },
     "warning_records": 8,
     "duplicate_objects": 0,
     "traceback": false,
-    "html_files": 2430,
-    "html_bytes": 2644563,
+    "html_files": 2433,
+    "html_bytes": 2511397,
     "diff": "identical"
    },
    "api": {
     "rc": 1,
-    "wall_s": 2.19,
+    "wall_s": 2.22,
     "warnings": {
      "docutils": 8,
      "mat.api_check": 976
@@ -3406,7 +3406,7 @@
    },
    "api_jobs": {
     "rc": 1,
-    "wall_s": 1.51,
+    "wall_s": 1.55,
     "warnings": {
      "docutils": 8,
      "mat.api_check": 976

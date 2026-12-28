@@ -11,12 +11,13 @@ Functions
 ---------
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
-   alpha/nm_shared.m
    beta/nm_shared.m
    @Bad/bad_fn.m
    donn~C3~A9es/donnees_fn.m
+   alpha/nm_shared.m
    my~20folder/nm_spaced.m
    @OldStyle/OldStyle.m
    @OldStyle/display.m
@@ -25,7 +26,8 @@ Classes
 -------
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    @ApCls/ApCls.m
    @NmBox/NmBox.m
@@ -34,7 +36,8 @@ Scripts
 -------
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    ap_script.m
 
@@ -42,6 +45,7 @@ Apps
 ----
 
 .. toctree::
-   :maxdepth: 4
+   :maxdepth: 2
+   :titlesonly:
 
    Application.mlapp

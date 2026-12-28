@@ -166,9 +166,9 @@ through the inventories of intersphinx
   described on two pages does; the second description gets no anchor and no
   index entry.
 * A name written almost right warns ``mat.not_found`` and says what to write:
-  ``/tools/scale.m`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the
-  class for a class folder, and the path of a file that MATLAB does not find by
-  its name. A role gets it under ``-n`` only, also for a file that
+  ``scale`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the class for a
+  class folder, and the path of a file that MATLAB does not find by its name. A
+  role gets it under ``-n`` only, also for a file that
   :confval:`matlab_src_exclude_patterns` leaves out or no listed folder brings,
   in place of Sphinx's
   ``ref.func``: a ``suppress_warnings`` entry for ``ref.func`` no longer hides
@@ -191,6 +191,11 @@ through the inventories of intersphinx
   warns ``mat.not_found`` and changes nothing, but for the ``None`` of
   ``mat:currentfolder``. A build with ``-W`` fails for this warning, where a
   mistyped ``mat:currentfolder`` gave none.
+* A current folder or namespace that is set in the content of a description or in
+  a sidecar doc ends with that text, but for the content of a folder or
+  namespace. A ``mat:currentmodule`` there held to the end of the page. In help
+  text, and in the content of the description of a file, it changes nothing for
+  the names in the text. See :ref:`where-a-text-stands`.
 * The signature of a file MATLAB cannot call shows its whole path
   reference, ``/bad-name.m``, and not a part of it.
 * With :confval:`matlab_auto_link`, help text links every kind of object,
@@ -325,7 +330,13 @@ New commands:
   ``python -m sphinxcontrib.matlab.cli``, with the command ``scmd apidoc``.
   It writes the API pages of a project from the settings of ``conf.py``,
   removes the pages it wrote earlier for files that are gone, and leaves every
-  other file alone. See :doc:`user-guide/apidoc`.
+  other file alone. The pages are nested: each lists the namespaces or folders
+  below it, and the root page the top ones. A namespace or folder with more
+  than :confval:`matlab_apidoc_page_size` items gets an overview page, which
+  lists its ranged pages (``geom-1``, ``geom-2``). The directives have MATLAB
+  names, and paths only for the files that a name does not find. See
+  :doc:`user-guide/apidoc`, also for a template that was written for a
+  development version of 1.0 and uses ``page`` or ``pages``.
 * ``scmd quickstart`` sets up the docs of a project that has none: it asks
   one question for each choice, writes the docs folder and the first API
   pages, adds the docs dependencies and the lines for git, and reports what it

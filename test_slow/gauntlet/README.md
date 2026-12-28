@@ -107,17 +107,34 @@ Each time is the lower of two runs, but for the one run of the full descriptions
 
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-26 at the commit `00bb8f7d`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-27 at the commit `765d5f53`, the package code of PR 31 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
 Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
 What it holds, for all 15 projects and the generated one:
 
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
-- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 to 8 with `conf`, often only `mp-3.html` and `mp-5.html`, and 2 to 9 with `all`, among them `global-<number>.html`.
+- The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 47 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 to 9 of `global-<number>.html` and `mp-<number>.html`.
 
-Against the baseline before it, a run at `54e33389` after PR 29 with the same
-versions, it holds the changes of PR 30:
+Against the baseline before it, a run at `00bb8f7d` after PR 30 with the same
+versions, it holds the changes of PR 31:
+
+- The API pages are nested. Each namespace or folder with more than 100 items has
+  an overview page: one page more in 10 projects, and two in matpower. A
+  namespace without files of its own has a page where two pages stand below it:
+  4 in matnwb, 5 in vhlab-toolbox-matlab and 1 in widgets-toolbox. Each of these
+  is described now, so it has two redirect files as well.
+- Every project has fewer bytes of HTML, 1% in synthetic to 13% in
+  vhlab-toolbox-matlab: the toctrees show pages and not the sections in them.
+- matpower has 11 docutils warnings fewer, all `Duplicate ID` of an equation. It
+  has copies of files, through its symbolic links. Of the files of one name, the
+  one that the name finds is titled by the name, and no longer by its path, so it
+  is sorted elsewhere. Some copies are on other ranged pages than before: 12 of
+  their equations no longer meet on one page, and one does.
+- Every other number of warnings, every exit code and every number of the API
+  check is the same.
+
+That baseline holds the changes of PR 30, against a run at `54e33389` after PR 29:
 
 - Every project has more bytes of HTML: a signature shows the outputs, about
   19,800 signatures in the 15 projects.
