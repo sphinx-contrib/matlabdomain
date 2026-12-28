@@ -1014,7 +1014,7 @@ WHERE = [
 ]
 
 # Content: a namespace object's stands in the namespace; an object's in its
-# folder, where the current namespace does not count.
+# folder, where the current namespace does not count, one set there neither.
 CONTENT = """\
 .. mat:namespace:: geom
    :no-index:
@@ -1023,6 +1023,11 @@ CONTENT = """\
 
 .. mat:function:: /alpha/f.m
    :no-index:
+
+   * :mat:class:`Circle`
+
+   .. mat:namespace:: geom
+      :no-index:
 
    * :mat:class:`Circle`
 
@@ -1059,6 +1064,7 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         *(shown for _, shown in ROLES),
         *(shown for _, _, shown in WHERE),
         "Circle -> #mat-/+geom/Circle.m | geom.Circle",
+        "Circle -> -",
         "Circle -> -",
         "/alpha/ -> #mat-/alpha/ | /alpha/",
         # A class without a file: its members follow ".".
