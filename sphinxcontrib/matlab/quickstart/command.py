@@ -609,7 +609,7 @@ def _dependencies(run: _Run) -> bool:
         elif write.batch_file(uv):
             header = (
                 "uv is a batch file here, and cmd.exe would read the < and > of "
-                "its arguments; run:"
+                "its arguments; run in cmd.exe, where the quotes keep them:"
             )
         else:
             for command, line in zip(commands, shown, strict=True):

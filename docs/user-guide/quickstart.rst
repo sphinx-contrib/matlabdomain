@@ -48,7 +48,9 @@ a ``pyproject.toml`` in its root and is a git work tree, it runs ``uv add
 ``pyproject.toml``. It does not lock or install them. Elsewhere it prints what
 to run, and also when the ``uv`` found first on ``PATH`` is a ``.bat`` or
 ``.cmd`` file: Windows starts such a file through ``cmd.exe``, which would read
-the ``>`` of ``sphinx>=8.0`` as a redirection.
+the ``>`` of ``sphinx>=8.0`` as a redirection. Type those commands in
+``cmd.exe``, where their quotes keep the ``>``: PowerShell drops the quotes of
+an argument without a space when it starts a batch file.
 
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
 commits. It stops before writing anything when ``pyproject.toml`` has

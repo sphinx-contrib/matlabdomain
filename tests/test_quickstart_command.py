@@ -686,7 +686,7 @@ def made_up_uv(tmp_path, monkeypatch, status=0):
         (
             "batch-uv",
             "uv is a batch file here, and cmd.exe would read the < and > of its "
-            "arguments; run:\n",
+            "arguments; run in cmd.exe, where the quotes keep them:\n",
         ),
         # uv would look for a pyproject.toml above ROOT and edit that one.
         ("no-pyproject", "Install the docs dependencies:\n  uv init --bare\n"),

@@ -346,8 +346,9 @@ New commands:
   dependencies, and reports what it found, among it the names whose file
   depends on the order of the search path. Outside the docs folder it changes
   only ``pyproject.toml``, through ``uv add``, and an answers file that you
-  save, after asking before it writes over one. The commands it prints for
-  Windows run in ``cmd.exe`` and PowerShell. See :doc:`user-guide/quickstart`.
+  save, after asking before it writes over one. The build commands it prints
+  for Windows run in ``cmd.exe`` and PowerShell. See
+  :doc:`user-guide/quickstart`.
 * ``scmd skills`` lists the agent skills that ship with the package and
   copies them into a project, for GitHub Copilot, Claude or Codex. The skill
   ``setting-up-a-project`` tells an agent how to set up the docs of a project
