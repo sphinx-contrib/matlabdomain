@@ -4,7 +4,7 @@
 
 Blocked by: 15 (PR 14), 20 (PR 19): the page describes the nested pages `scmd apidoc` writes (CHF-66) and the theme the quickstart suggests.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** none.
 
@@ -28,3 +28,7 @@ Status: ready-for-agent
 - The study, its numbers and what was not measured are in [notes/navigation-build-time.md](../notes/navigation-build-time.md).
 - Asked for by the maintainer on 2026-12-13. It is outside the series PR 0 to PR 21 and brings no scenario.
 - 2026-12-23: it comes before 1.0.0. [Ticket 18](../../1.0-open-issues/issues/18-large-projects.md), point 3, says what the page recommends and in which order, that it names `matlab_apidoc_group = "folder"`, and that every number is measured on the nested pages.
+
+## Comments
+
+- 2026-12-28: done in PR 35 of the stack, https://github.com/sphinx-contrib/matlabdomain/pull/429.

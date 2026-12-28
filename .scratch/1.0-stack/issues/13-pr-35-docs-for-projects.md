@@ -67,4 +67,11 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-28: branch `1.0-pr-35-docs-for-projects`, from PR 34. The lessons of the review of PR 33 are added to `lessons.md`; PR 34 had no review yet.
+- 2026-12-28, built. What came out differently than the ticket says, for the maintainer to check:
+  - `toc_object_entries = False` saved nothing measurable on the API pages (furo on mtex, 1,504 pages: 369 s on, 375 s off): only a class has a contents entry there. The page says so, where the study of 2026-12-13 had about half.
+  - A theme's depth option made the build faster, not linear: shibuya without the collapse, `toctree_maxdepth` 2, took 1,012 s for 3,872 pages, and its defaults were not done in 30 minutes; collapsed, 68 s. The page says "somewhat faster" and that the growth stays, not that it makes no difference.
+  - This branch has no Read the Docs snippet in `apidoc.rst` and no words on GitHub Pages in `directives-and-roles.rst`, so those pointers went to the sentence of `apidoc.rst` on pipelines and to the `404.html` paragraph of `stable-addresses.rst`.
+  - Not verified, so left out: whether GitHub Pages runs Jekyll for a site that a workflow deploys; the page gives only the branch. Whether `scmd` alone is found in `pre_build`: the page calls `$READTHEDOCS_VIRTUALENV_PATH/bin/scmd`, which a local imitation of the package's own `.readthedocs.yml` (uv sync into that folder) found; it did not run on Read the Docs.
+  - The `.readthedocs.yaml` is the form of the package's own `readthedocs.yml` (uv through `asdf` in `create_environment`), which runs on every PR, not the `python.install` form `method: uv` of the notes, which nothing here has run.
+  - "Making a release": `doi` in `CITATION.bib` is the concept DOI of the Zenodo record, which stays; the release steps say the DOI changes before the tag. Read the Docs builds `latest` and `stable` and no version for each tag (its API, 2026-12-28).
 - 2026-12-26: the page on large projects also names full descriptions of inherited members (`matlab_inherited_members = True`) as a cost, and the inherited list as the form for a large project. The numbers of [the design of inherited members](../../inherited-members/spec.md) are from prototypes; the page has numbers measured on the finished code.
