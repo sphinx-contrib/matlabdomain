@@ -191,6 +191,11 @@ through the inventories of intersphinx
   warns ``mat.not_found`` and changes nothing, but for the ``None`` of
   ``mat:currentfolder``. A build with ``-W`` fails for this warning, where a
   mistyped ``mat:currentfolder`` gave none.
+* A current folder or namespace that is set in the content of a description or in
+  a sidecar doc ends with that text, but for the content of a folder or
+  namespace. A ``mat:currentmodule`` there held to the end of the page. In help
+  text, and in the content of the description of a file, it changes nothing for
+  the names in the text. See :ref:`where-a-text-stands`.
 * The signature of a file MATLAB cannot call shows its whole path
   reference, ``/bad-name.m``, and not a part of it.
 * With :confval:`matlab_auto_link`, help text links every kind of object,
