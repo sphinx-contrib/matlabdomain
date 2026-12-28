@@ -37,3 +37,7 @@ For every PR of the stack:
 
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-28: branch `1.0-pr-36-test-systems`, from PR 35 (#429), which waits for its agent review. PR 33 (#427) is merged, and its ticket is set to `done`. PRs 34 and 35 had no review thread, so no lesson is added to `lessons.md`.

@@ -6,7 +6,7 @@ Blocked by: 01 (PR 23): the gauntlet's expected exit status changes; 07 (PR 29):
 
 In the stack it follows PR 32, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-33-checks`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -47,6 +47,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-28: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/427.
 - 2026-12-27: branch `1.0-pr-33-checks`, from PR 31 (#423), which is in its agent review. PRs 30 (#421) and 32 (#425) are merged, and their tickets are set to `done`. PR 31 had no finding yet, so the lessons added to `lessons.md` are those of the review of PR 30.
 - 2026-12-27: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/427, from `1.0-pr-33-checks` into `1.0-pr-31-api-pages`.
 - 2026-12-27, built. What came out differently than the ticket says, or what it left open, for the maintainer to check:
