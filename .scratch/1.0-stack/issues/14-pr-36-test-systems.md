@@ -41,3 +41,4 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-28: branch `1.0-pr-36-test-systems`, from PR 35 (#429), which waits for its agent review. PR 33 (#427) is merged, and its ticket is set to `done`. PRs 34 and 35 had no review thread, so no lesson is added to `lessons.md`.
+- 2026-12-28: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/430, from `1.0-pr-36-test-systems` into `1.0-pr-35-docs-for-projects`.
