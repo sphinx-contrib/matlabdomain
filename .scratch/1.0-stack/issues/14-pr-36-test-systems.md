@@ -42,3 +42,6 @@ For every PR of the stack:
 
 - 2026-12-28: branch `1.0-pr-36-test-systems`, from PR 35 (#429), which waits for its agent review. PR 33 (#427) is merged, and its ticket is set to `done`. PRs 34 and 35 had no review thread, so no lesson is added to `lessons.md`.
 - 2026-12-28: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/430, from `1.0-pr-36-test-systems` into `1.0-pr-35-docs-for-projects`.
+- 2026-12-28, built. What came out differently than the ticket says, for the maintainer to check:
+  - **"PR checks" did not wait for every job.** A job that never gets a runner ends as `cancelled`. The combined coverage was then skipped, and the callers saw `tests.yml` as passed, also once the coverage job failed (runs 52343190845 and 52347016475; 50863698518, before #407, did the same). The coverage job now runs unless the run was cancelled, fails when a test job was cancelled, and sets an output `passed` that "PR checks" reads (`626b7a45`, `a7912778`; run 52350263489 shows it failing).
+  - **macOS runners were not to be had.** In three runs in a row, 1, 3 and 3 of the 5 macOS jobs were never acquired ("The job was not acquired by Runner of type hosted even after multiple attempts") and ended after 15 minutes. Every macOS Python passed in at least one of them, none failed a test, but no run had all five. Asked of the maintainer on the PR.
