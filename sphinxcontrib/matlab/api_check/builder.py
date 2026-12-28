@@ -96,7 +96,7 @@ class ApiCheckBuilder(Builder):
                 parsed.append((record, warnings))
         outcomes.extend(_check_sidecars(project, self.env, chosen, settings, ignore))
         outcomes.extend(
-            rules.UNREADABLE_FOLDER
+            rules.unreadable_folder(folder.reference, folder.path)
             for folder in project.index.folders.values()
             if folder.unreadable
         )

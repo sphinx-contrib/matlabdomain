@@ -277,8 +277,16 @@ def build(docs, outdir, root, variant, extra=()):
 
 
 def expected_rc(row):
-    """0, or 1 for an api-check build with findings of severity error."""
-    return 1 if row.get("api_check", {}).get("errors") else 0
+    """0, or 1 for an api-check build with findings of severity error, or with a
+    file or folder that could not be read or parsed.
+    """
+    check = row.get("api_check", {})
+    left = check.get("not_checked", {})
+    return (
+        1
+        if check.get("errors") or left.get("unreadable") or left.get("not_parsed")
+        else 0
+    )
 
 
 def compare_jobs(serial, files, warnings, par, pfiles, pwarnings):

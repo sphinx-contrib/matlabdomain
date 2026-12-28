@@ -1,3 +1,5 @@
+<src>/src/BadXml.mlapp: error: /BadXml.mlapp: is not parsed, so it is not checked [not_parsed]
+<src>/src/NotZip.mlapp: error: /NotZip.mlapp: is not parsed, so it is not checked [not_parsed]
 <src>/src/broken.m:1: warning: /broken.m (broken): has no example section in its help (such as "Example:") [example]
 
 Checked: 1 functions, 1 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars

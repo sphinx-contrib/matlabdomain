@@ -17,7 +17,7 @@
       "function": 1,
       "class": 1,
       "method": 2,
-      "property": 0,
+      "attribute": 0,
       "event": 0,
       "script": 0,
       "application": 0,
@@ -115,7 +115,7 @@
     {
       "reference": "/@Shape/Shape.m",
       "name": "Shape",
-      "kind": "class",
+      "object_type": "class",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -124,7 +124,7 @@
     {
       "reference": "/@Shape/Shape.m.Shape",
       "name": "Shape.Shape",
-      "kind": "method",
+      "object_type": "method",
       "rule": "method-description",
       "severity": "error",
       "line": 4,
@@ -133,7 +133,7 @@
     {
       "reference": "/@Shape/area.m",
       "name": "Shape.area",
-      "kind": "method",
+      "object_type": "method",
       "rule": "method-example",
       "severity": "warning",
       "line": 1,
@@ -142,7 +142,7 @@
     {
       "reference": "/@Shape/area.m",
       "name": "Shape.area",
-      "kind": "method",
+      "object_type": "method",
       "rule": "outputs",
       "severity": "error",
       "line": 1,
@@ -151,7 +151,7 @@
     {
       "reference": "/varargs.m",
       "name": "varargs",
-      "kind": "function",
+      "object_type": "function",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -160,7 +160,7 @@
     {
       "reference": "/varargs.m",
       "name": "varargs",
-      "kind": "function",
+      "object_type": "function",
       "rule": "inputs",
       "severity": "error",
       "line": 1,
@@ -169,7 +169,7 @@
     {
       "reference": "/varargs.m",
       "name": "varargs",
-      "kind": "function",
+      "object_type": "function",
       "rule": "outputs",
       "severity": "error",
       "line": 1,

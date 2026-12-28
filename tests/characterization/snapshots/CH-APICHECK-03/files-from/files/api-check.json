@@ -17,7 +17,7 @@
       "function": 1,
       "class": 0,
       "method": 0,
-      "property": 0,
+      "attribute": 0,
       "event": 0,
       "script": 1,
       "application": 0,
@@ -103,7 +103,7 @@
     {
       "reference": "/good.m",
       "name": "good",
-      "kind": "function",
+      "object_type": "function",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -112,7 +112,7 @@
     {
       "reference": "/scriptWithHelp.m",
       "name": "scriptWithHelp",
-      "kind": "script",
+      "object_type": "script",
       "rule": "example",
       "severity": "warning",
       "line": 1,

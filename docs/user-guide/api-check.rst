@@ -54,9 +54,14 @@ Some files are counted but not checked:
   MATLAB reads by name, such as ``Contents.m``, and the
   :ref:`files MATLAB cannot call <files-matlab-cannot-call>`, and classes with
   the ``Hidden`` attribute;
-* files that cannot be parsed, such as an app that is no zip container;
-* files that cannot be read, and folders that cannot be read. These fail the
-  check: what the check could not see may be missing its help.
+* files that cannot be parsed, such as an app that is no zip container, and
+  files that cannot be read;
+* folders that cannot be read.
+
+The last two fail the check: what the check could not see may be missing its
+help. The text report names each of them. The ignore patterns are asked first,
+so a pattern for such a file, such as ``"/apps/Broken.mlapp"``, lets the check
+pass; a folder that cannot be read fails it whatever the patterns.
 
 A folder of :confval:`matlab_src_search_path` or
 :confval:`matlab_src_off_path_folders` that does not exist fails the check too, and
@@ -114,12 +119,42 @@ The reports
 
 The output folder holds two files, in UTF-8 with LF line ends:
 
-* ``api-check.txt``: one line for each finding, in the form of a compiler
-  warning (``<path>:<line>: <severity>: <reference> (<MATLAB name>):
+* ``api-check.txt``: one line for each file or folder that fails the check
+  without a finding (``<path>: error: <reference>: is not parsed, so it is not
+  checked [not_parsed]``), one line for each finding, in the form of a
+  compiler warning (``<path>:<line>: <severity>: <reference> (<MATLAB name>):
   <message> [<rule>]``), then the counts: what was selected, checked and not
   checked, and the findings of each rule.
 * ``api-check.json``: the same as data, with a ``summary`` and a list of
-  ``findings``, for a tool or a CI report.
+  ``findings``, for a tool or a CI report. It counts what is not checked, and
+  names no file that was not.
+
+Each finding of ``api-check.json`` has these keys:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 80
+
+   * - Key
+     - Value
+   * - ``reference``
+     - The path reference of the file, the member or the sidecar doc.
+   * - ``name``
+     - Its MATLAB name, or ``null``.
+   * - ``object_type``
+     - What it is: ``function``, ``class``, ``script``, ``application``,
+       ``method``, ``staticmethod``, ``attribute`` (a property), ``event`` or
+       ``sidecar``.
+   * - ``rule``, ``severity``
+     - The rule, and ``error`` or ``warning``.
+   * - ``line``
+     - The line, or ``null`` for the whole file.
+   * - ``message``
+     - What is wrong.
+
+``summary.checked`` counts by the same names, but a static method is counted
+under ``method``, and ``attribute`` counts properties. The keys and values do
+not change after 1.0.0.
 
 .. code-block:: text
 
