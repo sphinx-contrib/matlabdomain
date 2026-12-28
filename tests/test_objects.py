@@ -15,6 +15,7 @@ import pytest
 from project_folders import whole_project
 from toy_file_type import COLOUR, GADGET, Gadget, Part, Toy
 
+from sphinxcontrib.matlab import objects
 from sphinxcontrib.matlab.filetype import (
     Classified,
     FileName,
@@ -50,12 +51,13 @@ from sphinxcontrib.matlab.naming import (
     parse_reference,
 )
 from sphinxcontrib.matlab.objects import (
+    Declared,
     Inheritance,
-    Inherited,
     Loaded,
     ObjectStore,
     Superclass,
 )
+from sphinxcontrib.matlab.resolution import InheritedMember, MemberKeys
 from sphinxcontrib.matlab.walk import SearchPathChange
 
 DENIED = os.strerror(errno.EACCES)
@@ -83,7 +85,7 @@ class Kit(Toy):
 
     A file whose first line is ``function`` is a function, and a member of the
     class of its class folder. One whose first line is ``class`` is a class:
-    each line ``<Name`` names a base class, each line ``-key`` a property and
+    each line ``<Name`` names a superclass, each line ``-key`` a property and
     each line ``!key`` an event, which have no line. ``unread`` cannot be read
     when it is classified, and ``locked`` cannot be read when it is parsed.
     """
@@ -186,7 +188,13 @@ class Project:
         self.parsed: list[str] = []
         self.m = CountingM(self.parsed)
         self.file_types = FileTypes([self.m, Kit(self.parsed)])
-        self.index = build(whole_project(root, **settings), self.file_types)
+        settings = whole_project(root, **settings)
+        # The first index of a project parses the classes that have method files;
+        # one made from it parses nothing.
+        self.first_index = build(settings, self.file_types)
+        self.index = build(settings, self.file_types, self.first_index)
+        self.parsed_by_index = [*self.parsed]
+        self.parsed.clear()
         self.store = ObjectStore(self.index, self.file_types)
 
     def get(self, text: str) -> Loaded:
@@ -278,7 +286,12 @@ def project(tmp_path) -> Project:
 
 @pytest.mark.parametrize(
     "value",
-    [Loaded(None), Superclass("handle"), Inherited(Object(), ROOT), Inheritance()],
+    [
+        Loaded(None),
+        Superclass("handle"),
+        Declared(Object(), ROOT, ROOT),
+        Inheritance(),
+    ],
 )
 def test_a_result_is_frozen_and_compares_by_value(value):
     assert replace(value) == value
@@ -289,7 +302,7 @@ def test_a_result_is_frozen_and_compares_by_value(value):
 def test_the_defaults_of_the_results():
     assert Loaded(None) == Loaded(None, (), ())
     assert Superclass("handle") == Superclass("handle", None)
-    assert Inheritance() == Inheritance((), ())
+    assert Inheritance() == Inheritance((), (), ())
 
 
 # --- get ---------------------------------------------------------------------
@@ -350,12 +363,21 @@ NO_FILES = [
 
 
 @pytest.mark.parametrize("reference", NO_FILES)
-@pytest.mark.parametrize("method", ["get", "superclasses", "inherited"])
+@pytest.mark.parametrize(
+    ("method", "more"),
+    [
+        ("get", ()),
+        ("superclasses", ()),
+        ("inherited", ()),
+        ("member_keys", ()),
+        ("reached", ((),)),
+    ],
+)
 def test_a_reference_that_is_no_file_of_the_index_is_a_key_error(
-    project, method, reference
+    project, method, more, reference
 ):
     with pytest.raises(KeyError) as raised:
-        getattr(project.store, method)(reference)
+        getattr(project.store, method)(reference, *more)
     assert raised.value.args == (str(reference),)
 
 
@@ -373,6 +395,8 @@ REQUESTS = [
     lambda project: project.store.member(ref("/@Box/Box.m").with_member("make", ".")),
     lambda project: project.store.superclasses(ref("/Sub.m")),
     lambda project: project.store.inherited(ref("/Sub.m")),
+    lambda project: project.store.member_keys(ref("/Sub.m")),
+    lambda project: project.store.reached(ref("/Sub.m"), ()),
 ]
 
 
@@ -451,6 +475,18 @@ def test_a_store_needs_the_file_types_of_its_index(
         with pytest.raises(error) as raised:
             store.get(ref(file))
         assert str(raised.value) == message
+
+
+def test_a_store_takes_what_its_index_parsed(project):
+    """The first index parsed the classes with method files; no store does again."""
+    classes = ["/+for/@Cup/Cup.m", BOX_FILES[0], "/@Duo/Duo.m", "/@Mix/Mix.m"]
+    assert sorted(project.parsed_by_index) == sorted([*classes, "/@Kit/Kit.toy"])
+    store = ObjectStore(project.first_index, project.file_types)
+    for file in project.first_index.files:
+        assert store.get(file) == project.store.get(file)
+    parsed = [*project.parsed]
+    for text in project.parsed_by_index:
+        assert parsed.count(text) == 1
 
 
 def test_two_stores_share_nothing(project):
@@ -593,7 +629,7 @@ def test_a_record_named_as_a_method_file_that_is_no_function_is_left_out(project
     index = replace(project.index, files={**project.index.files, part: record})
     loaded = ObjectStore(index, project.file_types).get(ref("/@Kit/Kit.toy"))
     assert loaded == project.get("/@Kit/Kit.toy")
-    assert texts(loaded.files) == ["/@Kit/Kit.toy"]
+    assert texts(loaded.files) == ["/@Kit/Kit.toy", "/@Kit/open.toy"]
 
 
 def clash(key: str, line: int | None, class_file: str, method_file: str) -> str:
@@ -606,8 +642,8 @@ def clash(key: str, line: int | None, class_file: str, method_file: str) -> str:
 
 # Each row: the blocks of the classdef file, the keys of the class in order,
 # the class of the member `open` that stays, and the line of the warning, if
-# MATLAB refuses the class (R2026b). MATLAB keeps a property beside the method
-# file, and runs the classdef file's method instead of the file.
+# MATLAB refuses the class (R2026b). MATLAB runs the classdef file's method
+# instead of the file.
 CLASHES = [
     (
         "method-with-a-body",
@@ -621,13 +657,6 @@ CLASHES = [
         ("methods (Abstract)", "open(box)", "end", *properties("z")),
         ["open", "z", "extra"],
         Method,
-        None,
-    ),
-    (
-        "property",
-        properties("a", "open", "z"),
-        ["a", "open", "z", "extra"],
-        Property,
         None,
     ),
     ("event", ("events", "open", "end"), ["open", "extra"], Event, 3),
@@ -681,14 +710,132 @@ def test_a_member_of_the_classdef_file_stays_beside_a_method_file_with_its_key(
     assert loaded.warnings == expected
 
 
-def test_a_member_of_another_file_type_stays_beside_a_method_file(project):
-    loaded = project.get("@Kit/Kit.toy")
-    assert keys(loaded) == ["open", "size"]
-    assert texts(loaded.files) == ["/@Kit/Kit.toy"]
-    assert project.member_of("/@Kit/Kit.toy", "open") == Property(
-        object_type=ATTRIBUTE, key="open"
-    )
-    assert loaded.warnings == ()
+BESIDE = (
+    "/{0} declares the property 'open'{1} and has the method file /{2}. MATLAB has "
+    "both: write {3} for the property and /{2} for the method. Rename one of them, or "
+    "add 'mat.property_and_method' to suppress_warnings to keep both."
+)
+REFUSED = (
+    "/{0} declares the property 'open'{1} and has the method file /{2}, whose method "
+    "it declares too, which MATLAB refuses; rename the property or the method."
+)
+
+
+@pytest.mark.parametrize(
+    ("class_file", "text", "method_file", "at", "subtype", "message"),
+    [
+        pytest.param(
+            "@Box/Box.m",
+            classdef("Box", *properties("a", "open", "z")),
+            "@Box/open.m",
+            4,
+            "property_and_method",
+            BESIDE,
+            id="a-property",
+        ),
+        # MATLAB:class:PropertyInUse.
+        pytest.param(
+            "@Box/Box.m",
+            classdef("Box", *properties("a", "open", "z"), "methods", "open(b)", "end"),
+            "@Box/open.m",
+            4,
+            "invalid_matlab",
+            REFUSED,
+            id="and-a-declared-method",
+        ),
+        pytest.param(
+            "@Box/Box.m",
+            classdef(
+                "Box",
+                *("methods", "function open(b)", "end", "end"),
+                *properties("a", "open", "z"),
+            ),
+            "@Box/open.m",
+            8,
+            "invalid_matlab",
+            REFUSED,
+            id="and-a-method-with-a-body",
+        ),
+        # From outside the class MATLAB finds the method alone: section 1.
+        pytest.param(
+            "@Box/Box.m",
+            classdef(
+                "Box",
+                *properties("a"),
+                "properties (Access = private)",
+                "open",
+                "end",
+                *properties("z"),
+            ),
+            "@Box/open.m",
+            6,
+            None,
+            None,
+            id="a-private-property",
+        ),
+        pytest.param(
+            "@Box/Box.m",
+            classdef(
+                "Box",
+                *properties("a"),
+                "properties (Access = protected)",
+                "open",
+                "end",
+                *properties("z"),
+            ),
+            "@Box/open.m",
+            6,
+            "property_and_method",
+            BESIDE,
+            id="a-protected-property",
+        ),
+        pytest.param(
+            "@Kit/Kit.toy",
+            "class\n-a\n-open\n-z\n",
+            "@Kit/open.toy",
+            None,
+            "property_and_method",
+            BESIDE,
+            id="another-file-type",
+        ),
+    ],
+)
+def test_a_property_and_a_method_file_of_one_name_are_both_members(
+    tmp_path, class_file, text, method_file, at, subtype, message
+):
+    """As in MATLAB: tests/matlab_runs/matlab-checks-24.md, sections 1 and 3."""
+    extension = Path(method_file).suffix
+    files = {
+        class_file: text,
+        method_file: PROJECT[f"@Box/open{extension}"]
+        if extension == ".m"
+        else "function\n",
+    }
+    project = Project(tmp_path, files)
+    loaded = project.get(class_file)
+    assert loaded.object is not None
+    found = [m for m in loaded.object.members if m.key == "open"]
+    assert keys(loaded) == ["a", "open", "z", "open"]
+    beside, method = found
+    assert isinstance(beside, Property)
+    assert isinstance(method, Method)
+    assert (method.file, method.object_type) == (ref(method_file), METHOD)
+    assert texts(loaded.files) == [f"/{class_file}", f"/{method_file}"]
+    # Each has its own path reference, by which the store gives it.
+    separator = project.index.files[ref(class_file)].member_separator
+    member = ref(class_file).with_member("open", separator)
+    for reference, wanted in ((member, beside), (ref(method_file), method)):
+        assert project.store.member(reference) == wanted
+        assert project.store.reference_of(ref(class_file), wanted) == reference
+    where = "" if at is None else f" at line {at}"
+    warnings = [w for w in loaded.warnings if "more than once" not in w.message]
+    if subtype is None:
+        assert warnings == []
+    else:
+        expected = message.format(class_file, where, method_file, member)
+        assert warnings == [
+            ProjectWarning(subtype, expected, tmp_path / class_file, at)
+        ]
 
 
 def test_a_member_without_a_line_gives_a_warning_without_a_line(tmp_path):
@@ -850,6 +997,22 @@ HIERARCHY = {
     ),
     "Right.m": classdef("Right < zoo.Top", *properties("b", "c", "secret")),
     "Bottom.m": classdef("Bottom < Left & Right", *properties("shared")),
+    "Hungry.m": classdef(
+        "Hungry < zoo.Top", "methods", "function feed(obj)", "end", "end"
+    ),
+    "Second.m": classdef("Second < Left & Hungry"),
+    "Ring.m": classdef("Ring < P"),
+    "Asking.m": classdef("Asking", *properties("b1", attributes=" (Abstract)")),
+    "Asked.m": classdef("Asked < Asking & B"),
+    "Asking2.m": classdef("Asking2", *properties("b1", attributes=" (Abstract)")),
+    "Rival.m": classdef("Rival", *properties("b1")),
+    "AskB.m": classdef("AskB < B", *properties("b1", attributes=" (Abstract)")),
+    "AskRival.m": classdef(
+        "AskRival < Rival", *properties("b1", attributes=" (Abstract)")
+    ),
+    "AskedTwice.m": classdef("AskedTwice < AskB & AskRival"),
+    "AskedThird.m": classdef("AskedThird < B & Rival & AskB"),
+    "OnlyAsked.m": classdef("OnlyAsked < Asking & Asking2"),
     "A.m": classdef("A", *properties("a1")),
     "B.m": classdef("B < A", *properties("b1")),
     "C.m": classdef("C < B", *properties("c1")),
@@ -889,6 +1052,12 @@ HIERARCHY = {
     "MB.m": classdef("MB", *properties("mb")),
     "Mid.m": classdef("Mid < MA & MB", *properties("mid")),
     "Deep.m": classdef("Deep < Mid"),
+    "Near.m": classdef("Near", *properties("ma")),
+    "Far.m": classdef("Far < Deep & Near"),
+    "Free.m": classdef("Free", "methods", "function turn(obj)", "end", "end"),
+    "Lock.m": classdef("Lock", "methods (Sealed)", "function turn(obj)", "end", "end"),
+    "Loose.m": classdef("Loose", "methods", "function turn(obj)", "end", "end"),
+    "Locked.m": classdef("Locked < Free & Lock & Loose"),
     "fnbase.m": m("function fnbase()", "end"),
     "UsesFunction.m": classdef("UsesFunction < fnbase"),
     "f.m": PROJECT["f.m"],
@@ -965,27 +1134,23 @@ def test_a_superclass_is_found_with_the_changes_of_the_search_path(tmp_path):
 
 
 TOP = [("a", "/+zoo/Top.m"), ("feed", "/+zoo/Top.m"), ("Fed", "/+zoo/Top.m")]
-RIGHT = [("b", "/Right.m"), ("c", "/Right.m"), ("secret", "/Right.m")]
-# Each row: a file, the stop names, the inherited keys with their owners, and
-# the classes walked.
+# Each row: a file, the inherited keys with their owners, and the superclasses.
 INHERITED = [
-    # CH-CLASS-07: Left before its superclass Top, then Right; Top is walked once.
+    # CH-CLASS-07: the direct superclasses, then theirs; Top is there once.
     # `shared` is the class's own, `b` is Left's first, and Left's `secret`
     # is private, so Right's is inherited.
     (
         "diamond",
         "Bottom.m",
-        (),
-        [("b", "/Left.m"), *TOP, *RIGHT[1:]],
-        ["/Left.m", "/+zoo/Top.m", "/Right.m"],
+        [("b", "/Left.m"), ("c", "/Right.m"), ("secret", "/Right.m"), *TOP],
+        ["/Left.m", "/Right.m", "/+zoo/Top.m"],
     ),
-    ("chain", "C.m", (), [("b1", "/B.m"), ("a1", "/A.m")], ["/B.m", "/A.m"]),
-    ("cycle", "P.m", (), [("q1", "/Q.m")], ["/Q.m"]),
-    ("its-own-superclass", "S.m", (), [], []),
+    ("chain", "C.m", [("b1", "/B.m"), ("a1", "/A.m")], ["/B.m", "/A.m"]),
+    ("cycle", "P.m", [("q1", "/Q.m")], ["/Q.m"]),
+    ("its-own-superclass", "S.m", [], []),
     (
         "private-and-enumeration",
         "Shade.m",
-        (),
         # Only a private member is left out: not a protected one, a hidden
         # one or one that a list of classes may use.
         [
@@ -998,64 +1163,258 @@ INHERITED = [
     (
         "two-superclasses-of-one",
         "Deep.m",
-        (),
         [("mid", "/Mid.m"), ("ma", "/MA.m"), ("mb", "/MB.m")],
         ["/Mid.m", "/MA.m", "/MB.m"],
     ),
-    ("stop-by-stem", "Bottom.m", ["Left"], [*RIGHT, *TOP], ["/Right.m", "/+zoo/Top.m"]),
+    # MATLAB refuses it: MA and Near both declare `ma`. Deep, which has that of MA,
+    # stands first after the `<`, though Near comes before MA in the order.
     (
-        "stop-by-matlab-name",
-        "Bottom.m",
-        {"zoo.Top"},
-        [("b", "/Left.m"), *RIGHT[1:]],
-        ["/Left.m", "/Right.m"],
+        "the-order-decides-no-owner",
+        "Far.m",
+        [("mid", "/Mid.m"), ("ma", "/MA.m"), ("mb", "/MB.m")],
+        ["/Deep.m", "/Near.m", "/Mid.m", "/MA.m", "/MB.m"],
     ),
+    # tests/matlab_runs/matlab-checks-26.md, section 1: a class that overrides
+    # `feed` comes before its superclass, wherever it stands in the walk.
     (
-        "stop-by-stem-in-a-namespace",
-        "Bottom.m",
-        ("Top", "Other"),
-        [("b", "/Left.m"), *RIGHT[1:]],
-        ["/Left.m", "/Right.m"],
+        "overridden-by-the-second",
+        "Second.m",
+        [
+            ("b", "/Left.m"),
+            ("feed", "/Hungry.m"),
+            *((key, "/+zoo/Top.m") for key in ("a", "shared", "Fed")),
+        ],
+        ["/Left.m", "/Hungry.m", "/+zoo/Top.m"],
     ),
-    ("stop-all", "Bottom.m", frozenset({"Left", "Right"}), [], []),
-    # One str is one name, not its characters: B is not in "AB".
+    # Section 3: Asking comes first, and its `b1` is abstract.
     (
-        "stop-is-one-name",
-        "C.m",
-        "AB",
+        "abstract-first",
+        "Asked.m",
         [("b1", "/B.m"), ("a1", "/A.m")],
-        ["/B.m", "/A.m"],
+        ["/Asking.m", "/B.m", "/A.m"],
     ),
-    ("stop-one-name", "C.m", "B", [], []),
-    ("the-first-twin", "UsesTwin.m", (), [("t", "/one/Twin.m")], ["/one/Twin.m"]),
-    ("method-file", "Sub.m", (), [("open", "/@Box/Box.m")], ["/@Box/Box.m"]),
-    ("no-superclass", "/A.m", (), [], []),
-    ("function", "f.m", (), [], []),
-    ("no-classification", "none.toy", (), [], []),
+    # AskB overrides the `b1` of B, and AskRival that of Rival, as abstract.
+    (
+        "abstract-overrides",
+        "AskedTwice.m",
+        [("b1", "/Rival.m"), ("a1", "/A.m")],
+        ["/AskB.m", "/AskRival.m", "/B.m", "/Rival.m", "/A.m"],
+    ),
+    (
+        "abstract-override-last",
+        "AskedThird.m",
+        [("b1", "/AskB.m"), ("a1", "/A.m")],
+        ["/B.m", "/Rival.m", "/AskB.m", "/A.m"],
+    ),
+    (
+        "only-abstract",
+        "OnlyAsked.m",
+        [("b1", "/Asking.m")],
+        ["/Asking.m", "/Asking2.m"],
+    ),
+    # matlab-checks-27.md, section 1: only the method of Lock is sealed.
+    (
+        "sealed-after-one-that-is-not",
+        "Locked.m",
+        [("turn", "/Lock.m")],
+        ["/Free.m", "/Lock.m", "/Loose.m"],
+    ),
+    # MATLAB refuses superclasses in a circle; each member still has one owner.
+    (
+        "overridden-in-a-circle",
+        "Ring.m",
+        [("p1", "/P.m"), ("q1", "/Q.m")],
+        ["/P.m", "/Q.m"],
+    ),
+    ("the-first-twin", "UsesTwin.m", [("t", "/one/Twin.m")], ["/one/Twin.m"]),
+    ("method-file", "Sub.m", [("open", "/@Box/Box.m")], ["/@Box/Box.m"]),
+    ("no-superclass", "/A.m", [], []),
+    ("function", "f.m", [], []),
+    ("no-classification", "none.toy", [], []),
 ]
 
 
 @pytest.mark.parametrize(
-    ("file", "stop", "members", "classes"),
+    ("file", "members", "classes"),
     [pytest.param(*row[1:], id=row[0]) for row in INHERITED],
 )
-def test_the_inherited_members_with_their_owners(
-    hierarchy, file, stop, members, classes
-):
-    inheritance = hierarchy.store.inherited(ref(file), stop)
+def test_the_inherited_members_with_their_owners(hierarchy, file, members, classes):
+    inheritance = hierarchy.store.inherited(ref(file))
     assert [
-        (inherited.member.key, str(inherited.owner))
-        for inherited in inheritance.members
+        (declared.member.key, str(declared.owner)) for declared in inheritance.members
     ] == members
     assert texts(inheritance.classes) == classes
-    for inherited in inheritance.members:
-        owner = str(inherited.owner)
-        assert inherited.member is hierarchy.member_of(owner, inherited.member.key)
+    assert inheritance.beside == ()
+    for declared in inheritance.members:
+        owner = str(declared.owner)
+        assert declared.member is hierarchy.member_of(owner, declared.member.key)
+        assert hierarchy.store.member(declared.reference) is declared.member
 
 
-def test_stop_defaults_to_nothing(hierarchy):
-    bottom = ref("/Bottom.m")
-    assert hierarchy.store.inherited(bottom) == hierarchy.store.inherited(bottom, ())
+@pytest.mark.parametrize(
+    ("file", "stop", "classes"),
+    [
+        pytest.param(
+            "Bottom.m", (), {"/Left.m", "/Right.m", "/+zoo/Top.m"}, id="nothing"
+        ),
+        # Top is reached through Right too.
+        pytest.param("Bottom.m", ["Left"], {"/Right.m", "/+zoo/Top.m"}, id="by-stem"),
+        pytest.param(
+            "Bottom.m", {"zoo.Top"}, {"/Left.m", "/Right.m"}, id="by-matlab-name"
+        ),
+        pytest.param(
+            "Bottom.m",
+            ("Top", "Other"),
+            {"/Left.m", "/Right.m"},
+            id="by-stem-in-a-namespace",
+        ),
+        pytest.param("Bottom.m", frozenset({"Left", "Right"}), set(), id="all"),
+        # One str is one name, not its characters: B is not in "AB".
+        pytest.param("C.m", "AB", {"/B.m", "/A.m"}, id="a-str-is-one-name"),
+        pytest.param("C.m", "B", set(), id="with-what-is-above-it"),
+    ],
+)
+def test_the_superclasses_that_some_do_not_hide(hierarchy, file, stop, classes):
+    assert set(texts(hierarchy.store.reached(ref(file), stop))) == classes
+
+
+def test_the_superclasses_of_a_class_are_walked_once(tmp_path, monkeypatch):
+    """However often they are asked for, and by however many subclasses."""
+    looked_up: list[str] = []
+
+    def find_file(table, name, context):
+        looked_up.append(name)
+        return objects_find_file(table, name, context)
+
+    objects_find_file = objects.find_file
+    monkeypatch.setattr(objects, "find_file", find_file)
+    files = {
+        "Top.m": classdef("Top", *properties("a")),
+        "Left.m": classdef("Left < Top"),
+        "Right.m": classdef("Right < Top"),
+        "Dia.m": classdef("Dia < Left & Right"),
+        "Kite.m": classdef("Kite < Left & Right"),
+    }
+    project = Project(tmp_path, files)
+    first = project.store.inherited(ref("/Dia.m"))
+    assert sorted(looked_up) == ["Left", "Right", "Top", "Top"]
+    assert sorted(project.parsed) == ["/Dia.m", "/Left.m", "/Right.m", "/Top.m"]
+    looked_up.clear()
+    project.parsed.clear()
+    assert project.store.inherited(ref("/Dia.m")) is first
+    assert (looked_up, project.parsed) == ([], [])
+    # Of a class with the same superclasses only its own line is new.
+    assert project.store.inherited(ref("/Kite.m")) == first
+    assert (looked_up, project.parsed) == (["Left", "Right"], ["/Kite.m"])
+
+
+def test_the_member_keys_tell_the_inherited_members(hierarchy):
+    store = hierarchy.store
+    keys = store.member_keys(ref("/Bottom.m"))
+    assert keys == MemberKeys(
+        frozenset({"shared"}),
+        {
+            key: InheritedMember(ref(file).with_member(key, "."))
+            for key, file in (
+                *(("b", "/Left.m"), ("c", "/Right.m")),
+                *(("secret", "/Right.m"), ("a", "/+zoo/Top.m")),
+            )
+        },
+        {
+            key: InheritedMember(ref("/+zoo/Top.m").with_member(key, "."))
+            for key in ("feed", "Fed")
+        },
+    )
+    assert keys.keys == {"shared", "b", "c", "secret", "a", "feed", "Fed"}
+    assert store.member_keys(ref("/Bottom.m")) is keys
+    assert store.member_keys(ref("/f.m")) == MemberKeys()
+    # Nobody knows the members of a file without a classification.
+    assert store.member_keys(ref("/none.toy")) is None
+
+
+LEVEL_PROPERTY = "properties\n    level\nend\n"
+LEVEL_METHOD = "methods\n    function level(obj)\n    end\nend\n"
+LEVEL_EVENT = "events\n    level\nend\n"
+LEVEL_PRIVATE = LEVEL_PROPERTY.replace("properties", "properties (Access = private)")
+LEVEL_HIDDEN = LEVEL_METHOD.replace("methods", "methods (Access = private)")
+LEVEL_FILE = "function level(obj)\nend\n"
+#: Classes that declare ``level``, and ``Sub``, which each row writes.
+LEVELS = {
+    "Prop.m": classdef("Prop", LEVEL_PROPERTY),
+    "Other.m": classdef("Other", LEVEL_PROPERTY),
+    "Hidden.m": classdef("Hidden", LEVEL_PRIVATE),
+    "Meth.m": classdef("Meth", LEVEL_METHOD),
+    "+geom/@Shape/Shape.m": classdef("Shape"),
+    "+geom/@Shape/level.m": LEVEL_FILE,
+    "@Both/Both.m": classdef("Both", LEVEL_PROPERTY),
+    "@Both/level.m": LEVEL_FILE,
+    "@Secret/Secret.m": classdef("Secret", LEVEL_PRIVATE),
+    "@Secret/level.m": LEVEL_FILE,
+    "Happens.m": classdef("Happens", LEVEL_EVENT),
+    "Middle.m": classdef("Middle < Both"),
+    "Asks.m": classdef("Asks", "methods (Abstract)\n    level(obj)\nend\n"),
+    "AsksProp.m": classdef("AsksProp", LEVEL_PROPERTY.replace("ies", "ies (Abstract)")),
+    "Early.m": classdef("Early < Prop & Meth"),
+    "Late.m": classdef("Late < Meth", LEVEL_METHOD),
+    "Pair.m": classdef("Pair < Meth", LEVEL_PROPERTY),
+}
+PROP, METH, LATE = "/Prop.m.level", "/Meth.m.level", "/Late.m.level"
+SHAPE = "/+geom/@Shape/Shape.m.level"
+BOTH = ["/@Both/Both.m.level", "/@Both/level.m"]
+
+
+@pytest.mark.parametrize(
+    ("superclasses", "own", "inherited", "beside"),
+    [
+        # tests/matlab_runs/matlab-checks-24.md, section 4: both from one class.
+        # The property has the path /Sub.m.level.
+        ("Both", "", BOTH, BOTH[1:]),
+        ("Middle", "", BOTH, BOTH[1:]),
+        # Section 5: from two classes, in either order.
+        ("Prop & geom.Shape", "", [PROP, SHAPE], [SHAPE]),
+        ("Meth & Prop", "", [METH, PROP], [METH]),
+        # The class's own member has the path, a private one too.
+        ("geom.Shape", LEVEL_PROPERTY, [SHAPE], [SHAPE]),
+        ("Meth", LEVEL_PRIVATE, [METH], [METH]),
+        ("Prop", LEVEL_METHOD, [PROP], [PROP]),
+        ("Both", LEVEL_PROPERTY, BOTH[1:], BOTH[1:]),
+        # Two of one kind: the first owner.
+        ("Prop & Both", "", [PROP, BOTH[1]], BOTH[1:]),
+        ("Prop", LEVEL_PROPERTY, [], []),
+        # A private property is not inherited, so there is one member.
+        ("Secret", "", ["/@Secret/level.m"], []),
+        ("Hidden & Meth", "", [METH], []),
+        # Section 8: a private method leaves its name to the property.
+        ("Prop", LEVEL_HIDDEN, [PROP], [PROP]),
+        # A superclass has both already: from two classes, or one of its own.
+        ("Early", "", [PROP, METH], [METH]),
+        ("Pair", "", ["/Pair.m.level", METH], [METH]),
+        # MATLAB refuses an event of the name of either.
+        ("Both", LEVEL_EVENT, [], []),
+        ("Happens & Both", "", ["/Happens.m.level"], []),
+        # matlab-checks-26.md, section 1: Late overrides the method of Meth.
+        ("Early & Late", "", [LATE, PROP], [LATE]),
+        ("Meth & Late", LEVEL_PROPERTY, [LATE], [LATE]),
+        # Section 3: an abstract member yields to another class's.
+        ("Asks & Meth", "", [METH], []),
+        ("Both & AsksProp", "", BOTH, BOTH[1:]),
+        ("AsksProp & Both", "", BOTH, BOTH[1:]),
+    ],
+)
+def test_a_class_inherits_a_property_and_a_method_of_one_name(
+    tmp_path, superclasses, own, inherited, beside
+):
+    files = {**LEVELS, "Sub.m": classdef(f"Sub < {superclasses}", own)}
+    store = Project(tmp_path, files).store
+    inheritance = store.inherited(ref("/Sub.m"))
+    assert texts(each.reference for each in inheritance.members) == inherited
+    assert texts(each.reference for each in inheritance.beside) == beside
+    keys = store.member_keys(ref("/Sub.m"))
+    assert keys is not None
+    for each in inheritance.members:
+        assert each.member.key == "level"
+        found = keys.inherited("level", method=isinstance(each.member, Method))
+        assert found == InheritedMember(each.reference, each in inheritance.beside)
 
 
 def test_an_inherited_method_of_a_method_file_names_its_file(hierarchy):

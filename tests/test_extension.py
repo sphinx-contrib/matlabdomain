@@ -240,6 +240,11 @@ class _Sidecar(MatDocumenter):
     autos = (Auto("autogadget", (GADGET,)), Auto("autosidecar", (GADGET,)))
 
 
+class _InheritedList(MatDocumenter):
+    object_class = Gadget
+    autos = (Auto("autogadget", (GADGET,)), Auto("inheritedlist", (GADGET,)))
+
+
 def _toy_with(object_type: ObjectType) -> FileTypes:
     """Return ``.m`` and a `Toy` whose gadget type is ``object_type``."""
 
@@ -301,6 +306,11 @@ GADGET_PAGES = toy_pages.PAGES
             None,
             (Pages((_Sidecar,)),),
             "_Sidecar brings the directive mat:autosidecar, which is taken.",
+        ),
+        (
+            None,
+            (Pages((_InheritedList,)),),
+            "_InheritedList brings the directive mat:inheritedlist, which is taken.",
         ),
         (
             _toy_with(_gadget("folder")),

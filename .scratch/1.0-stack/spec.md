@@ -98,13 +98,15 @@ The release notes' older entries that link removed settings are corrected; the s
 
 ### PR 30, members and signatures
 
-A property and a method file of one name (C2) with `mat.property_and_method`, outputs in signatures (A1), commas and brackets in default values (D3), and `method` for a static method in autodoc events (K6).
+A property and a method file of one name (C2) with `mat.property_and_method`, inherited members ([spec](../inherited-members/spec.md), added on 2026-12-26), outputs in signatures (A1), commas and brackets in default values (D3), and `method` for a static method in autodoc events (K6).
 
 ### PR 31, API pages
 
 Nested toctrees with overview pages and the new template variables (A5, [ticket 18](../1.0-open-issues/issues/18-large-projects.md)), a MATLAB name first in the directives they write (P8), and the names that `matlab_apidoc_tocfile` takes (F3).
 
 ### PR 32, incremental builds
+
+It merges before PR 30 (decided on 2026-12-26).
 
 Stale link titles (C7), the environment saved when API cleanup is turned on (E4), a faster `remove_owned` (G1), then one place in the docs for `-E` (E6).
 

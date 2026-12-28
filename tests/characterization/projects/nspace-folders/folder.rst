@@ -13,7 +13,7 @@ mat:folder
 
 .. mat:autofolder:: /tools/(a, b)
 
-.. mat:autonamespace:: solo(a) -> b
+.. mat:autonamespace:: b = solo(a)
 
 .. mat:autofolder:: /x/+multi/
    :members:

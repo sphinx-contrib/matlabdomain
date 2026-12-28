@@ -229,8 +229,8 @@ through the inventories of intersphinx
   for a file of a listing, where 0.x gave ``module``. See
   :doc:`user-guide/auto-directives`.
 * With :confval:`matlab_class_signature` off (the default), a class shows no
-  arguments, also when the first line of its constructor's help is a
-  signature; 0.x showed that line's arguments. Turn the setting on, or give
+  arguments. 0.x showed those of the first line of its constructor's help when
+  that line was a signature. Turn the setting on, or give
   the arguments in the directive: ``.. mat:autoclass:: Circle(r)``.
 * A property's default written over several lines with ``...`` is shortened
   to its first and last lines, as one written without ``...`` was.
@@ -241,6 +241,32 @@ through the inventories of intersphinx
   set, and is now an error. Remove the option to turn it off.
 * ``autodoc-process-signature`` and ``autodoc-process-docstring`` get the
   path reference of the object as its name, and the package's parsed object.
+  A static method has the type ``method``, as in 0.x.
+* A signature shows the outputs before the name, as the ``function`` line writes
+  them: ``[total, count] = f(x, y)``. A directive takes the same form:
+  ``.. mat:function:: [total, count] = f(x, y)``. Python's ``f(x) -> r`` is no
+  longer read: the part after ``->`` is left out, and the warning
+  ``mat.directive`` says what to write in its place. A comma or a bracket inside a
+  MATLAB text or inside the brackets of a value does not split an argument:
+  ``f(delimiter=",", x={1,2})`` has two. See :ref:`describing-an-object`.
+* A signature never comes from the help text. In 0.x a first help line such as
+  ``f(x, y)`` or ``f(x) -> r`` was the signature and was left out of the help.
+  Now the ``function`` line gives the signature, and the help text is shown
+  whole. ``autodoc_docstring_signature`` has no effect. Write the signature in
+  the directive to show another one: ``.. mat:autofunction:: r = f(x, y)``.
+* A property and a method file of one name, ``/@Tank/Tank.m`` with ``level`` and
+  ``/@Tank/level.m``, are both documented. ``:mat:attr:`Tank.level``` and
+  ``:mat:const:`Tank.level``` link the property and every other role the method;
+  the warning
+  ``mat.property_and_method`` gives the path of each. A property and a method of
+  one name that a class has by inheritance are both shown too, without a warning.
+  See :ref:`property-and-method-file`.
+* ``mat:autoclass`` with ``:members:`` ends with the section "Inherited Members":
+  one line for each superclass of the project, with a link to each member that the
+  class inherits from it. ``:inherited-members:`` for one class, or
+  :confval:`matlab_inherited_members` for all, describes them with their help text
+  instead. A name such as ``Boiler.drain`` finds an inherited member, in a role, in
+  a directive and in "See also". See :ref:`inherited-members`.
 * An ``html`` or ``dirhtml`` build writes ``mat/``, ``404.html`` and
   ``_static/mat_urls.js`` into the output folder, and the ``mat`` items of
   ``objects.inv`` and the "¶" links of objects lead to ``mat/``. A file of
@@ -249,7 +275,10 @@ through the inventories of intersphinx
   none.
 * In ``objects.inv`` an object has its MATLAB name only when the name finds it on
   the search path, so another project that links ``scale`` gets the file that
-  MATLAB runs. A shadowed, off-path or private file has its path reference.
+  MATLAB runs. A shadowed, off-path or private file has its path reference. A
+  property and a method of one name both have the name when a page describes
+  both, and a role of another project finds the one that it finds in this
+  project.
 
 New settings, described in :doc:`reference/configuration`:
 
@@ -329,9 +358,9 @@ Fixed:
   ``mat:autoevent``, ``mat:event`` and ``:mat:event:``.
 * Fixed `Issue 54`_. Enumeration members are documented, with their help:
   the section "Enumeration Values".
-* Fixed `Issue 180`_. ``:inherited-members:`` of ``mat:autoclass`` lists
-  the members a class inherits from the classes of the project, with
-  :confval:`matlab_inherited_members`. Thanks to `PR 346`_, which proposed it.
+* Fixed `Issue 180`_. ``mat:autoclass`` lists the members that a class inherits
+  from the classes of the project, and ``:inherited-members:`` describes them.
+  Thanks to `PR 346`_, which proposed it.
 * Fixed `Issue 184`_. A member's name alone links from the help text of its
   class.
 * Fixed `Issue 222`_. An abstract method, declared without a body in a

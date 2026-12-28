@@ -4,6 +4,7 @@ The gauntlet itself is run by hand; its rules are checked here on the Linux base
 a run without problems.
 """
 
+import hashlib
 import importlib
 import json
 import sys
@@ -21,7 +22,7 @@ GAUNTLET = Path(__file__).parents[1] / "test_slow" / "gauntlet"
 def scripts(monkeypatch):
     """Import ``gauntlet`` and ``compare`` from their folder, as the scripts do."""
     monkeypatch.syspath_prepend(GAUNTLET)
-    names = ("projects", "gauntlet", "compare")
+    names = ("projects", "gauntlet", "compare", "synthetic")
     for name in names:
         monkeypatch.delitem(sys.modules, name, raising=False)
     yield importlib.import_module("gauntlet"), importlib.import_module("compare")
@@ -54,6 +55,27 @@ def test_the_folders_of_a_project(scripts, tmp_path):
     assert off_path == ["/+p/plain/", "/b/@D/sub/", "/private/x/"]
     text = gauntlet.conf_text(tmp_path)
     assert "matlab_src_off_path_folders = [\n    '/+p/plain/',\n" in text
+
+
+def test_the_generated_project(scripts, tmp_path):
+    """Its files are the same with every system and Python, so a baseline holds."""
+    gauntlet, _ = scripts
+    assert [p.name for p in gauntlet.P.load() if p.generated] == ["synthetic"]
+    folder = tmp_path / "synthetic"
+    folder.mkdir()
+    (folder / "Old.m").touch()
+    gauntlet.synthetic.write(folder)
+    written = {
+        path.relative_to(folder).as_posix(): path.read_bytes()
+        for path in folder.rglob("*.m")
+    }
+    digest = hashlib.sha256()
+    for name in sorted(written):
+        digest.update(name.encode() + b"\0" + written[name])
+    assert len(written) == 430
+    assert digest.hexdigest() == (
+        "644fc9d884e61fd5adeccb55df28648fb8369163e51595c16c0fec6387f8b60e"
+    )
 
 
 # matpower has parallel_may_differ, matlab2tikz has not

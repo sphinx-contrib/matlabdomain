@@ -13,13 +13,16 @@ pure: no Sphinx, no file access, no state.
 import unicodedata
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import cached_property, partial
 from itertools import takewhile
+from typing import NamedTuple
 
 from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
     CLASS,
     FOLDER,
+    METHOD,
     NAMESPACE,
     ClassObject,
     FunctionObject,
@@ -116,6 +119,9 @@ class NameTable:
         The folders of the search path, in order. `None` for a table whose
         names are already chosen, such as that of an inventory: each file
         with a MATLAB name is found by it.
+    beside : mapping of PathReference to PathReference or None
+        For each property that has a method file of its name beside it, the
+        method file: `index.ProjectIndex.beside_properties`.
 
     Raises
     ------
@@ -129,8 +135,11 @@ class NameTable:
         syntax: ReferenceSyntax,
         methods: Mapping[PathReference, PathReference] | None = None,
         search_path: Sequence[PathReference] | None = None,
+        beside: Mapping[PathReference, PathReference] | None = None,
     ) -> None:
         self._entries = tuple(entries)
+        self._beside = beside or {}
+        self._properties = {file: key for key, file in self._beside.items()}
         self._syntax = syntax
         self._methods = methods or {}
         self._order = (
@@ -173,6 +182,19 @@ class NameTable:
     def meant(self, reference: PathReference) -> PathReference:
         """Return the reference of the method when this is its method file."""
         return self._methods.get(reference, reference)
+
+    def method_beside(self, reference: PathReference) -> PathReference | None:
+        """Return the method file that stands beside this property, or `None`."""
+        return self._beside.get(reference)
+
+    def as_member(self, reference: PathReference) -> PathReference:
+        """Return the member reference of a method file: its class and its key.
+
+        For a method file beside a property of its name that is the property's;
+        any other reference is returned as it is.
+        """
+        method = self.meant(reference)
+        return self._properties.get(method, method)
 
     def by_text(self, text: str) -> tuple[Entry, ...]:
         """Return the rows whose reference has this text, in table order."""
@@ -253,6 +275,8 @@ class NameTable:
 
 ANY_ROLE = "obj"
 """The role that accepts every object type."""
+_CONST_ROLE = "const"
+"""The role of a constant property. It finds what the role of properties does."""
 
 
 def role_accepts(
@@ -271,13 +295,50 @@ def role_accepts(
     -------
     frozenset of ObjectType or None
         Those whose `role` is ``role``; `None`, which accepts everything, for
-        `ANY_ROLE`. A role that no object type has gives the empty set.
+        `ANY_ROLE`. ``const`` gives those of the role of `ATTRIBUTE`: a constant
+        is a property, and never a method of its name. Any other role that no
+        object type has gives the empty set.
     """
     if role == ANY_ROLE:
         return None
+    if role == _CONST_ROLE:
+        role = ATTRIBUTE.role
     return frozenset(
         object_type for object_type in object_types if object_type.role == role
     )
+
+
+def takes_property(accepts: frozenset[ObjectType] | None) -> bool:
+    """Whether a name finds the property, of a property and a method that have it.
+
+    Parameters
+    ----------
+    accepts : frozenset of ObjectType or None
+        `Context.accepts`.
+
+    Returns
+    -------
+    bool
+        Whether the caller takes properties and no methods.
+    """
+    return accepts is not None and ATTRIBUTE in accepts and METHOD not in accepts
+
+
+def takes_no_member(accepts: frozenset[ObjectType] | None) -> bool:
+    """Whether a role is one of objects that are no members, such as classes.
+
+    Parameters
+    ----------
+    accepts : frozenset of ObjectType or None
+        `Context.accepts`.
+
+    Returns
+    -------
+    bool
+        `False` for a role that takes everything, and for one without an object
+        type: ``enum``, for an enumeration class and its members.
+    """
+    return bool(accepts) and not any(each.member for each in accepts or ())
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -305,6 +366,8 @@ class Context:
         The object types the caller takes; `None` takes every row. They do not
         choose between objects, but for `model.NAMESPACE` alone, which finds
         the namespace object of a name first.
+    no_member : bool
+        The caller finds no member: a ``by_hand`` row of a member is passed by.
 
     Raises
     ------
@@ -320,6 +383,7 @@ class Context:
     namespace: str | None = None
     current_class: PathReference | None = None
     accepts: frozenset[ObjectType] | None = None
+    no_member: bool = False
 
     def __post_init__(self) -> None:
         """Check the folders and the current class."""
@@ -362,8 +426,90 @@ def _is_private(folder: PathReference) -> bool:
     return folder.folders[-1:] == ("private",)
 
 
+class InheritedMember(NamedTuple):
+    """Where a class gets a member of one key from.
+
+    Attributes
+    ----------
+    declared : PathReference
+        The path of the member in the class that declares it: ``/Tank.m.drain``.
+    beside : bool
+        Whether another member has the path under the class, ``/Boiler.m.level``:
+        of a property and a method of one name the class's own has it, else the
+        property.
+    """
+
+    declared: PathReference
+    beside: bool = False
+
+
+@dataclass(frozen=True)
+class MemberKeys(Collection[str]):
+    """The member keys of a class, with where it inherits members from.
+
+    Attributes
+    ----------
+    own : frozenset of str
+        The keys of the members that the class declares itself.
+    properties : mapping of str to InheritedMember
+        The inherited properties.
+    others : mapping of str to InheritedMember
+        The inherited members of any other type.
+    """
+
+    own: frozenset[str] = frozenset()
+    properties: Mapping[str, InheritedMember] = field(
+        default_factory=dict[str, InheritedMember]
+    )
+    others: Mapping[str, InheritedMember] = field(
+        default_factory=dict[str, InheritedMember]
+    )
+
+    @cached_property
+    def keys(self) -> frozenset[str]:
+        """Every member key, those of the inherited members included."""
+        return self.own.union(self.properties, self.others)
+
+    def __contains__(self, key: object) -> bool:
+        """Return whether the class has a member of this key."""
+        return key in self.own or key in self.properties or key in self.others
+
+    def __iter__(self) -> Iterator[str]:
+        """Iterate over the keys."""
+        return iter(self.keys)
+
+    def __len__(self) -> int:
+        """Return the number of keys."""
+        return len(self.keys)
+
+    def inherited(self, key: str, *, method: bool) -> InheritedMember | None:
+        """Return where the member that a key names comes from.
+
+        Parameters
+        ----------
+        key : str
+            A member key.
+        method : bool
+            Of a property and a method of the key, take the method.
+
+        Returns
+        -------
+        InheritedMember or None
+            `None` for a member that the class declares itself.
+        """
+        asked, other = self.properties.get(key), self.others.get(key)
+        if method:
+            asked, other = other, asked
+        # One that is beside another leaves the key to it: the class's own.
+        return asked or (None if other is None or other.beside else other)
+
+
 Members = Callable[[PathReference], Collection[str] | None]
-"""Gives the member keys of a file; `None` when nobody knows them."""
+"""Gives the member keys of a file; `None` when nobody knows them.
+
+`MemberKeys` also tell what a class inherits. The members of any other
+collection are taken to be the file's own.
+"""
 
 
 # --- The result -------------------------------------------------------------
@@ -383,15 +529,30 @@ class Found:
     by_name : bool
         A folder that is searched for names has the file: not when a path, the
         current class or a private folder gave it.
+    placed : PathReference or None
+        For the method file beside a property of its name, its path: the
+        property has the row's with the key.
+    inherited : InheritedMember or None
+        For a member that the row's class inherits, where it comes from.
     """
 
     entry: Entry
     member: str | None = None
     by_name: bool = False
+    placed: PathReference | None = None
+    inherited: InheritedMember | None = None
 
     @property
     def reference(self) -> PathReference:
-        """The object's reference; a member's is made with the row's separator."""
+        """The object's reference; a member's is made with the row's separator.
+
+        For an inherited member whose path under the class is another member's
+        it is that in the class that declares it.
+        """
+        if self.placed is not None:
+            return self.placed
+        if self.inherited is not None and self.inherited.beside:
+            return self.inherited.declared
         if self.member is None:
             return self.entry.reference
         return self.entry.reference.with_member(
@@ -415,6 +576,47 @@ class NotFound:
 
     other: Found | None = None
     lacking: Found | None = None
+
+
+def member_found(
+    table: NameTable,
+    entry: Entry,
+    key: str,
+    known: Collection[str] | None,
+    *,
+    method: bool,
+    by_name: bool = False,
+) -> Found:
+    """Return the member that a key names in a class.
+
+    Parameters
+    ----------
+    table : NameTable
+        The rows of the project.
+    entry : Entry
+        The row of the class.
+    key : str
+        The member key.
+    known : collection of str or None
+        What `Members` gives for the class.
+    method : bool
+        Of a property and a method of the key, return the method.
+    by_name : bool
+        `Found.by_name`.
+
+    Returns
+    -------
+    Found
+        The member, whether or not the class has it.
+    """
+    inherited = None
+    if isinstance(known, MemberKeys):
+        inherited = known.inherited(key, method=method)
+    placed = None
+    if method and inherited is None:
+        own = entry.reference.with_member(key, entry.member_separator)
+        placed = table.method_beside(own)
+    return Found(entry, key, by_name, placed, inherited)
 
 
 # --- The lookup -------------------------------------------------------------
@@ -532,6 +734,19 @@ class _Search:
         self.lacking = self.lacking or Found(entry, key, by_name=by_name)
         return None
 
+    def member(self, entry: Entry, key: str, *, by_name: bool = False) -> Found:
+        """Return the member of a file with this key.
+
+        Of a property and a method of one name it is the method, as for
+        MATLAB's ``help``, but for a caller that takes properties and no
+        methods (``tests/matlab_runs/matlab-checks-24.md``, sections 1 and 4).
+        """
+        method = not takes_property(self.context.accepts)
+        known = None if self.members is None else self.members(entry.reference)
+        return member_found(
+            self.table, entry, key, known, method=method, by_name=by_name
+        )
+
     # The steps.
 
     def path(self, text: str) -> Found | None:
@@ -540,7 +755,16 @@ class _Search:
         found = None if path is None else row_for(self.table, path)
         if found is None or found.member is None:
             return found
-        return None if self.with_key(found.entry, found.member) is None else found
+        if self.with_key(found.entry, found.member) is None:
+            return None
+        known = None if self.members is None else self.members(found.entry.reference)
+        if found.placed is not None or not isinstance(known, MemberKeys):
+            return found
+        # Of a property and a method the property has the path, or the class's own.
+        inherited = known.inherited(found.member, method=False)
+        if inherited is not None and inherited.beside:
+            return found
+        return replace(found, inherited=inherited)
 
     def in_class(self, text: str) -> Found | None:
         """Return the member of the current class with this key.
@@ -567,7 +791,7 @@ class _Search:
         key = self.with_key(entry, text)
         # A name that is no member is looked up elsewhere: the class lacks nothing.
         self.lacking = before
-        return None if key is None else Found(entry, key)
+        return None if key is None else self.member(entry, key)
 
     def private(self, text: str) -> Found | None:
         """Return the file of the private folder beside the text."""
@@ -608,7 +832,7 @@ class _Search:
                 if key is not None:
                     if len(files) > 1:
                         raise _Ambiguous
-                    return Found(entry, key, by_name=True)
+                    return self.member(entry, key, by_name=True)
             if owners:
                 return None
         return None
@@ -652,7 +876,10 @@ class _Search:
 
     def by_hand(self, name: str) -> Found | None:
         """Return the object of a name that only a page has."""
-        row = next((row for row in self.table.named(name) if row.by_hand), None)
+        rows = (row for row in self.table.named(name) if row.by_hand)
+        if self.context.no_member:
+            rows = (row for row in rows if not _is_member_type(row.object_type))
+        row = next(rows, None)
         return None if row is None else Found(row)
 
     def name(self, text: str) -> Found | None:
@@ -738,6 +965,11 @@ def row_for(table: NameTable, path: str) -> Found | None:
         if reference.namespace:
             return None
         reference = table.meant(reference)
+        member = table.as_member(reference)
+        if member != reference and member.parent is not None:
+            entry = table.by_reference(member.parent)
+            if entry is not None and entry.member_separator:
+                return Found(entry, member.member, placed=reference)
         entry = table.by_reference(reference)
         if entry is not None:
             return Found(entry)
@@ -786,7 +1018,8 @@ def resolve(
     -------
     Found or NotFound
         `Found` when ``context.accepts`` takes the object. Otherwise
-        `NotFound`, whose `other` is the object it does not take.
+        `NotFound`, whose `other` is the object it does not take. An inherited
+        member that is not taken leaves the text to what it finds without it.
     """
     text = _lookup_text(text)
     if not text:
@@ -800,7 +1033,58 @@ def resolve(
         return NotFound()
     if found is None:
         return NotFound(lacking=search.lacking)
-    return found if _accepted(found, context.accepts) else NotFound(found)
+    if _accepted(found, context.accepts):
+        return found
+    if (
+        found.inherited is not None
+        and members is not None
+        and takes_no_member(context.accepts)
+        and not names_owner(text, table.syntax)
+    ):
+        # A directive that takes no members, with a name alone: what the class
+        # only inherits does not hide a class or a function of the name. For
+        # such a caller a member that the class declares itself is what the text
+        # means, also beside an inherited one.
+        again = resolve(table, text, context, _own_only(members), fold=fold)
+        other = again if isinstance(again, Found) else again.other
+        if other is again or (
+            other is not None
+            and (other.entry, other.member) == (found.entry, found.member)
+        ):
+            return again
+    return NotFound(found)
+
+
+def _is_member_type(object_type: ObjectType | None) -> bool:
+    return object_type is not None and object_type.member
+
+
+def names_owner(text: str, syntax: ReferenceSyntax) -> bool:
+    """Return whether a text can name a member with its owner.
+
+    Parameters
+    ----------
+    text : str
+        The text of a role or a directive.
+    syntax : ReferenceSyntax
+        The reference syntax of the project's file types.
+
+    Returns
+    -------
+    bool
+        For a path, and for a name with a member separator, such as ``Tank.level``.
+    """
+    return is_path(text) or any(end in text for _, end in syntax.separators if end)
+
+
+def _own_only(members: Members) -> Members:
+    """Return what gives the members that a class declares itself."""
+
+    def own(file: PathReference) -> Collection[str] | None:
+        known = members(file)
+        return known.own if isinstance(known, MemberKeys) else known
+
+    return own
 
 
 def find_file(table: NameTable, name: str, context: Context) -> Found | None:
@@ -914,7 +1198,7 @@ def _beside(
                     continue
                 key = search.with_key(entry, name[end + len(separator) :])
                 if key is not None:
-                    found.append(Found(entry, key))
+                    found.append(search.member(entry, key))
             yield found
 
 
@@ -1184,7 +1468,7 @@ def _not_by_name(table: NameTable, text: str, context: Context) -> tuple[str, ..
         reference = entry.reference
         if reference.stem != text:
             continue
-        method = table.meant(reference)
+        method = table.as_member(reference)
         if method != reference and method.parent is not None:
             entry = table.by_reference(method.parent) or entry
         if entry.private or entry.matlab_name is None:

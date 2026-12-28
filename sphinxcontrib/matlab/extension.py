@@ -113,6 +113,7 @@ def _checked(
         *domain.OWN_DIRECTIVES,
         *_LISTINGS,
         _SIDECAR,
+        class_documenters.INHERITED_LIST,
         *(t.name for t in object_types),
     }
     for documenter in every:
@@ -192,6 +193,10 @@ def setup_with(
     for name, directive in zip(_LISTINGS, listings, strict=True):
         app.add_directive_to_domain("mat", name, directive)
     app.add_directive_to_domain("mat", _SIDECAR, sidecars.AutoSidecar)
+    app.add_directive_to_domain(
+        "mat", class_documenters.INHERITED_LIST, class_documenters.InheritedList
+    )
+    app.add_post_transform(class_documenters.inherited_links(app))
     app.add_builder(api_check.ApiCheckBuilder)
     config_inited, builder_inited = config.checks(file_types)
     html = html_output.callbacks()

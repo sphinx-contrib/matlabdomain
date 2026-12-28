@@ -44,6 +44,8 @@ from sphinxcontrib.matlab.resolution import (
     Context,
     Entry,
     Found,
+    InheritedMember,
+    MemberKeys,
     NameTable,
     NotFound,
     find_file,
@@ -118,6 +120,13 @@ FILES = [
     ("/@EdgeBox/", None, FOLDER),
     ("/@EdgeBox/EdgeBox.m", "EdgeBox", CLASS),
     ("/@EdgeBox/private/", None, FOLDER),
+    # A property and a method file of one name; in +Duo/ a function too.
+    ("/@Pair/", None, FOLDER),
+    ("/@Pair/Pair.m", "Pair", CLASS),
+    ("/@Duo/", None, FOLDER),
+    ("/@Duo/Duo.m", "Duo", CLASS),
+    ("/+Duo/", "Duo", FOLDER),
+    ("/+Duo/area.m", "Duo.area", FUNCTION),
     ("/@EdgeBox/private/edge.m", "edge", FUNCTION),
     # Class folders: one without a class, one of an app, one in a namespace.
     ("/@Bare/", None, FOLDER),
@@ -153,6 +162,7 @@ FILES = [
     ("/+pkg", "pkg", NAMESPACE),
     ("/+p", "p", NAMESPACE),
     ("/+Box", "Box", NAMESPACE),
+    ("/+Duo", "Duo", NAMESPACE),
 ]
 
 SEARCH_PATH = (
@@ -168,9 +178,12 @@ SEARCH_PATH = (
 MEMBERS = {
     "/C.m": {"area", "size", "C"},
     "/App.m": {"area"},
+    "/+pkg/App.m": {"run"},
     "/Box.m": {"Box", "open"},
     "/Odd.m": {"m"},
     "/@EdgeBox/EdgeBox.m": {"open"},
+    "/@Pair/Pair.m": {"area"},
+    "/@Duo/Duo.m": {"area"},
     "/f.m": set(),
 }
 
@@ -182,6 +195,8 @@ DESCRIBED = [
     ("/Box.m.open", "Box.open", METHOD),
     ("/Odd.m.m", "/Odd.m", METHOD),
     ("/@EdgeBox/EdgeBox.m.open", "EdgeBox.open", METHOD),
+    ("/@Pair/Pair.m.area", None, ATTRIBUTE),
+    ("/@Pair/area.m", "Pair.area", METHOD),
     ("/gizmo.toy/Group/Gain", "gizmo/Group/Gain", PART),
     ("/private/helper.m.run", "helper.run", METHOD),
 ]
@@ -196,6 +211,11 @@ def _separator(text, object_type):
 
 #: The path of a method file, which names the member of its class.
 METHODS = {ref("/@EdgeBox/open.m"): ref("/@EdgeBox/EdgeBox.m.open")}
+#: The method file beside each property of its name; its path is the method's.
+BESIDE = {
+    ref(f"/@{name}/{name}.m.area"): ref(f"/@{name}/area.m") for name in ("Pair", "Duo")
+}
+METHODS |= {file: file for file in BESIDE.values()}
 
 
 def _entry(text, name, object_type):
@@ -210,6 +230,7 @@ PROJECT = NameTable(
     SYNTAX,
     METHODS,
     [ref(folder) for folder in SEARCH_PATH],
+    BESIDE,
 )
 
 
@@ -223,6 +244,7 @@ PAGES = NameTable(
     SYNTAX,
     METHODS,
     [ref(folder) for folder in SEARCH_PATH],
+    BESIDE,
 )
 
 
@@ -238,8 +260,18 @@ INVENTORY = NameTable(map(_in_inventory, PAGES), SYNTAX)
 
 
 def outcome(result):
-    """Write a result short: ``row [member]``, ``-``, ``- other``, ``-? lacking``."""
+    """Write a result short: ``row [member]``, ``-``, ``- other``, ``-? lacking``.
+
+    The method of a method file beside a property is ``row [member: method file]``,
+    and an inherited member ``row [member: where it is declared]``.
+    """
     if isinstance(result, Found):
+        if result.placed is not None:
+            assert result.reference == result.placed
+            return f"{result.entry.reference} [{result.member}: {result.reference}]"
+        if result.inherited is not None:
+            declared = result.inherited.declared
+            return f"{result.entry.reference} [{result.member}: {declared}]"
         text = str(result.entry.reference)
         return text if result.member is None else f"{text} [{result.member}]"
     if result.lacking is not None:
@@ -255,6 +287,129 @@ def accepts(role):
     return role_accepts(role, OBJECT_TYPES)
 
 
+#: What ``Sub`` inherits: `drain`, and of three names a property, a method or both.
+SUB = MemberKeys(
+    frozenset({"size", "area", "run"}),
+    properties={
+        "level": InheritedMember(ref("/Prop.m.level")),
+        "run": InheritedMember(ref("/Prop.m.run"), beside=True),
+    },
+    others={
+        "drain": InheritedMember(ref("/Tank.m.drain")),
+        "fill": InheritedMember(ref("/Tank.m.fill")),
+        "level": InheritedMember(ref("/Meth.m.level"), beside=True),
+        "area": InheritedMember(ref("/Meth.m.area"), beside=True),
+    },
+)
+WITH_SUB = NameTable(
+    [
+        _entry("/Sub.m", "Sub", CLASS),
+        *(_entry(f"/{name}.m", name, FUNCTION) for name in ("drain", "level", "area")),
+        _entry("/@Pair/Pair.m", "Pair", CLASS),
+    ],
+    SYNTAX,
+    METHODS,
+    [ROOT],
+    BESIDE,
+)
+
+
+def sub_members(file):
+    return SUB if file == ref("/Sub.m") else MemberKeys(frozenset({"area"}))
+
+
+# Each row: a key, whether the method is asked for, the member's path in the
+# class that declares it, `None` for the class's own, and the path of what is found.
+SUB_KEYS = [
+    ("size", False, None, "/Sub.m.size"),
+    ("size", True, None, "/Sub.m.size"),
+    ("drain", False, "/Tank.m.drain", "/Sub.m.drain"),
+    ("drain", True, "/Tank.m.drain", "/Sub.m.drain"),
+    # Both are inherited: the property has the path.
+    ("level", False, "/Prop.m.level", "/Sub.m.level"),
+    ("level", True, "/Meth.m.level", "/Meth.m.level"),
+    # The class's own property, and an inherited method.
+    ("area", False, None, "/Sub.m.area"),
+    ("area", True, "/Meth.m.area", "/Meth.m.area"),
+    # The class's own method, and an inherited property.
+    ("run", False, "/Prop.m.run", "/Prop.m.run"),
+    ("run", True, None, "/Sub.m.run"),
+]
+
+
+@pytest.mark.parametrize(("key", "method", "declared", "reference"), SUB_KEYS)
+def test_an_inherited_member_is_found_by_name_and_in_its_class(
+    key, method, declared, reference
+):
+    """tests/matlab_runs/matlab-checks-24.md, sections 4 and 5."""
+    inherited = SUB.inherited(key, method=method)
+    assert (inherited and inherited.declared) == (declared and ref(declared))
+    accepted = accepts("meth" if method else "attr")
+    in_sub = Context(current_class=ref("/Sub.m"), accepts=accepted)
+    # In the class `drain` is the member, not the function.
+    for text, context in ((f"Sub.{key}", Context(accepts=accepted)), (key, in_sub)):
+        found = resolve(WITH_SUB, text, context, sub_members)
+        assert isinstance(found, Found)
+        assert (found.entry.reference, found.member) == (ref("/Sub.m"), key)
+        assert found.inherited == inherited
+        assert found.reference == ref(reference)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("drain", "/drain.m"),
+        # Both a property and a method, and both are inherited.
+        ("level", "/level.m"),
+        # The class declares the member itself, also beside an inherited method.
+        ("area", "- /Sub.m [area]"),
+        ("size", "- /Sub.m [size]"),
+        # Nothing else has the name.
+        ("fill", "- /Sub.m [fill: /Tank.m.fill]"),
+        # With its class a name keeps the member.
+        ("Sub.drain", "- /Sub.m [drain: /Tank.m.drain]"),
+        ("/Sub.m.drain", "- /Sub.m [drain: /Tank.m.drain]"),
+    ],
+)
+def test_an_inherited_member_hides_nothing_from_a_role_without_members(text, expected):
+    """A directive of functions, say, in the content of `Sub`."""
+    context = Context(current_class=ref("/Sub.m"), accepts=accepts("func"))
+    assert outcome(resolve(WITH_SUB, text, context, sub_members)) == expected
+
+
+@pytest.mark.parametrize("role", ["attr", "meth", None])
+@pytest.mark.parametrize(
+    ("text", "declared"),
+    [
+        ("/Sub.m.size", None),
+        ("/Sub.m.drain", "/Tank.m.drain"),
+        ("/Sub.m.level", "/Prop.m.level"),
+        ("/Sub.m.area", None),
+        ("/Sub.m.run", None),
+        # A method file beside a property of its name is the class's own method.
+        ("/@Pair/area.m", None),
+    ],
+)
+def test_a_path_finds_the_member_that_has_it_whatever_the_role(text, declared, role):
+    context = Context(accepts=None if role is None else accepts(role))
+    found = resolve(WITH_SUB, text, context, sub_members)
+    assert isinstance(found, Found)
+    assert found.reference == ref(text)
+    assert (found.inherited and found.inherited.declared) == (
+        declared and ref(declared)
+    )
+
+
+def test_the_member_keys_are_a_collection_of_the_keys():
+    keys = MemberKeys(frozenset({"level"}))
+    assert ("level" in keys, "Base" in keys, [*keys], len(keys)) == (
+        True,
+        False,
+        ["level"],
+        1,
+    )
+
+
 NONE = Context()
 AT_ROOT = Context(current_folder=ROOT)
 IN_ALPHA = Context(current_folder=ref("/alpha/"))
@@ -262,9 +417,12 @@ IN_PRIVATE = Context(current_folder=ref("/alpha/private/"))
 IN_EDGEBOX = Context(current_folder=ref("/@EdgeBox/"))
 IN_PKG = Context(namespace="pkg")
 IN_C = Context(current_class=ref("/C.m"))
+IN_PAIR = Context(current_class=ref("/@Pair/Pair.m"))
 IN_OFF = Context(current_folder=ref("/off/"), own_folder=ref("/off/"))
 
 IN_LIB = Context(current_folder=ref("/lib/"))
+
+PAIR_METHOD = "/@Pair/Pair.m [area: /@Pair/area.m]"
 
 # text, context, what it finds in the project
 LOOKUPS = [
@@ -284,6 +442,8 @@ LOOKUPS = [
     ("./open.m", IN_EDGEBOX, "/@EdgeBox/EdgeBox.m [open]"),
     # In the text of a file, from its own folder.
     ("./g.m", replace(IN_LIB, own_folder=ref("/alpha/")), "/alpha/g.m"),
+    # No path names the class that declares an inherited member.
+    ("/C.m.area@App", NONE, "-? /C.m [area@App]"),
     ("./+pkg", AT_ROOT, "-"),
     ("sub", IN_ALPHA, "-"),
     (".", IN_ALPHA, "-"),
@@ -296,9 +456,17 @@ LOOKUPS = [
     ("C", replace(IN_C, accepts=accepts("class")), "/C.m"),
     ("C", replace(IN_C, accepts=accepts("meth")), "/C.m [C]"),
     ("C", IN_C, "/C.m [C]"),
+    # A property and a method file of one name: the method, but for a role that
+    # takes properties and no methods (tests/matlab_runs/matlab-checks-24.md).
+    ("area", IN_PAIR, PAIR_METHOD),
+    ("area", replace(IN_PAIR, accepts=accepts("attr")), "/@Pair/Pair.m [area]"),
+    ("area", Context(namespace="Duo"), "/+Duo/area.m"),
+    ("./area.m", Context(current_folder=ref("/@Pair/")), PAIR_METHOD),
     # Step 2.2: names in the namespace, before the current folder.
     ("App", IN_PKG, "/+pkg/App.m"),
     ("App", replace(IN_PKG, current_folder=ROOT), "/+pkg/App.m"),
+    # The file is chosen before its member: /App.m has the member.
+    ("App.area", IN_PKG, "-? /+pkg/App.m [area]"),
     ("tool", IN_PKG, "/lib/+pkg/tool.m"),
     ("Deep", IN_PKG, "/lib/+pkg/@Deep/Deep.m"),
     ("late", IN_PKG, "-"),
@@ -366,6 +534,18 @@ ANYWHERE = [
     ("/Nope.m.x", None, "-", "-"),
     # A method file is another path of its method, a member of the class's file.
     ("/@EdgeBox/open.m", None, "/@EdgeBox/EdgeBox.m [open]", "-"),
+    # Beside a property of its name the method keeps that path.
+    ("/@Pair/area.m", None, PAIR_METHOD, "/@Pair/area.m"),
+    ("/@Pair/area.m", "meth", PAIR_METHOD, "/@Pair/area.m"),
+    ("/@Pair/Pair.m.area", None, "/@Pair/Pair.m [area]", "/@Pair/Pair.m.area"),
+    ("/@Pair/Pair.m.area", "attr", "/@Pair/Pair.m [area]", "/@Pair/Pair.m.area"),
+    ("Pair.area", None, PAIR_METHOD, "/@Pair/area.m"),
+    ("Pair.area", "meth", PAIR_METHOD, "/@Pair/area.m"),
+    ("Pair.area", "attr", "/@Pair/Pair.m [area]", "- /@Pair/area.m"),
+    # A function of the namespace has the name, as in MATLAB.
+    ("Duo.area", None, "/+Duo/area.m", "/+Duo/area.m"),
+    ("Duo.area", "attr", "- /+Duo/area.m", "- /+Duo/area.m"),
+    ("/@Duo/area.m", None, "/@Duo/Duo.m [area: /@Duo/area.m]", "-"),
     # CHF-19: the text finds the method m of Odd.m, never the file Odd.m.m.
     ("/Odd.m.m", None, "/Odd.m [m]", "/Odd.m.m"),
     # A path without its extension is not found (CH-NAMES-07).
@@ -455,7 +635,7 @@ ANYWHERE = [
 def test_the_lookup_order(text, context, project):
     hand = [entry for entry in PAGES if entry.by_hand]
     path = [ref(folder) for folder in SEARCH_PATH]
-    table = NameTable([*PROJECT, *hand], SYNTAX, METHODS, path)
+    table = NameTable([*PROJECT, *hand], SYNTAX, METHODS, path, BESIDE)
     assert outcome(resolve(table, text, context, members)) == project
 
 
@@ -894,6 +1074,7 @@ NEAR_MISSES = [
     # The end of a folder's name is no folder.
     ("kg/tool.m", NONE, NO_NAME, ()),
     ("x/y.m", NONE, NO_NAME, ()),
+    ("//f.m", NONE, None, ()),
     # A stem: a private file, and one without a MATLAB name.
     ("edge", AT_ROOT, NOT_BY_NAME, ("/@EdgeBox/private/edge.m",)),
     ('say "hi"', NONE, NOT_BY_NAME, ('/say "hi".m',)),
@@ -1065,7 +1246,7 @@ def test_a_row_is_private_or_a_folder_by_its_reference(text, private, is_folder)
         ("func", {"function"}),
         ("meth", {"method", "staticmethod"}),
         ("part", {"part"}),
-        ("const", set()),
+        ("const", {"attribute"}),
         ("enum", set()),
     ],
 )

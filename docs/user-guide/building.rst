@@ -65,18 +65,24 @@ A build reads a page again when:
 
 * the page itself changed;
 * an auto directive on it shows a file that changed: the file it names, a
-  method file of a class folder, or a superclass whose members it lists;
-* it describes a member by hand and the file of the class changed, since the
-  class may have gained or lost the member. A description of a whole file
+  method file of a class folder, or a superclass, direct or not, of a class whose
+  members it shows;
+* it describes a member by hand and the file of the class or of a superclass
+  changed, since the class may have gained or lost the member. A description of a
+  whole file
   written by hand shows nothing of the file, so an edit of the file alone does
   not read the page again;
 * it renders a sidecar doc that changed;
+* it links to a member of a class, such as ``Boiler.drain``, or has a link in the
+  content of a class, and the file of the class or of a superclass changed, since
+  only the code says which members a class inherits;
 * it looked a name up (a hand-written signature, a folder argument, the path of
-  a sidecar doc), and a file, a folder or a sidecar doc was added, removed or
-  became another kind of object, since the name might now find something else;
+  a sidecar doc, a link to a member), and a file, a folder or a sidecar doc was
+  added, removed or became another kind of object, since the name might now find
+  something else;
 * it shows a file or a sidecar doc that could not be read.
 
-A page that links to MATLAB objects is not read again for them, but written
+A page that links to other MATLAB objects is not read again for them, but written
 again: when a description moves to another page, or is added or removed, and
 when a name finds another file or a link shows another title.
 

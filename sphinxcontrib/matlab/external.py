@@ -9,7 +9,7 @@ match ``matlab_external_names`` and about types written in a field.
 
 import re
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from docutils import nodes
@@ -21,7 +21,14 @@ from sphinx.ext.intersphinx import InventoryAdapter
 from sphinx.transforms.post_transforms import SphinxPostTransform
 
 from sphinxcontrib.matlab import domain
-from sphinxcontrib.matlab.model import FOLDER, NAMESPACE, SIDECAR, ObjectType
+from sphinxcontrib.matlab.model import (
+    ATTRIBUTE,
+    FOLDER,
+    NAMESPACE,
+    SIDECAR,
+    Method,
+    ObjectType,
+)
 from sphinxcontrib.matlab.naming import (
     ROOT,
     MatlabVersion,
@@ -39,8 +46,12 @@ from sphinxcontrib.matlab.resolution import (
     Entry,
     Found,
     NameTable,
+    NotFound,
+    names_owner,
     resolve,
     role_accepts,
+    takes_no_member,
+    takes_property,
 )
 
 MissingReference = Callable[
@@ -51,6 +62,7 @@ _DOMAIN = "mat"
 _TYPE_PREFIX = f"{_DOMAIN}:"
 _SAME = "-"  # the shown name of an item whose shown name is its name
 _SEVERAL = "{!r} matches several objects: {}; write one of them"
+_OTHER = 2  # the rank of an object that the role does not take
 _ALL_DISABLED = frozenset({"*", f"{_DOMAIN}:*"})
 
 
@@ -78,10 +90,16 @@ def _item(value: Any) -> _Item:
 
 @dataclass(frozen=True)
 class _Inventory:
-    """The name table of one inventory, with what its rows link to."""
+    """The name tables of one inventory, with what their rows link to.
+
+    Two items share a MATLAB name when one is a property and the other a method
+    of that name. The name finds the property in ``properties``, for the roles
+    that take properties and no methods, and the method in ``table``.
+    """
 
     name: str
     table: NameTable
+    properties: NameTable
     items: Mapping[PathReference, _Item]
 
 
@@ -119,22 +137,30 @@ def _reference(name: str, syntax: ReferenceSyntax) -> PathReference | None:
         return None
 
 
+def _is_method(object_type: ObjectType | None) -> bool:
+    """Whether an item is a method, static or not."""
+    return object_type is not None and object_type.object_class is Method
+
+
 def _table(
     name: str,
     inventory: Mapping[str, Any],
     project: _Project,
     disabled: frozenset[str],
 ) -> _Inventory:
-    """Make the name table of one inventory: one row for each object item.
+    """Make the name tables of one inventory: one row for each object item.
 
     The items of a type that ``disabled`` names are left out, whether or not
-    this project has an object type of that name.
+    this project has an object type of that name. A property or a method that is
+    left out still keeps its name from the other.
     """
     types = {object_type.name: object_type for object_type in project.object_types}
+    methods: set[str | None] = set()
+    properties: set[str | None] = set()
     entries: list[Entry] = []
     items: dict[PathReference, _Item] = {}
     type_keys = (k for k in inventory if k.startswith(_TYPE_PREFIX))
-    for type_key in sorted(k for k in type_keys if k not in disabled):
+    for type_key in sorted(type_keys):
         type_name = type_key.removeprefix(_TYPE_PREFIX)
         for item_name in sorted(inventory[type_key]):
             item = _item(inventory[type_key][item_name])
@@ -147,16 +173,44 @@ def _table(
                 matlab_name = ".".join(name[1:] for name in reference.folders)
             else:
                 matlab_name = reference.name if item.shown == _SAME else item.shown
+            object_type = types.get(type_name)
+            if _is_method(object_type):
+                methods.add(matlab_name)
+            elif object_type == ATTRIBUTE:
+                properties.add(matlab_name)
+            if type_key in disabled:
+                continue
             entries.append(
                 Entry(
                     reference,
                     matlab_name,
-                    types.get(type_name),
+                    object_type,
                     by_hand=reference.name is not None,
                 )
             )
             items[reference] = item
-    return _Inventory(name, NameTable(entries, project.syntax), items)
+    shared = (methods & properties) - {None}
+
+    def table(*, of_properties: bool) -> NameTable:
+        """Return the table where a shared name finds the property, or the method."""
+        return NameTable(
+            (
+                replace(entry, matlab_name=None)
+                if entry.matlab_name in shared
+                and (
+                    _is_method(entry.object_type)
+                    if of_properties
+                    else entry.object_type == ATTRIBUTE
+                )
+                else entry
+                for entry in entries
+            ),
+            project.syntax,
+        )
+
+    return _Inventory(
+        name, table(of_properties=False), table(of_properties=True), items
+    )
 
 
 class _Tables:
@@ -248,6 +302,33 @@ def _disabled(env: BuildEnvironment) -> frozenset[str] | None:
     return None if not disabled.isdisjoint(_ALL_DISABLED) else disabled
 
 
+def _rank(
+    result: Found | NotFound, found: Found, accepts: frozenset[ObjectType] | None
+) -> int:
+    """How near an object is to what a role takes, `_OTHER` for one of another type.
+
+    The only folder of a namespace is the namespace, after a namespace object.
+    """
+    if found is result:
+        return 0
+    entry = found.entry
+    is_namespace = entry.object_type == FOLDER and entry.matlab_name is not None
+    return 1 if is_namespace and NAMESPACE in (accepts or ()) else _OTHER
+
+
+def _nearest(ranked: list[tuple[int, _Candidate]]) -> list[_Candidate]:
+    """Return the candidates of the lowest rank, one for each address.
+
+    The type a role names does not choose, but between projects.
+    """
+    best = min((rank for rank, _ in ranked), default=_OTHER)
+    unique: dict[str, _Candidate] = {}
+    for rank, candidate in ranked:
+        if rank == best:
+            unique.setdefault(candidate.item.uri, candidate)
+    return list(unique.values())
+
+
 def _resolved(
     env: BuildEnvironment,
     tables: _Tables,
@@ -284,34 +365,44 @@ def _resolved(
     if disabled is None:
         return None
     inventories = tables.of(env, names, disabled)
-    accepts = role_accepts(role, _this_project(env).object_types)
+    this = _this_project(env)
+    accepts = role_accepts(role, this.object_types)
     context = Context(accepts=accepts)
-    others: list[_Candidate] = []
-    candidates: list[_Candidate] = []
+    no_member = lookup.no_member
+    if prefix is not None:
+        # Whether a name is alone is read without the name of its inventory.
+        alone = not names_owner(text, this.syntax)
+        no_member = alone and (lookup.quiet or takes_no_member(accepts))
+    ranked: list[tuple[int, _Candidate]] = []
+    only_member = False
     for searched in inventories:
-        result = resolve(searched.table, text, context)
+        table = searched.properties if takes_property(accepts) else searched.table
+        result = resolve(table, text, context)
         found = result if isinstance(result, Found) else result.other
         if found is None:
             continue
+        object_type = found.entry.object_type
+        if no_member and object_type is not None and object_type.member:
+            only_member = True
+            continue
         candidate = _Candidate(searched, found)
         if (
-            found.entry.object_type == NAMESPACE
+            object_type == NAMESPACE
             and candidate.item.shown == _SAME
             and NAMESPACE not in (accepts or ())
         ):
             # The name finds something else there: a class that no page describes.
             continue
-        (others if found is not result else candidates).append(candidate)
-    unique: dict[str, _Candidate] = {}
-    # The type a role names does not choose, but between projects.
-    for candidate in candidates or others:
-        unique.setdefault(candidate.item.uri, candidate)
+        ranked.append((_rank(result, found, accepts), candidate))
+    unique = _nearest(ranked)
     if not node.get("refexplicit"):
         contnode = _without_prefix(contnode, prefix)
     if not unique:
-        return None
+        # The type of a field is no member: text, or intersphinx would link it.
+        # A role is left to intersphinx, which finds no member for it.
+        return contnode if only_member and lookup.quiet else None
     if len(unique) == 1:
-        found = next(iter(unique.values()))
+        (found,) = unique
         item, entry = found.item, found.found.entry
         name = str(entry.reference) if item.shown == _SAME else item.shown
         shown = domain.role_text(env, node, text, name, entry.object_type)
@@ -319,15 +410,18 @@ def _resolved(
     if not lookup.quiet:
         labels = sorted(
             f"{candidate.inventory.name}:{candidate.found.reference}"
-            for candidate in unique.values()
+            for candidate in unique
         )
         message = _SEVERAL.format(_name_in(text), ", ".join(labels))
         warn(domain.warning_at("ambiguous", message, node.source, node.line))
     return contnode
 
 
-def _quiet_names(env: BuildEnvironment) -> list[re.Pattern[str]]:
-    return [re.compile(pattern) for pattern in env.config.matlab_external_names]
+def _is_quiet_name(env: BuildEnvironment, node: pending_xref) -> bool:
+    """Whether ``matlab_external_names`` has the text of a node."""
+    text = _name_in(domain.lookup_of(env, node).text)
+    patterns = map(re.compile, env.config.matlab_external_names)
+    return any(pattern.fullmatch(text) for pattern in patterns)
 
 
 @dataclass(frozen=True)
@@ -380,9 +474,7 @@ def resolvers() -> Resolvers:
     ) -> Element | None:
         if node.get("refdomain") != _DOMAIN:
             return None
-        lookup = domain.lookup_of(env, node)
-        text = _name_in(lookup.text)
-        if lookup.quiet or any(p.fullmatch(text) for p in _quiet_names(env)):
+        if domain.lookup_of(env, node).quiet or _is_quiet_name(env, node):
             return contnode
         warning = domain.off_path_warning(env, node)
         if warning is None:

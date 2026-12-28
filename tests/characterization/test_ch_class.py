@@ -220,16 +220,17 @@ def test_ch_class_06_class_folder(tmp_path, snapshot):
 @scenario(
     "CH-CLASS-07",
     fixture=FEATURES,
-    intent=":inherited-members: on a diamond Bottom < Left & Right (both < "
-    "zoo.Top < handle) with matlab_inherited_members off (default) and on: "
-    "which members are inherited, from which owner (depth-first, first owner "
-    "wins), Inherited from lines and link targets",
+    intent="a diamond Bottom < Left & Right (both < zoo.Top < handle) with "
+    "matlab_inherited_members off (default), as the inherited list, and on, as "
+    "full descriptions: which members are inherited, from which owner (one that "
+    "overrides the member of its superclass comes first), the lines of the list, "
+    "Inherited from lines and link targets",
 )
 def test_ch_class_07_inherited_members(tmp_path, snapshot):
     """Page ``inherit``: inherited members of a diamond.
 
-    ``Bottom`` with ``:members:``, ``:inherited-members:`` and
-    ``:show-inheritance:``; its bases without members. Built with
+    ``Bottom`` with ``:members:`` and ``:show-inheritance:``; its
+    superclasses without members, but for ``walk`` of ``Right``. Built with
     ``matlab_inherited_members`` off and on.
     """
     snapshot(
@@ -245,25 +246,24 @@ def test_ch_class_07_inherited_members(tmp_path, snapshot):
 @scenario(
     "CH-CLASS-08",
     fixture=FEATURES,
-    intent=":inherited-members: written in autoclass and autofolder directives "
-    "while matlab_inherited_members is off: one mat.directive warning per "
-    "directive; set in autodoc_default_options: one warning for the build",
+    intent=":inherited-members: written in autoclass and autofolder directives, "
+    "or set in autodoc_default_options, while matlab_inherited_members is off: it "
+    "works without the setting and gives no warning; with the name of a "
+    "superclass, and :no-inherited-members:",
 )
 def test_ch_class_08_inherited_members_off(tmp_path, snapshot):
     """Page ``inherit_off``: ``:inherited-members:`` while the value is off.
 
-    Two autoclass and one autofolder directive with ``:inherited-members:``
-    and one without; then the page with the options removed and
-    ``autodoc_default_options`` setting ``inherited-members``. Its page is
-    asserted equal to the first one, so it is not snapshotted.
+    An autoclass and an autofolder directive with ``:inherited-members:``, one
+    with the name of a superclass, one with ``:no-inherited-members:``, and the
+    superclasses without members; then
+    the page without the option at those two and with ``inherited-members`` in
+    ``autodoc_default_options``. Its page is asserted equal to the first one,
+    so it is not snapshotted.
     """
     written = _page_files(tmp_path, "inherit_off", case="directive")
     page = (PROJECTS / FEATURES / "inherit_off.rst").read_text(encoding="utf-8")
-    page = "".join(
-        line
-        for line in page.splitlines(keepends=True)
-        if ":inherited-members:" not in line
-    )
+    page = page.replace("   :inherited-members:\n", "")
     result = _page_build(
         tmp_path,
         "inherit_off",
@@ -272,7 +272,7 @@ def test_ch_class_08_inherited_members_off(tmp_path, snapshot):
         files={"inherit_off.rst": page},
     )
     found = _files(result, "default-options/")
-    # The same page as with the written options: only the warnings differ.
+    # The same page as with the written options.
     page_file = "pages/inherit_off.txt"
     assert (
         found.pop(f"default-options/{page_file}") == written[f"directive/{page_file}"]

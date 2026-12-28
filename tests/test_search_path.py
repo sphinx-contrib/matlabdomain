@@ -669,8 +669,7 @@ def test_one_line_of_help_shown_by_several_classes_warns_once(built):
         f".. mat:autoclass:: {name}\n   :members:\n   :inherited-members:\n\n"
         for name in ("One", "Two")
     )
-    settings = {"matlab_inherited_members": True}
-    result = built(code, page, off=("/old/",), **settings)
+    result = built(code, page, off=("/old/",))
     assert result.warnings == [
         OFF_PATH_WARNING.format(name=name, file="/Base.m", found=found, end="bottom")
         for name, found in (("K", "/old/K.m"), ("demo", "/old/demo.m"))
@@ -701,20 +700,242 @@ def test_a_static_method_beside_a_nested_namespace_with_or_without_help(
     assert shown["/+Cls/+sub"] == "/+Cls/+sub"
 
 
-@pytest.mark.parametrize("inherited", [True, False])
-def test_an_inherited_member_of_an_off_path_class(built, inherited):
+def test_an_inherited_member_of_an_off_path_class(built):
     code = {
         "old/Root.m": "classdef Root\nmethods\nfunction area(b)\nend\nend\nend\n",
         "old/Base.m": "classdef Base < Root\nend\n",
         "use.m": function("use", "See :mat:meth:`Base.area`."),
+        # A member that no page describes is none for a role that takes none.
+        "Spare.m": "classdef Spare\nproperties\nhelp2\nend\nend\n",
+        "Kit.m": "classdef Kit < Spare\n% KIT See :mat:class:`help2`.\nend\n",
+        "old/help2.m": function("help2"),
     }
-    settings = {"matlab_inherited_members": inherited}
-    result = built(code, ".. mat:autofunction:: use\n", off=("/old/",), **settings)
-    found = "/old/Base.m.area"
-    warning = OFF_PATH_WARNING.format(
-        name="Base.area", file="/use.m", found=found, end="bottom"
+    page = ".. mat:autofunction:: use\n.. mat:autoclass:: Kit\n"
+    result = built(code, page, off=("/old/",))
+    warnings = [
+        OFF_PATH_WARNING.format(name=name, file=file, found=found, end="bottom")
+        for name, file, found in (
+            ("Base.area", "/use.m", "/old/Base.m.area"),
+            ("help2", "/Kit.m", "/old/help2.m"),
+        )
+    ]
+    assert sorted(result.warnings) == sorted(warnings)
+
+
+# Boiler has the property level, and inherits drain and the method level. The
+# project has functions of both names.
+HEIR = {
+    "Boiler.m": "classdef Boiler < Tank\n% BOILER A tank, see :mat:meth:`drain`.\n%\n"
+    "% See also drain\nproperties\nlevel % The level.\nend\nend\n",
+    "Tank.m": "classdef Tank\nmethods\nfunction drain(t)\n% DRAIN Empty it.\nend\n"
+    "function level(t)\n% LEVEL Even it out.\nend\nend\nend\n",
+    "drain.m": function("drain"),
+    "level.m": function("level"),
+}
+FUNCTIONS = ".. mat:autofunction:: /drain.m\n.. mat:autofunction:: /level.m\n\n"
+TANK = ".. mat:autoclass:: Tank\n   :members:\n\n"
+IN_FULL = "   :members:\n   :inherited-members:\n"
+
+
+@pytest.mark.parametrize(
+    "project",
+    # The setting, and more files. Of a class beside a namespace of its name the
+    # pages know every member.
+    [(False, {}), (True, {}), (False, {"+Boiler/fill.m": function("fill")})],
+    ids=["off", "on", "namespace"],
+)
+@pytest.mark.parametrize(
+    ("page", "options", "drain", "method", "prop"),
+    [
+        pytest.param(
+            TANK, "", "/Tank.m.drain", "/Tank.m.level", "-", id="declaring-class"
+        ),
+        pytest.param(
+            f"{TANK}.. mat:method:: Boiler.drain\n.. mat:attribute:: Boiler.level\n\n",
+            "",
+            "/Boiler.m.drain",
+            "/Tank.m.level",
+            "/Boiler.m.level",
+            id="by-hand",
+        ),
+        pytest.param(
+            TANK,
+            IN_FULL,
+            "/Boiler.m.drain",
+            "/Tank.m.level",
+            "/Boiler.m.level",
+            id="in-full",
+        ),
+        pytest.param(
+            "", IN_FULL, "/Boiler.m.drain", "-", "/Boiler.m.level", id="class-alone"
+        ),
+        pytest.param("", "", "-", "-", "-", id="nowhere"),
+    ],
+)
+def test_a_name_finds_an_inherited_member(
+    built, project, page, options, drain, method, prop
+):
+    """Under the class, else in the class that declares it, and never the function."""
+    setting, more = project
+    names = {
+        ":mat:meth:`Boiler.drain`": drain,
+        ":mat:meth:`/Boiler.m.drain`": drain,
+        ":any:`Boiler.drain`": drain,
+        ":mat:attr:`Boiler.level`": prop,
+        ":mat:const:`Boiler.level`": prop,
+        ":mat:meth:`Boiler.level`": method,
+        ":mat:obj:`Boiler.level`": method,
+        # With its class a name is a member in every role; `enum` takes no type.
+        ":mat:class:`Boiler.level`": method,
+        ":mat:enum:`Boiler.level`": method,
+        ":any:`Boiler.level`": method,
+        # A path is that of the property.
+        ":mat:meth:`/Boiler.m.level`": prop,
+        ":mat:meth:`/Boiler.m.level@Tank`": "-",
+    }
+    inside = {
+        ":mat:meth:`drain`": drain,
+        ":any:`drain`": drain,
+        # A role that takes no members: none hides a function, inherited or the
+        # class's own, whatever the pages describe.
+        ":mat:func:`drain`": "/drain.m",
+        ":mat:func:`level`": "/level.m",
+        ":mat:enum:`level`": method,
+    }
+    types = {"Boiler.drain": drain, "/Boiler.m.drain": drain, "Boiler.level": method}
+    fields = "".join(
+        f".. mat:function:: typed{number}(a)\n\n   :param a: One.\n"
+        f"   :type a: {name}\n\n"
+        for number, name in enumerate(types)
     )
-    assert result.warnings == ([warning] if inherited else [])
+    roles = fields + bullets(*names) + f".. mat:autoclass:: Boiler\n{options}\n"
+    roles += "".join(f"   * {role}\n" for role in inside)
+    settings = {"matlab_inherited_members": setting, "nitpicky": True}
+    result = built(HEIR | more, FUNCTIONS + page + roles, **settings)
+    expected = {**names, **inside}
+    targets = [target for _, target in result.links()]
+    assert dict(zip(expected, targets, strict=True)) == expected
+    # A type with the name of its class, or a path, is looked up as a role's text.
+    in_fields = [target for _, target in result.links(nodes.field_body)]
+    assert in_fields == list(types.values())
+    in_help = dict(result.links(nodes.paragraph))["BOILER A tank, see drain()."]
+    assert in_help == drain
+    assert result.see_also() == ({} if drain == "-" else {"drain": drain})
+    # Text has the warning of every link without a target.
+    missing = r"index\.rst:\d+: WARNING: '?([\w:]+)'? reference target not found: (\S+)"
+    assert {
+        f":{role}:`{text}`"
+        for role, text in re.findall(missing, result.app.warning.getvalue())
+    } == {role for role, target in expected.items() if target == "-"}
+
+
+@pytest.mark.parametrize("options", ["", IN_FULL])
+@pytest.mark.parametrize(
+    ("body", "attribute"),
+    # A link to its own property goes to the class while no page describes that.
+    [
+        ("", "/Base.m.Engine"),
+        ("properties\nEngine % ENGINE Its own.\nend\n", "/Engine.m"),
+    ],
+    ids=["inherited", "own"],
+)
+def test_a_member_does_not_hide_a_class_of_its_name(built, options, body, attribute):
+    """A property often has the name of its class; a type is always the class.
+
+    A name alone in a role that takes no members is never a member, described or
+    not, and a name of `matlab_external_names` is none either. With its class it is.
+    """
+    code = {
+        "Car.m": f"classdef Car < Base & Tap\n{body}end\n",
+        "Base.m": "classdef Base\nproperties\nEngine % ENGINE The engine.\nend\nend\n",
+        "Tap.m": "classdef Tap\nproperties\npump % PUMP\nstruct % STRUCT\nend\nend\n",
+        "Engine.m": "classdef Engine\nend\n",
+        "pump.m": "function pump\nend\n",
+        "struct.m": "function struct\nend\n",
+    }
+    page = (
+        ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Base\n   :members:\n\n"
+        ".. mat:autofunction:: pump\n\n.. mat:autofunction:: struct\n\n"
+        f".. mat:autoclass:: Car\n{options}\n   .. mat:attribute:: foo:bar\n\n"
+        "   * :mat:class:`Engine`\n"
+        "   * :mat:attr:`Engine`\n   * :mat:class:`pump`\n   * :mat:class:`struct`\n"
+        "   * :mat:class:`Base.Engine`\n   * :mat:class:`Car.foo:bar`\n"
+        "   * :mat:class:`/Car.m.foo:bar`\n\n"
+        "   :param e: One.\n   :type e: Engine\n"
+    )
+    result = built(code, page)
+    assert [target for _, target in result.links()] == [
+        "/Engine.m",
+        "/Car.m.Engine" if options else attribute,
+        "/pump.m",
+        "/struct.m",
+        "/Base.m.Engine",
+        # A member key may have a colon.
+        "/Car.m.foo:bar",
+        "/Car.m.foo:bar",
+    ]
+    assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
+
+
+@pytest.mark.parametrize("options", ["", IN_FULL])
+def test_two_inherited_members_in_a_row_hide_nothing(built, options):
+    """In `pkg.Car` a name means the member of `Car`, then that of the class `pkg`."""
+    engine = "properties\nEngine % ENGINE The engine.\nend\n"
+    code = {
+        "Engine.m": "classdef Engine\nend\n",
+        "Base.m": f"classdef Base\n{engine}end\n",
+        "Other.m": f"classdef Other\n{engine}end\n",
+        "pkg.m": "classdef pkg < Base\nend\n",
+        "+pkg/Car.m": "classdef Car < Other\nend\n",
+        "+Kit/Gear.m": "classdef Gear\nend\n",
+    }
+    page = (
+        ".. mat:autoclass:: Engine\n\n.. mat:autoclass:: Other\n   :members:\n\n"
+        f".. mat:autoclass:: pkg\n{options}\n.. mat:autoclass:: pkg.Car\n{options}\n"
+        "   * :mat:class:`Engine`\n\n   :param e: One.\n   :type e: Engine\n\n"
+        # A member by hand of a class beside the namespace hides nothing either.
+        ".. mat:class:: Kit\n\n   .. mat:attribute:: Engine\n\n"
+        ".. mat:autoclass:: Kit.Gear\n\n   * :mat:class:`Engine`\n"
+    )
+    result = built(code, page)
+    assert result.links() == [("Engine", "/Engine.m"), ("Engine", "/Engine.m")]
+    assert [target for _, target in result.links(nodes.field_body)] == ["/Engine.m"]
+
+
+def test_what_a_page_describes_as_data_is_not_hidden_by_a_member(built):
+    """No file is data: only a page says so. A property by hand is no type.
+
+    ``:mat:class:`Flow``` finds the script by the lenient rule, never the property.
+    """
+    code = {
+        "Flow.m": "% FLOW The data.\nx = 1;\n",
+        "Car.m": "classdef Car\nproperties\nFlow % FLOW The flow.\nend\nend\n",
+    }
+    page = (
+        ".. mat:data:: Flow\n\n.. mat:attribute:: Loose\n\n"
+        ".. mat:autoclass:: Car\n   :members:\n\n"
+        "   * :mat:data:`Flow`\n   * :mat:scpt:`Flow`\n   * :mat:class:`Flow`\n\n"
+        "   :param a: One.\n   :type a: Loose\n"
+    )
+    result = built(code, page)
+    targets = [target for _, target in result.links()]
+    assert targets == ["/Flow.m", "/Flow.m", "/Flow.m"]
+    assert [target for _, target in result.links(nodes.field_body)] == ["-"]
+
+
+def test_a_class_beside_a_namespace_gives_its_inherited_member(built):
+    """`fill` of `Pot` has no description: the name is that of the class `Boiler`."""
+    fill = "methods\nfunction fill(t)\n{}end\nend\n"
+    code = {
+        "Tank.m": f"classdef Tank\n{fill.format('% FILL Fill it.' + chr(10))}end\n",
+        "Boiler.m": "classdef Boiler < Tank\nend\n",
+        "+Boiler/Pot.m": f"classdef Pot\n{fill.format('')}end\n",
+    }
+    page = (
+        ".. mat:autoclass:: Tank\n   :members:\n\n"
+        ".. mat:autoclass:: Boiler.Pot\n\n   * :mat:meth:`fill`\n"
+    )
+    assert built(code, page).links() == [("fill()", "/Tank.m.fill")]
 
 
 def test_no_name_of_the_project_is_ambiguous(built):

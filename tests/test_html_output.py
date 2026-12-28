@@ -527,7 +527,7 @@ def test_a_class_gets_a_member_with_the_name_of_a_namespace(tmp_path, changed):
         "Base.m": "classdef Base\nend\n",
         "+Cls/+sub/x.m": "function x\nend\n",
     }
-    settings = "matlab_inherited_members = True\nnitpicky = True\n"
+    settings = "nitpicky = True\n"
     source = project(tmp_path, pages, settings, code)
     out = tmp_path / "out"
     run(source, out)
@@ -592,6 +592,198 @@ def test_a_link_by_the_path_of_a_method_file_follows_the_file(tmp_path):
     method.unlink()
     run(source, out)
     assert link not in text(out, "links.html")
+
+
+@pytest.mark.parametrize(
+    ("matlab_file", "old", "new"),
+    [("A.m", "size", "other"), ("Mid.m", "< A", ""), ("A.m", None, "size")],
+)
+def test_a_class_beyond_the_stop_class_moves_an_inherited_method(
+    tmp_path, matlab_file, old, new
+):
+    """``Sub`` inherits a property and a method; the page describes the method alone.
+
+    The path is the property's, so the method has an address only without it.
+    """
+    code = {
+        "A.m": "classdef A\nproperties\nsize % SIZE The property.\nend\nend\n",
+        "B.m": "classdef B\nmethods\nfunction size(b)\n% SIZE The method.\nend\n"
+        "end\nend\n",
+        "Mid.m": "classdef Mid < A\nend\n",
+        "Sub.m": "classdef Sub < Mid & B\nend\n",
+    }
+    after = code[matlab_file].replace(old or "size", new)
+    before = code.pop(matlab_file)
+    if old is not None:
+        code[matlab_file] = before
+    pages = {
+        "index": "Title\n=====\n\n.. mat:autoclass:: Sub\n   :members:\n"
+        "   :inherited-members: Mid\n",
+    }
+    source = project(tmp_path, pages, code=code)
+    out, clean = tmp_path / "out", tmp_path / "clean"
+    run(source, out)
+    address = "mat/ref/Sub.m.size.html"
+    assert (address in marked(out)) is (old is None)
+    (source / "code" / matlab_file).write_text(after, encoding="utf-8")
+    run(source, out)
+    run(source, clean)
+    assert marked(out) == marked(clean)
+    assert (address in marked(out)) is (old is not None)
+    assert text(out, "index.html") == text(clean, "index.html")
+
+
+@pytest.mark.parametrize("matlab_file", ["@K/size.m", "@K/K.m"])
+def test_a_method_file_gets_or_loses_a_property_of_its_name(tmp_path, matlab_file):
+    """The page ``role`` only links; the last build is as the first."""
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   api\n   role\n",
+        "api": "API\n===\n\n.. mat:autoclass:: K\n   :members:\n\n"
+        ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n",
+        "role": "Role\n====\n\n* :mat:attr:`K.size`\n* :mat:meth:`K.size`\n"
+        "* :mat:attr:`Sub.size`\n* :mat:meth:`Sub.size`\n",
+    }
+    # Where the two links to a member of Sub lead.
+    links = {
+        True: ["/Sub.m.size", "/&#64;K/size.m"],
+        False: ["/Sub.m.size", "/Sub.m.size"],
+    }
+    other = {"@K/size.m": "", "@K/K.m": "classdef K\nend\n"}
+    code = {
+        "@K/K.m": "classdef K\nproperties\nsize % SIZE The property.\nend\nend\n",
+        "@K/size.m": "function size(k)\n% SIZE The method.\nend\n",
+        "Sub.m": "classdef Sub < K\nend\n",
+    }
+    source = project(tmp_path, pages, code=code)
+    out = tmp_path / "out"
+    file = source / "code" / matlab_file
+    steps = [(code[matlab_file], True), (other[matlab_file], False)]
+    for number, (content, beside) in enumerate([*steps, steps[0]]):
+        file.write_text(content, encoding="utf-8")
+        if not content:
+            file.unlink()
+        _, warnings = run(source, out)
+        clean = tmp_path / f"clean{number}"
+        _, expected = run(source, clean)
+        for page in ("api.html", "role.html"):
+            assert text(out, page) == text(clean, page)
+        assert marked(out) == marked(clean)
+        assert (out / "objects.inv").read_bytes() == (
+            clean / "objects.inv"
+        ).read_bytes()
+        for each in (warnings, expected):
+            assert ("[mat.property_and_method]" in each) is beside
+        assert "mat/ref/@K/K.m.size.html" in marked(out)
+        assert ("mat/ref/@K/size.m.html" in marked(out)) is beside
+        anchor = "/@K/size.m" if beside else "/@K/K.m.size"
+        assert f"#mat-{anchor}" in text(out, "mat/name/K.size.html")
+        # In the class that inherits them the property has the path and the name.
+        assert "mat/ref/Sub.m.size.html" in marked(out)
+        assert '#mat-/Sub.m.size"' in text(out, "mat/name/Sub.size.html")
+        found = re.findall(r'href="api\.html#mat-([^"]*)"', text(out, "role.html"))
+        assert found[-2:] == links[beside]
+
+
+def with_drain(name: str, superclasses: str = "", attributes: str = "") -> str:
+    """Return a class with the method ``drain``."""
+    return (
+        f"classdef {name}{superclasses}\nmethods{attributes}\n"
+        f"function drain(t)\n% DRAIN That of {name}.\nend\nend\nend\n"
+    )
+
+
+def by_hand(*names: str) -> str:
+    """Return a page that describes ``drain`` in the content of each class."""
+    return "API\n===\n\n" + "".join(
+        f".. mat:class:: {name}\n\n   .. mat:method:: drain\n\n" for name in names
+    )
+
+
+@pytest.mark.parametrize(
+    ("edit", "target"),
+    [
+        pytest.param({"code/Tank.m": "classdef Tank\nend\n"}, [], id="no-member"),
+        pytest.param({"code/Boiler.m": None}, [], id="no-class"),
+        pytest.param(
+            {"code/+Boiler/drain.m": "function drain\nend\n"}, [], id="in-a-namespace"
+        ),
+        pytest.param({"code/Boiler.m": "function Boiler\nend\n"}, [], id="a-function"),
+        pytest.param(
+            {"code/Boiler.m": "classdef Boiler < Vessel & Tank & Lid\nend\n"},
+            ["/Vessel.m.drain"],
+            id="another-superclass",
+        ),
+        pytest.param(
+            {
+                "code/Boiler.m": "classdef Boiler < Mid\nend\n",
+                "code/Mid.m": with_drain("Mid", " < Tank"),
+            },
+            ["/Mid.m.drain"],
+            id="a-class-in-between",
+        ),
+        pytest.param(
+            {"code/Boiler.m": with_drain("Boiler", " < Tank & Lid")},
+            ["/Boiler.m.drain"],
+            id="its-own-member",
+        ),
+        pytest.param(
+            {"code/first/Boiler.m": "classdef Boiler < Vessel\nend\n"},
+            ["/Vessel.m.drain"],
+            id="a-file-earlier-on-the-search-path",
+        ),
+        pytest.param(
+            {"code/Lid.m": with_drain("Lid", attributes=" (Sealed)")},
+            ["/Lid.m.drain"],
+            id="a-superclass-that-did-not-exist",
+        ),
+        pytest.param(
+            {"api.rst": by_hand("Tank", "Boiler")},
+            ["/Boiler.m.drain"],
+            id="described-under-the-class",
+        ),
+        pytest.param({"api.rst": by_hand("Vessel")}, [], id="no-description"),
+    ],
+)
+def test_a_link_to_an_inherited_member_follows_the_code(tmp_path, edit, target):
+    """``links`` only links, and ``lists`` has the inherited list; there and back."""
+    pages = {
+        "index": "Title\n=====\n\n.. toctree::\n\n   api\n   links\n   lists\n",
+        "api": by_hand("Lid", "Mid", "Tank", "Vessel"),
+        "links": "Links\n=====\n\n* :mat:meth:`Boiler.drain`\n",
+        "lists": "Lists\n=====\n\n.. mat:autoclass:: Boiler\n   :members:\n",
+    }
+    code = {
+        # Lid does not exist at first.
+        "Boiler.m": "classdef Boiler < Tank & Lid\nend\n",
+        "Tank.m": with_drain("Tank"),
+        "Vessel.m": with_drain("Vessel"),
+        "first/other.m": "function other\nend\n",
+    }
+    conf = "matlab_src_search_path = ['/first/', '/']\n"
+    source = project(tmp_path, pages, conf, code)
+    out = tmp_path / "out"
+    run(source, out)
+    before = {
+        name: path.read_text(encoding="utf-8") if path.exists() else None
+        for name in edit
+        for path in [source / name]
+    }
+    for number, (files, leads) in enumerate(
+        [(edit, target), (before, ["/Tank.m.drain"])]
+    ):
+        for name, content in files.items():
+            if content is None:
+                (source / name).unlink()
+            else:
+                (source / name).parent.mkdir(exist_ok=True)
+                (source / name).write_text(content, encoding="utf-8")
+        run(source, out)
+        clean = tmp_path / f"clean{number}"
+        run(source, clean)
+        found = re.findall(r'href="\w+\.html#mat-([^"]*)"', text(out, "links.html"))
+        assert found == leads
+        for page in ("api.html", "links.html", "lists.html"):
+            assert text(out, page) == text(clean, page)
 
 
 def test_a_link_to_a_folder_shows_whether_its_namespace_has_another(tmp_path):
