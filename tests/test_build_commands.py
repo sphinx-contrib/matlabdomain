@@ -5,6 +5,10 @@ The rule of the spec's "Build commands": every ``sphinx-build`` and
 the tools write has ``-M``, or names a doctree folder outside the output
 folder with ``-d``. A doctree folder inside the published folder publishes the
 pickled doctrees too.
+
+Every ``ghp-import`` command publishes the HTML folder that ``make html``
+writes, ``_build/html``, with ``-n``: without ``.nojekyll`` GitHub Pages
+leaves out ``_static`` and every other folder whose name starts with ``_``.
 """
 
 import posixpath
@@ -58,6 +62,26 @@ DOCTREE = frozenset({"-d", "--doctree-dir"})
 END = re.compile(r"^(?:\d?>|<|\||&&|;|#)")
 
 
+# ghp-import as a command, as COMMAND finds sphinx-build.
+GHP_IMPORT = re.compile(r"(?<![\w'`=/.-])ghp-import[ \t]+(.*)$", re.MULTILINE)
+# The options of ghp-import that take a value.
+GHP_WITH_VALUE = frozenset(
+    {
+        "-c",
+        "-m",
+        "-x",
+        "-r",
+        "-b",
+        "--cname",
+        "--message",
+        "--prefix",
+        "--remote",
+        "--branch",
+    }
+)
+HTML_FOLDER = "_build/html"
+
+
 def text_files() -> list[Path]:
     """Return the docs, the files of the skill folders and the templates."""
     files = [ROOT / "README.rst", ROOT / "DEVELOPMENT.rst"]
@@ -109,6 +133,43 @@ def problems_in(text: str) -> list[str]:
         if (message := problem(command, match[2])) is not None:
             found.append(f"{match[0].strip()}: {message}")
     return found
+
+
+def ghp_import_problem(arguments: str) -> str | None:
+    """Return what is wrong with one ``ghp-import`` command, or ``None``.
+
+    ``arguments`` is the rest of the line after the command.
+    """
+    flags: set[str] = set()
+    positional: list[str] = []
+    tokens = iter(arguments.split())
+    for token in tokens:
+        if END.match(token):
+            break
+        if token in GHP_WITH_VALUE:
+            next(tokens, None)
+        elif token.startswith("--"):
+            flags.add(token)
+        elif token.startswith("-"):
+            flags.update(f"-{flag}" for flag in token[1:])
+        else:
+            positional.append(token.strip("\"'"))
+    folder = posixpath.normpath(positional[-1]) if positional else ""
+    if f"/{folder}".split("/")[-2:] != HTML_FOLDER.split("/"):
+        return f"publish the HTML folder, <docs>/{HTML_FOLDER}"
+    if not flags & {"-n", "--no-jekyll"}:
+        return "give -n, or GitHub Pages leaves out _static"
+    return None
+
+
+def ghp_import_problems_in(text: str) -> list[str]:
+    """Return a line for each ``ghp-import`` command of ``text`` that is wrong."""
+    text = re.sub(r"[\\^]\n", " ", text)
+    return [
+        f"{match[0].strip()}: {message}"
+        for match in GHP_IMPORT.finditer(text)
+        if (message := ghp_import_problem(match[1])) is not None
+    ]
 
 
 def test_the_texts_include_the_docs():
@@ -181,4 +242,56 @@ def test_a_command_that_keeps_the_rule_passes(text):
 )
 def test_a_command_that_breaks_the_rule_fails(text, message):
     (found,) = problems_in(text)
+    assert message in found
+
+
+def test_every_ghp_import_command_publishes_the_html_folder():
+    found = [
+        f"{path.relative_to(ROOT).as_posix()}: {line}"
+        for path in text_files()
+        for line in ghp_import_problems_in(
+            path.read_text(encoding="utf-8", errors="replace")
+        )
+    ]
+    assert found == []
+
+
+def test_the_publishing_page_has_a_ghp_import_command():
+    page = ROOT / "docs" / "user-guide" / "publishing.rst"
+    commands = GHP_IMPORT.findall(page.read_text(encoding="utf-8"))
+    assert commands
+    assert all(ghp_import_problem(command) is None for command in commands)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param("$ ghp-import -n -p -f docs/_build/html", id="page"),
+        pytest.param("uvx ghp-import -npf docs/_build/html/", id="joined"),
+        pytest.param("ghp-import --no-jekyll _build/html", id="long"),
+        pytest.param("ghp-import -n -m 'new site' -b pages _build/html", id="values"),
+        pytest.param("ghp-import -n \\\n    docs/_build/html", id="continued"),
+        pytest.param("ghp-import -n docs/_build/html # publish", id="comment"),
+        pytest.param("the `ghp-import` command", id="inline-literal"),
+    ],
+)
+def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
+    assert ghp_import_problems_in(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        pytest.param("ghp-import -n -p docs/_build", "HTML folder", id="build"),
+        pytest.param(
+            "ghp-import -n docs/_build/doctrees", "HTML folder", id="doctrees"
+        ),
+        pytest.param("ghp-import -n -p", "HTML folder", id="no-folder"),
+        pytest.param("ghp-import -n -b _build/html", "HTML folder", id="value"),
+        pytest.param("ghp-import -p -f docs/_build/html", "give -n", id="no-n"),
+        pytest.param("ghp-import -c x.org docs/_build/html", "give -n", id="cname"),
+    ],
+)
+def test_a_ghp_import_command_that_breaks_the_rule_fails(text, message):
+    (found,) = ghp_import_problems_in(text)
     assert message in found
