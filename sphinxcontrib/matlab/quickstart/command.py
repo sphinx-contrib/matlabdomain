@@ -781,6 +781,8 @@ def _save(run: _Run) -> None:
             return
         reply = _read(f"> File [{_posix(default)}]: ")
         file = os.path.join(run.root, reply) if reply else default
+        if os.path.isdir(file):
+            raise _Stop(f"cannot write {_posix(file)}: it is a folder.", EXIT_PROBLEMS)
         if _differs(file, text) and not _prompt(
             f"{_posix(file)} exists; write it over?", False, _yes_no
         ):

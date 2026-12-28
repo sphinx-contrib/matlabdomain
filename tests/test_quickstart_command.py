@@ -1050,17 +1050,23 @@ def test_a_file_that_cannot_be_written(root, capsys, name, argv):
 
 
 @pytest.mark.parametrize(
-    ("name", "more"),
-    [("no/such.toml", ()), ("f.m/a.toml", ()), ("folder", ("y",))],
+    ("name", "reason"),
+    [
+        ("no/such.toml", " ("),
+        ("f.m/a.toml", " ("),
+        ("folder", ": it is a folder."),
+    ],
     ids=["missing", "below-a-file", "a-folder"],
 )
-def test_an_answers_file_that_cannot_be_written(root, monkeypatch, capsys, name, more):
-    # A folder cannot be read either: it is asked for, as a file with other content.
+def test_an_answers_file_that_cannot_be_written(
+    root, monkeypatch, capsys, name, reason
+):
+    # A folder is not offered to be written over: no question follows the name.
     (root / "folder").mkdir()
-    asked = replies(monkeypatch, *[""] * 11, "y", name, *more)
+    replies(monkeypatch, *[""] * 11, "y", name)
     assert run("-n") == EXIT_PROBLEMS
-    assert "cannot write " in capsys.readouterr().err
-    assert any("exists; write it over?" in question for question in asked) is bool(more)
+    file = os.path.abspath(root / name)
+    assert f"cannot write {Path(file).as_posix()}{reason}" in capsys.readouterr().err
 
 
 def test_output_that_stdout_cannot_encode(tmp_path, monkeypatch):
