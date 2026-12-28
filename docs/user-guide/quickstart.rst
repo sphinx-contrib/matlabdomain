@@ -33,7 +33,7 @@ project:
 * ``API/``, the pages that :doc:`scmd apidoc <apidoc>` writes;
 * ``.gitignore`` with ``/_build/``, and ``/API/`` when the API pages are
   generated before each build, and ``.gitattributes`` with
-  ``make.bat text eol=crlf``, so that ``make.bat`` keeps the CRLF line ends
+  ``/make.bat text eol=crlf``, so that ``make.bat`` keeps the CRLF line ends
   that ``cmd.exe`` needs. These lines cover the docs folder and no other file
   of the project, also when the project has batch files of its own. A line
   that the file has already is not added again.

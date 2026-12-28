@@ -611,6 +611,22 @@ def ignored(root, *paths):
     return set(found.stdout.decode("utf-8").split("\0")) - {""}
 
 
+def with_crlf(root, *paths):
+    """Return the paths that git gives ``eol=crlf`` in ``root``, as written."""
+    found = subprocess.run(
+        ["git", "check-attr", "-z", "--stdin", "eol"],
+        cwd=root,
+        input="\0".join(paths).encode("utf-8"),
+        capture_output=True,
+        check=True,
+    )
+    # Each path gives three parts, each ended by a NUL: the path, the
+    # attribute and its value.
+    parts = found.stdout.decode("utf-8").split("\0")[:-1]
+    pairs = zip(parts[::3], parts[2::3], strict=True)
+    return {path for path, value in pairs if value == "crlf"}
+
+
 def changed_paths(root):
     """Return what ``git status`` shows in ``root``, each untracked file too."""
     found = subprocess.run(
@@ -649,7 +665,7 @@ def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs):
     for line in (
         f"{verb} {docs}/.gitignore: /_build/\n",
         f"{verb} {docs}/.gitignore: /API/\n",
-        f"{verb} {docs}/.gitattributes: make.bat text eol=crlf\n",
+        f"{verb} {docs}/.gitattributes: /make.bat text eol=crlf\n",
     ):
         assert line in out
     assert not (root / ".gitignore").exists()
@@ -658,6 +674,10 @@ def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs):
     others = ("API/x.rst", "_build/x.html", f"{docs}/x/API/x.rst")
     expected = set() if dry_run else {pages, built}
     assert ignored(root, pages, built, *others) == expected
+    # The make.bat of the docs folder alone gets CRLF, not one below it.
+    make_bat = f"{docs}/make.bat"
+    below = (f"{docs}/x/make.bat", "make.bat")
+    assert with_crlf(root, make_bat, *below) == (set() if dry_run else {make_bat})
     # Git shows the docs folder alone: build.bat is left as it was committed.
     changed = changed_paths(root)
     assert "build.bat" not in changed

@@ -7,7 +7,7 @@ Creating file docs/Makefile.
 Creating file docs/make.bat.
 Creating file docs/BUILDING_DOCS.md.
 Adding to docs/.gitignore: /_build/
-Adding to docs/.gitattributes: make.bat text eol=crlf
+Adding to docs/.gitattributes: /make.bat text eol=crlf
 Writing 3 API pages in docs/API.
 Project:
   R2024b is named in .github/workflows/ci.yml (2), README.md (1)

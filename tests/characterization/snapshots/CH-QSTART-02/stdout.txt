@@ -7,7 +7,7 @@ Would create file docs/Makefile.
 Would create file docs/make.bat.
 Would create file docs/BUILDING_DOCS.md.
 Would add to docs/.gitignore: /_build/
-Would add to docs/.gitattributes: make.bat text eol=crlf
+Would add to docs/.gitattributes: /make.bat text eol=crlf
 Would write 3 API pages in docs/API.
 Project:
   R2024b is named in .github/workflows/ci.yml (2), README.md (1)

@@ -138,15 +138,15 @@ def write_files(
 
 ```python
 OUTSIDE_FILES = ("pyproject.toml",)
-GITATTRIBUTES_LINE = "make.bat text eol=crlf"
+GITATTRIBUTES_LINE = "/make.bat text eol=crlf"
 
 
 def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]: ...
 def append_lines(path: Path, lines: Sequence[str]) -> None: ...
 ```
 
-- `OUTSIDE_FILES`: the file outside the docs folder that a run may change, `pyproject.toml`, through `uv add`. The root's `.gitignore` and `.gitattributes` are none: the lines for git go into the docs folder, where `/_build/` matches beside its `.gitignore` alone and `GITATTRIBUTES_LINE` names `make.bat` alone, so a committed `build.bat` of the project with CRLF is not shown as changed.
-- `missing_lines`: those of `lines` that `path` does not hold yet as a whole line, as git reads the file. A line ends at LF, and a CR before it does not count. In `.gitignore` spaces at the end of a line do not count, but spaces before it do: git reads ` docs/_build/` there as another pattern, which ignores nothing of `docs/_build/`. In `.gitattributes` the words of a line are compared, parted by spaces, tabs and CRs, as git parts them, so `*.bat  text eol=crlf` holds `GITATTRIBUTES_LINE`; other white space, such as a vertical tab or a no-break space, is part of a word. A byte-order mark at the start of the file does not count. All of them for a file that does not exist.
+- `OUTSIDE_FILES`: the file outside the docs folder that a run may change, `pyproject.toml`, through `uv add`. The root's `.gitignore` and `.gitattributes` are none: the lines for git go into the docs folder, where `/_build/` matches beside its `.gitignore` alone and `GITATTRIBUTES_LINE` names the `make.bat` beside its `.gitattributes` alone (a pattern without a `/` would match a `make.bat` in every folder below it), so a committed `build.bat` of the project with CRLF is not shown as changed.
+- `missing_lines`: those of `lines` that `path` does not hold yet as a whole line, as git reads the file. A line ends at LF, and a CR before it does not count. In `.gitignore` spaces at the end of a line do not count, but spaces before it do: git reads ` docs/_build/` there as another pattern, which ignores nothing of `docs/_build/`. In `.gitattributes` the words of a line are compared, parted by spaces, tabs and CRs, as git parts them, so `/make.bat  text eol=crlf` holds `GITATTRIBUTES_LINE`; other white space, such as a vertical tab or a no-break space, is part of a word. A byte-order mark at the start of the file does not count. All of them for a file that does not exist.
 - `append_lines`: adds the lines to the end of `path`, each with the file's line end: CRLF when the file has one, else LF. A last line without a line end gets one first. A file that does not exist is made. Nothing else in the file changes.
 
 ### The docs dependencies
