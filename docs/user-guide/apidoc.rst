@@ -114,6 +114,9 @@ A directive names its file by the MATLAB name where the search path finds the
 file by it: ``.. mat:autofunction:: geom.scale``. It has the path of a file that
 another one shadows, of one in a folder off the path, and of one in a
 ``private`` folder: ``.. mat:autofunction:: /old/scale.m``. With
+``matlab_apidoc_group = "folder"`` so has a file with a file of its name in the
+``private`` folder beside it, since in that folder the name finds the private
+file. With
 :confval:`matlab_warn_shadowed` on, the name of a file that shadows another one
 gives a ``mat.shadowed`` warning on its API page too, until one of the two is
 renamed, excluded or off the search path. Do not set a current
