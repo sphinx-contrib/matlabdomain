@@ -94,7 +94,7 @@ stdout holds only the lines, so `scmd unlisted-folders docs > folders.txt` gives
 
 ## Errors and warnings
 
-Every line below goes to stderr. An error ends the run with the error line `<prog>: error: <message>`, through `command.fail`, and exit code 2; the message is printed as it is, so the one with the export code runs over several lines. A bad command line is argparse's, as said above.
+The lines of this section go to stderr; stdout holds only the lines of the folders. An error ends the run with the error line `<prog>: error: <message>`, through `command.fail`, and exit code 2; the message is printed as it is, so the one with the export code runs over several lines. A bad command line is argparse's, as said above.
 
 | Condition                                                                                    | Text                                                                                                                                             | Exit code |
 | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
