@@ -5,6 +5,10 @@ name: Tests
 
 on:
   workflow_call:
+    outputs:
+      passed:
+        description: '"true" once every test job ran and the combined coverage passed'
+        value: ${{ jobs.coverage.outputs.passed }}
   schedule:
     # The third day of each month at 06:00 UTC.
     - cron: "0 6 3 * *"
@@ -101,10 +105,12 @@ jobs:
     needs: test
     # Also when a test job was cancelled: one that timed out or never got a
     # runner (macOS's are scarce) is "cancelled", and this job would be
-    # skipped. The run of the caller then counts a skipped job as passed, so
-    # "PR checks" would pass without the report.
+    # skipped. The caller then sees this workflow as passed, even when this
+    # job fails, so its "PR checks" reads the output "passed" as well.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    outputs:
+      passed: ${{ steps.passed.outputs.passed }}
     steps:
     - name: Every test job ran
       if: needs.test.result != 'success' && needs.test.result != 'failure'
@@ -122,6 +128,9 @@ jobs:
         uvx coverage combine
         uvx coverage html
         uvx coverage report --fail-under=100
+    - name: Set the output "passed"
+      id: passed
+      run: echo "passed=true" >> "$GITHUB_OUTPUT"
     - name: Upload combined html coverage
       if: success() || failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

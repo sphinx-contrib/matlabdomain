@@ -49,5 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Every job passed
-      if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
+      # The output too: a run of tests.yml with a cancelled job counts as
+      # passed here, also when its combined coverage failed.
+      if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') || needs.tests.outputs.passed != 'true'
       run: exit 1
