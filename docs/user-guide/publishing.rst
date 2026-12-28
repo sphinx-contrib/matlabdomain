@@ -33,7 +33,8 @@ files that are gone are gone from the site too. In the docs folder:
 
 On Windows, in ``cmd.exe``: ``set SPHINXOPTS=-n -W``, then ``.\make.bat clean``
 and ``.\make.bat html``. In PowerShell, ``$env:SPHINXOPTS = "-n -W"`` takes the
-place of ``set``. :doc:`quickstart` says why ``-n -W``.
+place of ``set``. Then clear it, with ``set SPHINXOPTS=`` or ``Remove-Item
+Env:SPHINXOPTS``. :doc:`quickstart` says why ``-n -W``.
 
 GitHub Pages
 ------------
@@ -90,8 +91,10 @@ its ``pyproject.toml``:
 
 uv installs the ``docs`` group into the environment from which Read the Docs
 runs Sphinx; the step ``install`` then has nothing to do. Read the Docs keeps
-the doctrees outside the folder it publishes. ``fail_on_warning`` is the strict
-build: each warning fails it.
+the doctrees outside the folder it publishes. ``fail_on_warning`` fails the
+build on each warning, as ``-W`` does. Read the Docs gives Sphinx no ``-n``: for
+a warning on each link that does not resolve there too, set ``nitpicky = True``
+in ``conf.py``.
 
 When the API pages are written in each build and not committed, write them
 before the build, with ``scmd`` of that environment:
