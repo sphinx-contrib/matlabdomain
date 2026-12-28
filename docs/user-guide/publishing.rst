@@ -97,14 +97,15 @@ a warning on each link that does not resolve there too, set ``nitpicky = True``
 in ``conf.py``.
 
 When the API pages are written in each build and not committed, write them
-before the build, with ``scmd`` of that environment:
+before the build. The environment that uv synced is on the ``PATH`` of the
+steps that follow, so ``scmd`` is found:
 
 .. code-block:: yaml
 
    build:
      jobs:
        pre_build:
-         - $READTHEDOCS_VIRTUALENV_PATH/bin/scmd apidoc --conf-dir docs --quiet
+         - scmd apidoc --conf-dir docs --quiet
 
 These lines go into the ``build`` of the file above, beside
 ``create_environment`` and ``install``. :doc:`apidoc` describes the command.
