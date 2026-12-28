@@ -322,7 +322,8 @@ New builder:
   sidecar docs, writes ``api-check.txt`` and ``api-check.json``, logs each
   finding and exits with status 1 when the check fails, for CI. A file that
   cannot be read or parsed, such as a damaged app, fails the check, and so
-  does a folder that cannot be read; an ignore pattern lets such a file pass.
+  does a folder that cannot be read; the log has an error for each, and an
+  ignore pattern lets such a file pass.
   Each finding of ``api-check.json`` names its ``object_type``. See
   :doc:`user-guide/api-check`.
 

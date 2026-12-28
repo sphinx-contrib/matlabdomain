@@ -59,7 +59,9 @@ Some files are counted but not checked:
 * folders that cannot be read.
 
 The last two fail the check: what the check could not see may be missing its
-help. The text report names each of them. The ignore patterns are asked first,
+help. The text report names each of them, and the log has an error for each,
+such as ``/apps/Broken.mlapp: is not parsed, so it is not checked
+[not_parsed]``. The ignore patterns are asked first,
 so a pattern for such a file, such as ``"/apps/Broken.mlapp"``, lets the check
 pass; a folder that cannot be read fails it whatever the patterns.
 
