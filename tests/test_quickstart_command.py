@@ -883,13 +883,14 @@ def test_the_windows_commands_of_the_report(root, capsys):
     assert run("-q") == EXIT_OK
     out = capsys.readouterr().out
     targets = [".\\make.bat clean", ".\\make.bat html"]
+    called = [f"call {target}" for target in targets]
     checks = [".\\make.bat apidoc-check", ".\\make.bat matlab-api-check"]
     assert windows_commands(out, "cmd") == [
         "set SPHINXOPTS=-n",
-        *targets,
+        *called,
         "set SPHINXOPTS=",
         "set SPHINXOPTS=-n -W",
-        *targets,
+        *called,
         "set SPHINXOPTS=",
         *checks,
     ]
@@ -914,8 +915,9 @@ def test_the_windows_commands_of_the_report_run(root, capsys, shell):
     )
     docs = root / "docs"
     if shell == "cmd":
-        # A batch file goes on after a batch file it calls only with call; a
-        # command typed at the prompt does.
+        # A batch file goes on after a batch file it starts only with call.
+        # The builds have it as printed; the lines "On Windows:", which are
+        # for PowerShell too, get it here.
         lines = [
             f"call {line}" if line.startswith(".\\") else line for line in commands
         ]

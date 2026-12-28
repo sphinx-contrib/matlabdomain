@@ -96,8 +96,10 @@ The report ends with the next steps, after installing the dependencies.
    commands below: PowerShell does not run a file of the current folder by its
    bare name, and ``.\make.bat`` works in ``cmd.exe`` as well. ``make.bat``
    runs only its first target. In ``cmd.exe``: ``set SPHINXOPTS=-n``, then
-   ``.\make.bat clean`` and ``.\make.bat html``. In PowerShell,
-   ``$env:SPHINXOPTS = "-n"`` takes the place of ``set``.
+   ``call .\make.bat clean`` and ``call .\make.bat html``; ``call`` lets a
+   batch file go on after ``make.bat``. In PowerShell,
+   ``$env:SPHINXOPTS = "-n"`` takes the place of ``set``, and ``call`` is left
+   out.
 #. Fix or explain each warning; :doc:`../reference/warnings` lists the usual
    fixes. Then the strict build, which makes each warning an error, is the
    build for CI:
@@ -107,7 +109,7 @@ The report ends with the next steps, after installing the dependencies.
       $ make clean html SPHINXOPTS="-n -W"
 
    On Windows, in ``cmd.exe``: ``set SPHINXOPTS=-n -W``, then
-   ``.\make.bat clean`` and ``.\make.bat html``. In PowerShell:
+   ``call .\make.bat clean`` and ``call .\make.bat html``. In PowerShell:
    ``$env:SPHINXOPTS = "-n -W"``. Then clear it, with ``set SPHINXOPTS=`` or
    ``Remove-Item Env:SPHINXOPTS``: left set, ``-W`` makes the help-text audit
    below fail on its warnings.

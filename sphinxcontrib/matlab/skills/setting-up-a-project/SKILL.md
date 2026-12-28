@@ -231,7 +231,7 @@ make clean html SPHINXOPTS="-n -w _build/warnings.txt"
 
 On Windows, `make.bat` takes one target and reads `SPHINXOPTS` from the
 environment: in `cmd.exe`, `set SPHINXOPTS=-n -w _build/warnings.txt`, then
-`.\make.bat clean` and `.\make.bat html`, then `set SPHINXOPTS=`; in
+`call .\make.bat clean` and `call .\make.bat html`, then `set SPHINXOPTS=`; in
 PowerShell, `$env:SPHINXOPTS = "-n -w _build/warnings.txt"`, then
 `.\make.bat clean` and `.\make.bat html`, then
 `Remove-Item Env:SPHINXOPTS`. Clear it, so that no `-W` of a later build

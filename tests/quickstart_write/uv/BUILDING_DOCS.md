@@ -44,8 +44,8 @@ the environment. In `cmd.exe`:
 
 ```bat
 set SPHINXOPTS=-n -W
-.\make.bat clean
-.\make.bat html
+call .\make.bat clean
+call .\make.bat html
 set SPHINXOPTS=
 ```
 
@@ -59,7 +59,10 @@ Remove-Item Env:SPHINXOPTS
 ```
 
 The last line clears `SPHINXOPTS` again, so that `-W` does not apply to the
-other commands, such as `.\make.bat matlab-api-check`.
+other commands, such as `.\make.bat matlab-api-check`. `call` makes the
+`cmd.exe` lines work in a batch file too, such as a step of CI; there, leave
+out the last line, which can make the batch file end with exit code 0 after a
+failed build.
 
 ## When you change the MATLAB code
 
