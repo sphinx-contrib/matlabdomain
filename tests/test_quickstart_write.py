@@ -579,7 +579,9 @@ def test_render_adds_no_path_of_this_machine():
         content = text(files, name)
         assert str(Path.home()) not in content
         assert str(HERE) not in content
-        assert "\\" not in content.replace("\\.", "").replace("\\*", "") or name in (
+        # The guide writes .\\make.bat, the form PowerShell runs.
+        shown = content.replace(".\\make.bat", "")
+        assert "\\" not in shown.replace("\\.", "").replace("\\*", "") or name in (
             "make.bat",
             "conf.py",
         )
@@ -797,8 +799,9 @@ def test_a_file_that_cannot_be_read_or_written_raises_oserror(tmp_path):
 
 
 def test_the_files_outside_and_the_line_of_gitattributes():
-    assert OUTSIDE_FILES == ("pyproject.toml", ".gitignore", ".gitattributes")
-    assert GITATTRIBUTES_LINE == "*.bat text eol=crlf"
+    assert OUTSIDE_FILES == ("pyproject.toml",)
+    # It covers make.bat alone: a .bat file of the project stays as it is.
+    assert GITATTRIBUTES_LINE == "make.bat text eol=crlf"
 
 
 # --- The docs dependencies ----------------------------------------------------------
@@ -1231,16 +1234,19 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     root = repository / "données"
     root.mkdir(parents=True)
     git(repository, "init", "-q")
-    for name in ("pyproject.toml", ".gitignore", "code.m"):
+    for name in (".gitignore", "code.m"):
         (root / name).write_text("x\n", encoding="utf-8")
     git(repository, "add", ".")
     git(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "start")
     assert git_state(root) == GitState(
         work_tree=True, author="Test Author", submodules=()
     )
+    # An untracked pyproject.toml counts, whatever git shows of such files.
+    # The root's git files are no file of a run.
     git(repository, "config", "status.showUntrackedFiles", "no")
     (root / "pyproject.toml").write_text("y\n", encoding="utf-8")
     (root / ".gitattributes").write_text("y\n", encoding="utf-8")
+    (root / ".gitignore").write_text("y\n", encoding="utf-8")
     (root / "code.m").write_text("y\n", encoding="utf-8")
     index = repository / ".git" / "index"
     os.utime(root / ".gitignore", ns=(10**18, 10**18))
@@ -1248,7 +1254,7 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     assert git_state(root) == GitState(
         work_tree=True,
         author="Test Author",
-        dirty=("données/.gitattributes", "données/pyproject.toml"),
+        dirty=("données/pyproject.toml",),
         submodules=(),
     )
     assert index.stat().st_mtime_ns == stamp

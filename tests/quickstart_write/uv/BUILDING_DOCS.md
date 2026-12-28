@@ -20,7 +20,9 @@ uv sync --group docs
 
 ## Commands
 
-Run these from the `docs` folder. On Windows, `make` is `make.bat`.
+Run these from the `docs` folder. On Windows, write `.\make.bat` in
+place of `make`: PowerShell does not run a file of the current folder by its
+bare name, and `.\make.bat` works in `cmd.exe` as well.
 
 | Command | What it does |
 |---|---|
@@ -31,11 +33,27 @@ Run these from the `docs` folder. On Windows, `make` is `make.bat`.
 | `make matlab-api-check` | Lists gaps in the MATLAB help text in `docs/_build/matlab-api-check/api-check.txt`. |
 | `make clean` | Deletes `docs/_build`. |
 
-A strict build from scratch, which treats every warning as an error (on
-Windows: `set SPHINXOPTS=-n -W`, then `make clean` and `make html`):
+A strict build from scratch, which treats every warning as an error:
 
 ```console
 make clean html SPHINXOPTS="-n -W"
+```
+
+On Windows `make.bat` runs only its first target and reads `SPHINXOPTS` from
+the environment. In `cmd.exe`:
+
+```bat
+set SPHINXOPTS=-n -W
+.\make.bat clean
+.\make.bat html
+```
+
+In PowerShell:
+
+```powershell
+$env:SPHINXOPTS = "-n -W"
+.\make.bat clean
+.\make.bat html
 ```
 
 ## When you change the MATLAB code
@@ -65,6 +83,8 @@ docs/
 ├── API/               Generated API pages (not committed)
 ├── _static/           Static files (CSS, images)
 ├── _build/            Build output (not committed)
+├── .gitignore         Keeps _build/ and API/ out of git
+├── .gitattributes     Keeps make.bat with CRLF line ends
 ├── Makefile           Build commands for Linux and macOS
 └── make.bat           Build commands for Windows
 ```

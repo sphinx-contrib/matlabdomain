@@ -252,7 +252,8 @@ def test_the_napoleon_question(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Help headings in 10 or more files, and their variants:\n" in out
     for reply, sections in (("y", ["Gadgets"]), ("n", [])):
-        replies(monkeypatch, *[""] * 11, reply, "y", "out.toml")
+        # The second run writes over the file of the first.
+        replies(monkeypatch, *[""] * 11, reply, "y", "out.toml", "y")
         assert run("-n") == EXIT_OK
         with (root / "out.toml").open("rb") as stream:
             found = tomllib.load(stream)["napoleon_custom_sections"]
@@ -553,24 +554,40 @@ def test_settings_of_a_file_type_that_clash(root, monkeypatch, capsys):
     assert capsys.readouterr().err == "scmd quickstart: error: Toy: bad.\n"
 
 
-@pytest.mark.parametrize("dry_run", [False, True])
-def test_uncommitted_changes(root, capsys, dry_run):
-    repository(root, {".gitignore": "a\n", "pyproject.toml": ""})
-    put(root, {".gitignore": "b\n", "pyproject.toml": "[project]\n"})
+@pytest.mark.parametrize(
+    ("dry_run", "changed", "stops"),
+    [
+        (False, ("pyproject.toml", ".gitignore", ".gitattributes"), True),
+        (True, ("pyproject.toml", ".gitignore", ".gitattributes"), True),
+        # The run writes neither of the root's git files.
+        (False, (".gitignore", ".gitattributes"), False),
+    ],
+    ids=["all", "all-dry-run", "root-git-files"],
+)
+def test_uncommitted_changes(root, capsys, dry_run, changed, stops):
+    repository(root, {".gitignore": "a\n", ".gitattributes": "", "pyproject.toml": ""})
+    put(root, dict.fromkeys(changed, "b\n"))
     before = snapshot(root)
     code = run("-q", *(["-n"] if dry_run else []))
     out, err = capsys.readouterr()
     message = (
-        ".gitignore, pyproject.toml have uncommitted changes: commit or stash them "
-        "first, so that git status shows exactly the edits of scmd quickstart."
+        "pyproject.toml has uncommitted changes: commit or stash them first, so "
+        "that git status shows exactly the edits of scmd quickstart."
     )
-    if dry_run:
+    if not stops:
+        assert code == EXIT_OK
+        assert message not in out + err
+        assert (root / "docs" / "conf.py").exists()
+    elif dry_run:
         assert code == EXIT_OK
         assert f"Would stop: {message}" in out
     else:
         assert code == EXIT_USAGE
         assert message in err
-    assert snapshot(root) == before
+    if stops:
+        assert snapshot(root) == before
+    for name in changed:
+        assert (root / name).read_text(encoding="utf-8") == "b\n"
 
 
 # --- Git and the dependencies ---------------------------------------------------
@@ -588,44 +605,62 @@ def ignored(root, *paths):
     return set(found.stdout.decode("utf-8").split("\0")) - {""}
 
 
+def changed_paths(root):
+    """Return what ``git status`` shows in ``root``, each untracked file too."""
+    found = subprocess.run(
+        ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    )
+    return {entry[3:] for entry in found.stdout.decode("utf-8").split("\0") if entry}
+
+
 @pytest.mark.parametrize(
-    ("dry_run", "docs", "line"),
+    ("dry_run", "docs"),
     [
-        (False, "docs", "docs"),
-        (True, "docs", "docs"),
-        # git reads these as a pattern; unescaped, [docs] would ignore d/,
-        # and a line that starts with # would be a comment.
-        (False, "#[docs] !", "\\#\\[docs\\] \\!"),
+        (False, "docs"),
+        (True, "docs"),
+        # The lines name no folder, so git reads nothing of its name.
+        (False, "#[docs] !"),
         pytest.param(
             False,
             "a*?\\",
-            "a\\*\\?\\\\",
             marks=pytest.mark.skipif(
                 sys.platform == "win32", reason="no * ? or \\ in a Windows name"
             ),
         ),
     ],
 )
-def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs, line):
-    repository(root, {".gitignore": f"{line}/_build/\n"})
-    replies(monkeypatch, *[""] * 9, "generate")
+def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs):
+    # A batch file of the project, committed with CRLF; text=auto is unset.
+    repository(root, {"build.bat": "@echo off\r\necho built\r\n"})
+    # The theme, then no answers file, which a dry run would offer.
+    replies(monkeypatch, *[""] * 9, "generate", "", "n")
     assert run("-o", docs, *(["-n"] if dry_run else [])) == EXIT_OK
     out = capsys.readouterr().out
     verb = "Would add to" if dry_run else "Adding to"
-    assert f"{verb} .gitignore: {line}/API/\n" in out
-    assert f"{verb} .gitattributes: *.bat text eol=crlf\n" in out
-    assert f".gitignore: {line}/_build/" not in out
-    assert (root / ".gitattributes").exists() is not dry_run
+    for line in (
+        f"{verb} {docs}/.gitignore: /_build/\n",
+        f"{verb} {docs}/.gitignore: /API/\n",
+        f"{verb} {docs}/.gitattributes: make.bat text eol=crlf\n",
+    ):
+        assert line in out
+    assert not (root / ".gitignore").exists()
+    assert not (root / ".gitattributes").exists()
     pages, built = f"{docs}/API/index.rst", f"{docs}/_build/html/index.html"
-    expected = set() if dry_run else {pages}
-    assert ignored(root, pages, built, "d/API/x.rst", "a/API/x.rst") == {
-        *expected,
-        built,
-    }
+    others = ("API/x.rst", "_build/x.html", f"{docs}/x/API/x.rst")
+    expected = set() if dry_run else {pages, built}
+    assert ignored(root, pages, built, *others) == expected
+    # Git shows the docs folder alone: build.bat is left as it was committed.
+    changed = changed_paths(root)
+    assert "build.bat" not in changed
+    assert all(path.startswith(f"{docs}/") for path in changed)
+    assert bool(changed) is not dry_run
     # A second run finds the lines and adds none.
     replies(monkeypatch, *[""] * 9, "generate")
     assert run("-o", docs, "-f", "-n") == EXIT_OK
-    assert ("add to .git" in capsys.readouterr().out.lower()) is dry_run
+    assert ("add to " in capsys.readouterr().out) is dry_run
 
 
 def made_up_uv(tmp_path, monkeypatch, status=0):

@@ -1,7 +1,5 @@
 Install the docs dependencies:
   pip install "sphinx>=8.0" "myst-parser>=4,<6" furo sphinx-autobuild
-Not in a git repository; add to .gitignore: docs/_build/
-Not in a git repository; add to .gitattributes: *.bat text eol=crlf
 Updating file docs/index.rst.
 Project:
   R2024b is named in .github/workflows/ci.yml (2), README.md (1)
@@ -27,16 +25,34 @@ Copyright blocks that run into help (1; a blank line, not %, before such a
 Next steps:
   1. Install the docs dependencies (above).
   2. Write an introduction in docs/index.rst.
-  3. Build in docs, with a warning for each link that does not resolve (on
-     Windows: set SPHINXOPTS=-n, then make clean and make html):
+  3. Build in docs, with a warning for each link that does not resolve:
        make clean html SPHINXOPTS="-n"
+     On Windows, where make.bat runs only its first target, in cmd.exe:
+       set SPHINXOPTS=-n
+       .\make.bat clean
+       .\make.bat html
+     In PowerShell:
+       $env:SPHINXOPTS = "-n"
+       .\make.bat clean
+       .\make.bat html
   4. Fix or explain each warning: the Warnings page of the
      sphinxcontrib-matlabdomain docs lists the usual fixes. Then the strict
-     build is the CI build (on Windows: set SPHINXOPTS=-n -W, then make clean
-     and make html):
+     build is the CI build:
        make clean html SPHINXOPTS="-n -W"
+     On Windows, where make.bat runs only its first target, in cmd.exe:
+       set SPHINXOPTS=-n -W
+       .\make.bat clean
+       .\make.bat html
+     In PowerShell:
+       $env:SPHINXOPTS = "-n -W"
+       .\make.bat clean
+       .\make.bat html
   5. Commit the API pages. In CI, this fails when they are out of date:
        make apidoc-check
+     On Windows:
+       .\make.bat apidoc-check
   6. The help-text audit; every rule is a warning at first:
        make matlab-api-check
+     On Windows:
+       .\make.bat matlab-api-check
 1 file in docs, 3 API pages; 15 files indexed, 0 warnings, <time> s.

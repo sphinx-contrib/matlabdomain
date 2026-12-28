@@ -56,6 +56,7 @@ from sphinxcontrib.matlab.quickstart.detect import (
     suggested_theme,
     survey,
 )
+from sphinxcontrib.matlab.resolution import Context, Found, resolve
 from sphinxcontrib.matlab.walk import ProjectSettings
 
 # Windows has no mode that stops the owner from reading, and root reads
@@ -1139,10 +1140,11 @@ def test_the_inventory_of_a_project(tmp_path):
     assert (found.unreadable, found.left_out) == (0, 2)
     assert sum(found.counts.values()) + found.unreadable + found.left_out == 19
     assert (found.namespaces, found.sidecars) == (2, 1)
-    assert found.duplicates == (
-        ("gadget", ("/gadget.toy", "/one/gadget.toy")),
-        ("h", ("/one/h.m", "/two/h.m")),
-        ("thing", ("/thing.mlapp", "/thing.m")),
+    # The two files of thing lie in one folder: the order of the path does not
+    # change which one the name finds.
+    assert found.shadowing == (
+        ("gadget", "/gadget.toy", ("/one/gadget.toy",)),
+        ("h", "/one/h.m", ("/two/h.m",)),
     )
     assert found.not_callable == ("/bad-name.m", "/private/bad-name2.m")
     assert found.encoding == ("/latin.m",)
@@ -1164,7 +1166,7 @@ def test_a_file_that_cannot_be_read_is_no_duplicate(tmp_path):
             (tmp_path / name).chmod(0o644)
     assert (found.files, found.unreadable, found.left_out) == (4, 2, 0)
     assert dict(found.counts) == {"application": 1, "function": 1}
-    assert found.duplicates == ()
+    assert found.shadowing == ()
 
 
 STAMP = Stamp(0, 0)
@@ -1185,14 +1187,35 @@ def record(text: str, **fields) -> FileRecord:
 
 
 @pytest.mark.parametrize(
-    ("records", "unreadable", "left_out", "duplicates"),
+    ("records", "unreadable", "left_out", "shadowing"),
     [
         pytest.param(
             [record("a/x.m"), record("b/x.m")],
             0,
             0,
-            (("x", ("/a/x.m", "/b/x.m")),),
-            id="two-names",
+            (("x", "/a/x.m", ("/b/x.m",)),),
+            id="two-folders",
+        ),
+        pytest.param(
+            [record("b/x.m"), record("a/x.m"), record("x.m")],
+            0,
+            0,
+            (("x", "/x.m", ("/a/x.m", "/b/x.m")),),
+            id="three-folders",
+        ),
+        pytest.param(
+            [
+                record("a/x.m"),
+                record("a/@x/x.m", object_type="class", member_separator="."),
+            ],
+            0,
+            0,
+            (),
+            id="one-folder",
+        ),
+        pytest.param([record("a/x.m"), record("c/x.m")], 0, 0, (), id="off-the-path"),
+        pytest.param(
+            [record("a/x.m"), record("b/private/x.m")], 0, 0, (), id="private"
         ),
         pytest.param(
             [record("a/x.m"), record("b/x.m", object_type=None, unreadable=True)],
@@ -1231,19 +1254,21 @@ def record(text: str, **fields) -> FileRecord:
         ),
     ],
 )
-def test_what_counts_as_a_duplicate(records, unreadable, left_out, duplicates):
+def test_which_names_depend_on_the_order(records, unreadable, left_out, shadowing):
+    # c/ is a folder of the project that is not on the search path.
+    path = (ROOT, ROOT.with_folder("a"), ROOT.with_folder("b"))
     index = ProjectIndex(
-        ProjectSettings(None),
+        ProjectSettings(None, search_path=path),
         {each.reference: each for each in records},
         {},
         {},
         {},
     )
     found = inventory(index, file_types())
-    assert (found.unreadable, found.left_out, found.duplicates) == (
+    assert (found.unreadable, found.left_out, found.shadowing) == (
         unreadable,
         left_out,
-        duplicates,
+        shadowing,
     )
     assert sum(found.counts.values()) + found.unreadable + found.left_out == len(
         records
@@ -1272,16 +1297,29 @@ def test_the_lists_of_files_to_look_at(tmp_path):
     assert (found.not_callable, found.encoding) == (("/a.m", "/z.m"), ("/c.m", "/e.m"))
 
 
-def test_the_files_of_one_name_are_in_the_order_of_the_search_path(tmp_path):
+@pytest.mark.parametrize(
+    ("order", "chosen", "shadowed"),
+    [
+        ("ca", "/c/f.m", ("/c/@f/f.m", "/a/f.m")),
+        ("ac", "/a/f.m", ("/c/f.m", "/c/@f/f.m")),
+    ],
+)
+def test_the_chosen_file_is_the_one_the_lookup_finds(tmp_path, order, chosen, shadowed):
+    # In c/ a file comes before its class folder; b/ is off the path, so the
+    # name never finds b/f.m. Changing the order changes the file found.
     code = {f"{folder}/f.m": function("f") for folder in "abc"}
     code["c/@f/f.m"] = "classdef f\nend\n"
     settings = ProjectSettings(
         write(tmp_path, code),
-        search_path=(ROOT.with_folder("c"), ROOT.with_folder("a")),
+        search_path=tuple(ROOT.with_folder(folder) for folder in order),
         off_path_folders=(ROOT.with_folder("b"),),
     )
-    found = inventory(build(settings, file_types()), file_types())
-    assert found.duplicates == (("f", ("/c/f.m", "/c/@f/f.m", "/a/f.m", "/b/f.m")),)
+    index = build(settings, file_types())
+    found = inventory(index, file_types())
+    assert found.shadowing == (("f", chosen, shadowed),)
+    looked_up = resolve(index.names(file_types()), "f", Context())
+    assert isinstance(looked_up, Found)
+    assert str(looked_up.entry.reference) == chosen
 
 
 # --- The theme ---------------------------------------------------------------

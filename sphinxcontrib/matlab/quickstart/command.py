@@ -79,8 +79,6 @@ _NOT_PRINTED = (
     "Not printed: the command that installs matlabdomain from {source}, since a "
     'shell may change its $, %, `, " or !. Install it from there yourself.'
 )
-_GIT_SPECIAL = frozenset("\\*?[]!#")
-"""The characters that a line of ``.gitignore`` reads as more than themselves."""
 
 
 class _Stop(Exception):
@@ -638,30 +636,29 @@ def _install_source(install: detect.Install) -> str:
     return install.requirement.partition("@ ")[2]
 
 
-def _git_pattern(path: str) -> str:
-    """Return a path as a pattern of ``.gitignore`` that matches it alone."""
-    return "".join(f"\\{char}" if char in _GIT_SPECIAL else char for char in path)
-
-
 def _git_lines(run: _Run) -> None:
-    """Add the lines of ``.gitignore`` and ``.gitattributes``, or print them."""
-    docs = _git_pattern(run.docs_rel)
-    ignored = [f"{docs}/_build/"]
+    """Add the lines of the docs folder's git files; a dry run prints them.
+
+    They go into the docs folder, so that they cover no file of the project
+    and need no change of the root's ``.gitignore`` and ``.gitattributes``.
+    Being files of the docs folder, they are written outside a git work tree
+    too.
+    """
+    ignored = ["/_build/"]
     if run.answers.text("api_pages") == "generate":
-        ignored.append(f"{docs}/{write.API_DIR}/")
+        ignored.append(f"/{write.API_DIR}/")
     wanted = {".gitignore": ignored, ".gitattributes": [write.GITATTRIBUTES_LINE]}
-    for name, lines in wanted.items():
-        file = Path(run.root, name)
+    for git_file, lines in wanted.items():
+        file = Path(run.docs, git_file)
+        name = f"{run.docs_rel}/{git_file}"
         missing = write.missing_lines(file, lines)
         if not missing:
             continue
         if run.args.dry_run:
             verb = "Would add to"
-        elif run.git.work_tree:
+        else:
             verb = "Adding to"
             write.append_lines(file, missing)
-        else:
-            verb = "Not in a git repository; add to"
         for line in missing:
             _say(f"{verb} {name}: {line}")
 
@@ -674,7 +671,6 @@ def _write(
     files = write.render(context)
     try:
         installed = _dependencies(run)
-        _git_lines(run)
         written = write.write_files(Path(run.docs), files, dry_run=args.dry_run)
         verbs = (
             ("Would create", "Would update")
@@ -684,6 +680,8 @@ def _write(
         for verb, names in zip(verbs, (written.created, written.updated), strict=True):
             for name in names:
                 _say(f"{verb} file {run.docs_rel}/{name}.")
+        # After the files: the docs folder exists then.
+        _git_lines(run)
         result = apidoc.generate(
             index,
             run.file_types,
@@ -827,16 +825,17 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         allow_abbrev=False,
         description=(
             "Set up Sphinx documentation for the MATLAB project in ROOT: a Sphinx "
-            "source folder (conf.py, index.rst, make files, a build guide and the "
-            "API pages of scmd apidoc), the docs dependencies and two lines for "
-            "git. It asks one question per choice, with what it detects as the "
-            "default, and prints a report of the project."
+            "source folder (conf.py, index.rst, make files, a build guide, a "
+            ".gitignore, a .gitattributes and the API pages of scmd apidoc) and "
+            "the docs dependencies. It asks one question per choice, with what it "
+            "detects as the default, and prints a report of the project."
         ),
         epilog=(
             "It stops before writing anything when DOCS/conf.py exists (unless "
-            "--force) or when pyproject.toml, .gitignore or .gitattributes have "
-            "uncommitted changes. It never touches uv.lock, the project's MATLAB "
-            "code or CI, and never commits."
+            "--force) or when pyproject.toml has uncommitted changes. Outside DOCS "
+            "it changes only pyproject.toml, through uv add, and the answers file "
+            "you save. It never touches uv.lock, the project's MATLAB code or CI, "
+            "and never commits."
         ),
     )
     parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on

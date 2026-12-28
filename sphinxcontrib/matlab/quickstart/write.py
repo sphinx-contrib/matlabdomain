@@ -1,9 +1,9 @@
 """``quickstart.write``: what ``scmd quickstart`` writes and runs.
 
-The files of the docs folder from their templates, the lines it adds to
-``.gitignore`` and ``.gitattributes``, the ``git`` commands that read the state
-of the repository, and the ``uv add`` commands that put the docs dependencies
-into ``pyproject.toml``.
+The files of the docs folder from their templates, the lines it adds to the
+docs folder's ``.gitignore`` and ``.gitattributes``, the ``git`` commands
+that read the state of the repository, and the ``uv add`` commands that put
+the docs dependencies into ``pyproject.toml``.
 
 It is the only module of the package that runs another program. It decides
 nothing and prints nothing: ``quickstart.command`` says what to write, whether
@@ -280,13 +280,14 @@ def write_files(
     )
 
 
-# --- Lines outside the docs folder --------------------------------------------
+# --- Lines for git -------------------------------------------------------------
 
-OUTSIDE_FILES = ("pyproject.toml", ".gitignore", ".gitattributes")
-"""The files of the project root that a run may change."""
+OUTSIDE_FILES = ("pyproject.toml",)
+"""The file outside the docs folder that a run may change, through ``uv add``."""
 
-GITATTRIBUTES_LINE = "*.bat text eol=crlf"
-"""The line of ``.gitattributes`` that keeps ``make.bat`` with CRLF."""
+GITATTRIBUTES_LINE = "make.bat text eol=crlf"
+"""The line of the docs folder's ``.gitattributes`` that keeps ``make.bat``
+with CRLF, and no other file of the project."""
 
 
 def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
@@ -585,8 +586,8 @@ class GitState:
     author : str
         ``git config user.name``; ``""`` when it has none.
     dirty : tuple of str
-        The files of `OUTSIDE_FILES` with uncommitted changes, untracked ones
-        included, as git prints them: from the top of the work tree, with
+        The files of `OUTSIDE_FILES` that have uncommitted changes or are
+        untracked, as git prints them: from the top of the work tree, with
         ``/``; sorted.
     submodules : tuple of str or None
         The ``path`` of each submodule of ``.gitmodules``, in file order, as

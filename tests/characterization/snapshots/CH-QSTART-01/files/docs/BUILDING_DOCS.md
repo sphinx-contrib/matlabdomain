@@ -21,7 +21,9 @@ them (`docs/conf.py` reads their paths from `.gitmodules`).
 
 ## Commands
 
-Run these from the `docs` folder. On Windows, `make` is `make.bat`.
+Run these from the `docs` folder. On Windows, write `.\make.bat` in
+place of `make`: PowerShell does not run a file of the current folder by its
+bare name, and `.\make.bat` works in `cmd.exe` as well.
 
 | Command | What it does |
 |---|---|
@@ -32,18 +34,36 @@ Run these from the `docs` folder. On Windows, `make` is `make.bat`.
 | `make matlab-api-check` | Lists gaps in the MATLAB help text in `docs/_build/matlab-api-check/api-check.txt`. |
 | `make clean` | Deletes `docs/_build`. |
 
-A strict build from scratch, which treats every warning as an error (on
-Windows: `set SPHINXOPTS=-n -W`, then `make clean` and `make html`):
+A strict build from scratch, which treats every warning as an error:
 
 ```console
 make clean html SPHINXOPTS="-n -W"
+```
+
+On Windows `make.bat` runs only its first target and reads `SPHINXOPTS` from
+the environment. In `cmd.exe`:
+
+```bat
+set SPHINXOPTS=-n -W
+.\make.bat clean
+.\make.bat html
+```
+
+In PowerShell:
+
+```powershell
+$env:SPHINXOPTS = "-n -W"
+.\make.bat clean
+.\make.bat html
 ```
 
 ## When you change the MATLAB code
 
 - **New, moved, renamed or deleted files:** run `make apidoc` and commit the
   changes in `docs/API`. `make apidoc-check` tells you whether this is
-  needed. Edits inside an existing file need no new API pages.
+  needed. An edit inside an existing file needs no new API pages, unless it
+  changes what the file defines (a script that becomes a function, a function
+  that becomes a class) or whether MATLAB can call the file.
 - **A new folder:** add it to `matlab_src_search_path` in `docs/conf.py`, at
   its place in MATLAB's search path, or to `matlab_src_off_path_folders` when it is
   not on that path. A file in a folder of neither list is not documented. A `+`, `@`
@@ -69,6 +89,8 @@ docs/
 ├── API/               Generated API pages (committed)
 ├── _static/           Static files (CSS, images)
 ├── _build/            Build output (not committed)
+├── .gitignore         Keeps _build/ out of git
+├── .gitattributes     Keeps make.bat with CRLF line ends
 ├── Makefile           Build commands for Linux and macOS
 └── make.bat           Build commands for Windows
 ```
