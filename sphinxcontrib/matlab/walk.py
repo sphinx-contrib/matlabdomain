@@ -1078,8 +1078,9 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     listed folder brings are never named, and a plain folder below one of
     them is named when it has project files. A folder below a class folder
     is not named for a release whose `MatlabVersion.class_subfolders_callable`
-    is false: none of its files can be called, so listing it would only
-    warn.
+    is false: none of the files directly in it can be called, and `naming`
+    gives the code of its namespace and class folders no name, so listing it
+    would only warn.
 
     Parameters
     ----------

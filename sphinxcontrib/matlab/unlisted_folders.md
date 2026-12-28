@@ -69,7 +69,7 @@ The exit code is 1. With `"/"` and `"/tools/"` in the search path and the other 
 
 - a folder of either list is never named, and neither are the `+`, `@` and `private/` folders it brings, at any depth;
 - a plain folder below one of those, such as `/+geom/data/` or `/tools/private/old/`, is named when it holds project files, since no list brings it;
-- but a folder below a class folder, such as `/tools/@Shape/helpers/`, is not named when `matlab_version` is R2026a or later: from that release MATLAB calls none of its files, so listing it would only give `mat.not_callable` warnings;
+- but a folder below a class folder, such as `/tools/@Shape/helpers/`, is not named when `matlab_version` is R2026a or later: from that release MATLAB calls none of the files directly in it, so listing it would only give `mat.not_callable` warnings. MATLAB R2026b does call the code of a namespace folder or a class folder inside it, but `naming` gives that code no name at any release (CHF-72), so a build would warn for it too;
 - a folder that holds only files of no file type, such as `/notes/` with text files, is not named;
 - what the exclude patterns match is not named, nor anything below it; that includes `node_modules`, by the default pattern `**/node_modules`. Folders whose name starts with `.` and Sphinx's output are not named either: no walk enters them.
 

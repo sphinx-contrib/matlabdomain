@@ -36,7 +36,10 @@ A folder is printed when it holds a file that the extension documents, a
   list can hold it;
 * a folder below a class folder, such as ``/tools/@Shape/helpers/``, is not
   printed when :confval:`matlab_version` is R2026a or later: from that release
-  MATLAB calls none of its files.
+  MATLAB calls none of the files directly in it. MATLAB does call the code of a
+  namespace folder or a class folder inside it, such as
+  ``/tools/@Shape/helpers/+ns/``, but the extension does not document that
+  code, so the folder is not printed for it either.
 
 The folders come in the order of their names, as ``genpath`` gives them. That
 order is right for :confval:`matlab_src_off_path_folders`. For
