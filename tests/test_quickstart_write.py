@@ -52,6 +52,7 @@ from sphinxcontrib.matlab.quickstart.write import (
     Ran,
     Written,
     append_lines,
+    batch_file,
     git_state,
     install_lines,
     missing_lines,
@@ -62,7 +63,7 @@ from sphinxcontrib.matlab.quickstart.write import (
     run_uv,
     shell,
     uv_commands,
-    uv_found,
+    uv_path,
     write_files,
 )
 from sphinxcontrib.matlab.walk import DEFAULT_EXCLUDE
@@ -587,6 +588,16 @@ def test_render_adds_no_path_of_this_machine():
         )
 
 
+PROJECT = {
+    "data/plot_it.m": "function plot_it()\n% Plot.\nend\n",
+    "src/+pkg/tool.m": "function tool(x)\n% Do a thing.\n%\n% Args:\n"
+    "%   x: The input.\nend\n",
+    "src/helper.m": "function helper()\n% Help.\nend\n",
+    "src/helper.md": "# Helper notes\n\nText.\n",
+}
+"""A project that the folder of `CONTEXT` documents."""
+
+
 @pytest.mark.parametrize(
     "context",
     [
@@ -597,13 +608,7 @@ def test_render_adds_no_path_of_this_machine():
 )
 def test_a_rendered_folder_builds_without_a_warning(tmp_path, context):
     """CH-QSTART-05 as a unit: the API pages, then a nitpicky build."""
-    project = {
-        "data/plot_it.m": "function plot_it()\n% Plot.\nend\n",
-        "src/+pkg/tool.m": "function tool(x)\n% Do a thing.\n%\n% Args:\n"
-        "%   x: The input.\nend\n",
-        "src/helper.m": "function helper()\n% Help.\nend\n",
-        "src/helper.md": "# Helper notes\n\nText.\n",
-    }
+    project = dict(PROJECT)
     if context.submodules:
         # A submodule's file that does not parse: conf.py leaves it out.
         project[".gitmodules"] = '[submodule "lib"]\n\tpath = ext/lib\n'
@@ -629,6 +634,46 @@ def test_a_rendered_folder_builds_without_a_warning(tmp_path, context):
     page = (tmp_path / "html" / "index.html").read_text(encoding="utf-8")
     assert "API reference" in page
     assert ("Contributing" in page) == (context.guide and context.markdown)
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or shutil.which("make") is None,
+    reason="GNU Make; Windows has make.bat, with a test of its own",
+)
+def test_the_plain_makefile_runs_with_gnu_make_and_no_uv(tmp_path):
+    """F8: the commands of the report run through the rendered Makefile."""
+    put(tmp_path, PROJECT)
+    docs = put(tmp_path / "docs", render(replace(CONTEXT, submodules=False)))
+    # A PATH of this Python's sphinx-build and scmd and of make, and no uv.
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    scripts = Path(sys.executable).parent
+    for name, found in (
+        ("sphinx-build", scripts / "sphinx-build"),
+        ("scmd", scripts / "scmd"),
+        ("make", Path(shutil.which("make") or "make")),
+    ):
+        (bin_ / name).symlink_to(found)
+    path = str(bin_)
+    assert shutil.which("uv", path=path) is None
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(("COV_CORE", "COVERAGE", "SPHINXOPTS"))
+    }
+    env["PATH"] = path
+    for command in (
+        ["make", "apidoc"],
+        ["make", "clean", "html", "SPHINXOPTS=-n -W"],
+        ["make", "apidoc-check"],
+        ["make", "matlab-api-check"],
+    ):
+        done = subprocess.run(
+            command, cwd=docs, env=env, capture_output=True, text=True, check=False
+        )
+        assert done.returncode == 0, (command, done.stdout + done.stderr)
+    assert (docs / "_build" / "html" / "API" / "index.html").exists()
+    assert (docs / "_build" / "matlab-api-check" / "api-check.txt").exists()
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
@@ -1059,7 +1104,7 @@ def test_run_uv_runs_the_command_in_the_root(tmp_path, monkeypatch, status):
     monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
     root = tmp_path / "project"
     root.mkdir()
-    assert uv_found()
+    assert uv_path() is not None
     ran = run_uv(("uv", "add", "--frozen", "--group", "docs", "furo"), root)
     assert ran == Ran(status, "out é\nerr")
     assert recorded(log) == [
@@ -1069,10 +1114,49 @@ def test_run_uv_runs_the_command_in_the_root(tmp_path, monkeypatch, status):
 
 def test_uv_that_is_not_found(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path))
-    assert not uv_found()
+    assert uv_path() is None
     ran = run_uv(("uv", "add"), tmp_path)
     assert ran.status == 127
     assert ran.output
+
+
+@pytest.mark.parametrize(
+    ("program_path", "batch"),
+    [
+        ("C:/bin/uv.exe", False),
+        ("C:/bin/uv.bat", True),
+        ("C:/bin/uv.CMD", True),
+        ("/usr/bin/uv", False),
+        ("/opt/uv.cmd/uv", False),
+        ("C:/bin/uv.bat.exe", False),
+    ],
+)
+def test_a_batch_file(program_path, batch):
+    assert batch_file(program_path) is batch
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe runs batch files")
+def test_what_cmd_exe_does_to_a_requirement(tmp_path, monkeypatch):
+    """Why a batch-file uv is not run (F6): the requirement does not arrive.
+
+    subprocess starts a batch file through cmd.exe, which reads ``>`` as a
+    redirection: the program gets ``sphinx``, and a file ``=8.0`` is made in
+    the working folder.
+    """
+    bin_ = tmp_path / "bin"
+    log = tmp_path / "log.txt"
+    program(bin_, "uv", RECORDER.format(log=str(log), status=0))
+    monkeypatch.setenv("PATH", str(bin_))
+    root = tmp_path / "project"
+    root.mkdir()
+    found = uv_path()
+    assert found is not None
+    assert batch_file(found)
+    run_uv(("uv", "add", "sphinx>=8.0"), root)
+    arguments = recorded(log)[0][0]
+    assert arguments != ["add", "sphinx>=8.0"]
+    assert arguments == ["add", "sphinx"]
+    assert (root / "=8.0").exists()
 
 
 def git_program(state: dict[str, tuple[int, str]]) -> str:

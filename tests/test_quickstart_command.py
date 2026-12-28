@@ -677,6 +677,11 @@ def made_up_uv(tmp_path, monkeypatch, status=0):
         ("dry-run", "Would run:\n"),
         ("no-git", "Not in a git repository; run:\n"),
         ("no-uv", "uv was not found; run:\n"),
+        (
+            "batch-uv",
+            "uv is a batch file here, and cmd.exe would read the < and > of its "
+            "arguments; run:\n",
+        ),
         # uv would look for a pyproject.toml above ROOT and edit that one.
         ("no-pyproject", "Install the docs dependencies:\n  uv init --bare\n"),
     ],
@@ -691,7 +696,13 @@ def test_a_uv_project_that_runs_no_uv(
         repository(root)
     log = made_up_uv(tmp_path, monkeypatch)
     if case == "no-uv":
-        monkeypatch.setattr(command.write, "uv_found", lambda: False)
+        monkeypatch.setattr(command.write, "uv_path", lambda: None)
+    elif case == "batch-uv" and sys.platform == "win32":
+        # A real uv.cmd, first on PATH: the made-up uv of Windows is a .bat.
+        bat = tmp_path / "bin" / "uv.bat"
+        bat.rename(bat.with_suffix(".cmd"))
+    elif case == "batch-uv":
+        monkeypatch.setattr(command.write, "uv_path", lambda: str(log) + ".CMD")
     assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
     out = capsys.readouterr().out
     assert f"{header}  uv add --frozen --group docs " in out
@@ -703,8 +714,10 @@ def test_uv_add(root, tmp_path, monkeypatch, capsys, status):
     repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
     log = made_up_uv(tmp_path, monkeypatch, status)
     installed(monkeypatch, "editable", "/src/matlabdomain")
-    # On Windows the made-up uv is a .bat, and cmd.exe reads the < and > of
-    # "sphinx>=8.0" as redirections; the real uv is an .exe.
+    # On Windows the made-up uv is a .bat, which a run does not start, and
+    # cmd.exe reads the < and > of "sphinx>=8.0" as redirections; the real uv
+    # is an .exe.
+    monkeypatch.setattr(command.write, "batch_file", lambda _program: False)
     monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
     code = run("-q")
     out, err = capsys.readouterr()

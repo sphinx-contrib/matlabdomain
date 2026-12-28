@@ -720,9 +720,24 @@ def git_state(root: Path) -> GitState:
     return GitState(work_tree=True, author=author, dirty=dirty, submodules=submodules)
 
 
-def uv_found() -> bool:
-    """Return whether ``uv`` is on ``PATH``."""
-    return shutil.which("uv") is not None
+BATCH_SUFFIXES = (".bat", ".cmd")
+"""The suffixes of a batch file, which ``cmd.exe`` runs, in any letter case."""
+
+
+def uv_path() -> str | None:
+    """Return the ``uv`` found first on ``PATH``, or `None`."""
+    return shutil.which("uv")
+
+
+def batch_file(program: str) -> bool:
+    """Return whether a program is a batch file.
+
+    Windows runs a batch file through ``cmd.exe``, which reads ``<``, ``>``,
+    ``|`` and ``&`` in its arguments as its own: ``sphinx>=8.0`` would become
+    ``sphinx`` and a file named ``=8.0``. No quoting of ``subprocess`` keeps
+    them.
+    """
+    return PurePath(program).suffix.lower() in BATCH_SUFFIXES
 
 
 def run_uv(command: Sequence[str], root: Path) -> Ran:

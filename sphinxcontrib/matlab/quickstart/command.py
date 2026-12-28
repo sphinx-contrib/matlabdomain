@@ -604,8 +604,13 @@ def _dependencies(run: _Run) -> bool:
             header = "Would run:"
         elif not run.git.work_tree:
             header = "Not in a git repository; run:"
-        elif not write.uv_found():
+        elif (uv := write.uv_path()) is None:
             header = "uv was not found; run:"
+        elif write.batch_file(uv):
+            header = (
+                "uv is a batch file here, and cmd.exe would read the < and > of "
+                "its arguments; run:"
+            )
         else:
             for command, line in zip(commands, shown, strict=True):
                 _say(f"Running {line}")
