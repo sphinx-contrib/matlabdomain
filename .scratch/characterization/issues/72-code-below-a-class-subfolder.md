@@ -1,6 +1,6 @@
 # The code of a namespace or class folder below a class folder's subfolder has no name
 
-Status: needs-triage
+Status: ready-for-agent
 
 Found by the agent review of PR 427 (finding 2 of the user pass, round 1). It is not from that PR: `naming` has had the rule since PR 26.
 
@@ -19,7 +19,7 @@ class(K2())       % K2
 h()               % MATLAB:UndefinedFunction, for helpers/h.m
 ```
 
-So R2026b calls the code of the namespace folder and the class folder, and none of the files directly in the folder, as `class_subfolders_callable` says. No release before R2026a was run.
+So R2026b calls the code of the namespace folder and the class folder, and none of the files directly in the folder, as `class_subfolders_callable` says. R2025b Update 5, on Linux, run the same way on 2026-12-28, calls all three, `h` too, as `class_subfolders_callable` says for a release before R2026a.
 
 ## To decide
 
@@ -29,3 +29,5 @@ Whether 1.0 gives such code its MATLAB name (`ns.x10`, `K2`), and from which rel
 - `walk.unlisted_folders` prints such a folder when it brings code of a namespace or class folder, and the page `unlisted-folders.rst` says so.
 
 ## Comments
+
+- 2026-12-28, decided by the maintainer: a fix. Match MATLAB: such code gets its MATLAB name (`ns.x10`, `K2`) where MATLAB calls it (run in R2025b and R2026b; R2024a to R2025a not yet), and `scmd unlisted-folders` prints a folder below a class folder's subfolder when it brings such code. Not built in PR 33 (#427).

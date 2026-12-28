@@ -351,7 +351,9 @@ New commands:
 * ``scmd unlisted-folders`` prints the folders of MATLAB code that are in
   neither :confval:`matlab_src_search_path` nor
   :confval:`matlab_src_off_path_folders`, as lines to paste into one of them,
-  and exits with 1 when there are any, for a check in CI. See
+  and exits with 1 when there are any, or when a folder cannot be read, for a
+  check in CI. A folder of sidecar docs only is printed when
+  :confval:`matlab_src_sidecar_suffixes` has their suffix. See
   :doc:`user-guide/unlisted-folders`.
 
 Fixed:

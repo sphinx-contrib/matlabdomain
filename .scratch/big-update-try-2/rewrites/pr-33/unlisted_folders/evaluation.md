@@ -38,3 +38,12 @@ The questions are frozen, so these notes stand beside them. From the contract pa
 - **Key point Q6 (c) is wrong in part.** An error is the line `<prog>: error: <message>`, with the message printed as it is, so it is not always one line: a `conf.py` that fails gives Sphinx's traceback over several lines. The page says so. An answer that gives what the page says is right on (c).
 - **Key point Q4 (c) is out of date.** Since 038ae5ec the command checks `matlab_src_search_path` itself, before `config.project_settings`, and its error is one line that says to set `matlab_src_search_path = []` and run the command again. It no longer passes on `config`'s error with the MATLAB code of the export.
 - **The sources of Q1 and Q4 name a test that was renamed.** `test_an_error_of_conf_py_is_one_line_and_exit_code_2` is `test_an_error_of_conf_py_is_an_error_line_and_exit_code_2` since 112ac147, in `tests/test_unlisted_folders.py`.
+
+## Notes after the maintainer's review
+
+Decided by the maintainer on 2026-12-28, after the agent review:
+
+- **Key point Q1 (b) is incomplete now.** A folder that cannot be read also gives the exit code 1, with a line on stderr that names it. An answer that gives only "1 when some are printed" is still right on (b) for what it says.
+- **Key point Q2 (a) is incomplete now.** A folder of sidecar docs only is printed when `matlab_src_sidecar_suffixes` has their suffix, so "a folder that holds no project file is not printed" holds only without that suffix.
+- **Key point Q6 (a) is out of date.** The count line is `<prog>: <n> folders in no list; ...`, without "with MATLAB code", since a printed folder may hold only sidecar docs. A second kind of line names a folder that cannot be read.
+- **Key point Q5 (a)** holds for a tree in which every folder can be read.

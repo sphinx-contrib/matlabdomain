@@ -13,7 +13,7 @@ MATLAB code and is in no list, as a line to paste into one of the lists:
    $ scmd unlisted-folders docs
        "/examples/basic/",
        "/legacy/",
-   scmd unlisted-folders: 2 folders with MATLAB code in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in docs/conf.py.
+   scmd unlisted-folders: 2 folders in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in docs/conf.py.
 
 The argument is the folder of ``conf.py``. The command needs no MATLAB and
 writes nothing, and no build runs it.
@@ -29,6 +29,9 @@ A folder is printed when it holds a file that the extension documents, a
 * a plain folder below one of them, such as ``/tools/+geom/data/``, is printed
   when it holds code, since no listed folder brings it;
 * a folder with no MATLAB code, such as one of text files, is not printed;
+* a folder of :doc:`sidecar docs <sidecars>` only, such as ``/guides/`` with
+  ``intro.md``, is printed when :confval:`matlab_src_sidecar_suffixes` has
+  their suffix: listing it brings them into the build;
 * nothing that :confval:`matlab_src_exclude_patterns` matches is printed, by
   default ``node_modules`` too, nor anything below a folder whose name starts
   with ``.``, nor Sphinx's output folders;
@@ -78,9 +81,17 @@ A check in CI
 -------------
 
 The exit code is 0 when every folder of MATLAB code is in a list, 1 when the
-command prints some, and 2 for an error, such as a ``conf.py`` that cannot be
-read or a wrong value. So a CI job fails when a new folder was not added. In
-GitHub Actions:
+command prints some or a folder cannot be read, and 2 for an error, such as a
+``conf.py`` that cannot be read or a wrong value. So a CI job fails when a new
+folder was not added, and when it cannot see a folder: the folders below it
+could be in no list. Make such a folder readable, or put it into
+:confval:`matlab_src_exclude_patterns`; the command names it:
+
+.. code-block:: text
+
+   scmd unlisted-folders: /closed/ cannot be read, so the folders below it are not known; make it readable, or exclude it in matlab_src_exclude_patterns.
+
+In GitHub Actions:
 
 .. code-block:: yaml
 
@@ -92,7 +103,8 @@ A folder that the docs should leave out goes into
 
 The command prints its warnings as a build does: a listed folder that does not
 exist, a folder that cannot be read. ``suppress_warnings`` in ``conf.py``
-hides them. A warning does not change the exit code.
+hides them. A warning does not change the exit code; the line that names a
+folder that cannot be read is no warning, and stays.
 
 Reference
 ---------

@@ -2,11 +2,11 @@
 
 ## Purpose
 
-`scmd unlisted-folders docs` finds the folders of MATLAB code that the docs leave out. It prints each folder below the **project root** that holds MATLAB code and is in neither `matlab_src_search_path` nor `matlab_src_off_path_folders`, as a line to paste into one of the two lists. A project runs it to write its first lists, and in CI to see that a new folder of code was not forgotten: it exits with 1 while there is one.
+`scmd unlisted-folders docs` finds the folders of MATLAB code that the docs leave out. It prints each folder below the **project root** that holds MATLAB code, or sidecar docs of the suffixes that `matlab_src_sidecar_suffixes` sets, and is in neither `matlab_src_search_path` nor `matlab_src_off_path_folders`, as a line to paste into one of the two lists. A project runs it to write its first lists, and in CI to see that a new folder of code was not forgotten: it exits with 1 while there is one, and while a folder cannot be read, since what is below it is not known.
 
 It promises three things a reviewer can check:
 
-- **Pasting is enough.** Paste every line it prints into one of the two lists, either one, and the next run prints nothing and exits with 0.
+- **Pasting is enough.** Paste every line it prints into one of the two lists, either one, and the next run prints nothing and exits with 0, when every folder can be read.
 - **It names only what a list is missing.** No folder that a listed folder already brings, none that the exclude patterns match, none that no list could hold.
 - **It changes nothing.** It writes no file, runs no other program and needs no MATLAB. No build runs it.
 
@@ -61,16 +61,16 @@ The exit code is 1. With `"/"` and `"/tools/"` in the search path and the other 
 3. **The settings.** `matlab_src_code_project_root` is required, and so is `matlab_src_search_path`: `[]` is enough, and is how a new project starts. Without it, the command's own error says to set it to `[]` and run the command again; it does not pass on `config`'s, which holds the MATLAB code that exports the search path, since the command is the way to write the first lists without MATLAB. Then `config.project_settings` makes the settings and checks the lists against the disk, as a build does.
 4. **The walk.** Inside a `count_warnings` block with the `suppress_warnings` of `conf.py`, it gives the `mat.config` warnings of step 2 to `reporting.warn_all` with `PREFIX`, calls `walk.unlisted_folders`, and gives the walk's warnings to `reporting.warn_all`.
 5. **The lines.** It prints one line on stdout for each folder that `walk.unlisted_folders` names and that a list can hold, as `config.folder_list` decides. A folder it refuses, such as one named `resources` or, on Linux and macOS, one with a backslash in its name, is left out: no list can hold it, so no build can document its files.
-6. **The end.** With some lines printed, one line on stderr says how many and where to paste them, and `main` returns 1. With none, it prints nothing more and returns 0.
+6. **The end.** With some lines printed, one line on stderr says how many and where to paste them. Then one line on stderr names each folder that `walk.unlisted_folders` could not read, in the same order as the folders. `main` returns 1 when it printed a folder or named one that cannot be read, else 0. A folder that cannot be read fails the run as it fails the API check: the folders below it could be in no list. The way out is to make it readable or to exclude it.
 
 ### Which folders
 
-`walk.unlisted_folders` walks every folder below the root that the exclude patterns do not match. It names each folder that brings a project file, by `naming.bringing_folder`, and is in neither list. So:
+`walk.unlisted_folders` walks every folder below the root that the exclude patterns do not match. It names each folder that brings a project file, or a sidecar doc of `matlab_src_sidecar_suffixes`, by `naming.bringing_folder`, and is in neither list. So:
 
 - a folder of either list is never named, and neither are the `+`, `@` and `private/` folders it brings, at any depth;
 - a plain folder below one of those, such as `/+geom/data/` or `/tools/private/old/`, is named when it holds project files, since no list brings it;
-- but a folder below a class folder, such as `/tools/@Shape/helpers/`, is not named when `matlab_version` is R2026a or later: from that release MATLAB calls none of the files directly in it, so listing it would only give `mat.not_callable` warnings. MATLAB R2026b does call the code of a namespace folder or a class folder inside it, but `naming` gives that code no name at any release (CHF-72), so a build would warn for it too;
-- a folder that holds only files of no file type, such as `/notes/` with text files, is not named;
+- but a folder below a class folder, such as `/tools/@Shape/helpers/`, is not named when `matlab_version` is R2026a or later: from that release MATLAB calls none of the files directly in it, so listing it would only give `mat.not_callable` warnings. MATLAB R2026b does call the code of a namespace folder or a class folder inside it, but `naming` gives that code no name at any release, so a build would warn for it too. CHF-72 is to match MATLAB;
+- a folder that holds only files of no file type, such as `/notes/` with text files, is not named; a folder that holds only sidecar docs, such as `/guides/intro.md`, is named when `.md` is in `matlab_src_sidecar_suffixes`, since listing it brings them into the build. The walk takes no sidecar doc in the Sphinx source folder or in a folder with its own `conf.py`, and `README.*` and the other names of the default exclude patterns are none;
 - what the exclude patterns match is not named, nor anything below it; that includes `node_modules`, by the default pattern `**/node_modules`. Folders whose name starts with `.` and Sphinx's output are not named either: no walk enters them.
 
 ### The lines
@@ -86,9 +86,9 @@ stdout holds only the lines, so `scmd unlisted-folders docs > folders.txt` gives
 ## Invariants
 
 - The command writes nothing and runs no other program.
-- With the lines of a run pasted into one of the two lists, a run on the same tree prints no line and returns `EXIT_OK`.
+- With the lines of a run pasted into one of the two lists, a run on the same tree prints no line and returns `EXIT_OK`, when no folder of the tree is unreadable.
 - stdout holds only the lines.
-- The exit code is `EXIT_OK`, `EXIT_PROBLEMS` or `EXIT_USAGE`. A warning never changes it.
+- The exit code is `EXIT_OK`, `EXIT_PROBLEMS` or `EXIT_USAGE`. A warning never changes it: a folder that cannot be read gives `EXIT_PROBLEMS` by the command's own line, and its `mat.parse_error` warning is printed too, and hidden by `suppress_warnings` as any warning.
 - For one tree and one `conf.py` the output is the same on every run.
 - Nothing here is recursive.
 
@@ -98,7 +98,8 @@ The lines of this section go to stderr; stdout holds only the lines of the folde
 
 | Condition                                                       | Text                                                                                                                                                                                                                     | Exit code |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| some folders are printed                                        | `<prog>: <n> folders with MATLAB code in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in <docs>/conf.py.`                                                                         | 1         |
+| some folders are printed                                        | `<prog>: <n> folders in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in <docs>/conf.py.`                                                                                          | 1         |
+| a folder cannot be read, one line for each                      | `<prog>: <folder> cannot be read, so the folders below it are not known; make it readable, or exclude it in matlab_src_exclude_patterns.`                                                                                | 1         |
 | `docs` has no `conf.py`                                         | `<prog>: error: '<docs>' has no conf.py.`, with `docs` as given, with `/`                                                                                                                                                | 2         |
 | `conf.py` fails, or has an unknown or removed `matlab_*` name   | `<prog>: error: ` and the text of `command.read_conf`                                                                                                                                                                    | 2         |
 | a bad value of a row of the source                              | `<prog>: error: ` and the text of `config`                                                                                                                                                                               | 2         |
