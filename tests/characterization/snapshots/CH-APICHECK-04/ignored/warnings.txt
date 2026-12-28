@@ -1,0 +1,3 @@
+<src>/src/NotZip.mlapp:1: WARNING: [sphinxcontrib-matlabdomain] /NotZip.mlapp is not a zip container; it is left out of folder listings and API pages. [mat.parse_error]
+<src>/src/broken.m:1: WARNING: [sphinxcontrib-matlabdomain] /broken.m has a syntax error; it is documented as far as it could be read. [mat.invalid_matlab]
+<src>/src/broken.m:1: WARNING: [sphinxcontrib-matlabdomain] /broken.m (broken): has no example section in its help (such as "Example:") [example] [mat.api_check]

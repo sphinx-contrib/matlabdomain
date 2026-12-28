@@ -96,7 +96,7 @@ class ApiCheckBuilder(Builder):
                 parsed.append((record, warnings))
         outcomes.extend(_check_sidecars(project, self.env, chosen, settings, ignore))
         outcomes.extend(
-            rules.UNREADABLE_FOLDER
+            rules.unreadable_folder(folder.reference, folder.path)
             for folder in project.index.folders.values()
             if folder.unreadable
         )
@@ -269,7 +269,7 @@ def _log(
     parsed: list[tuple[FileRecord, tuple[ProjectWarning, ...]]],
     report: rules.Report,
 ) -> None:
-    """Log the parse warnings no page gave, the unmatched entries and the findings."""
+    """Log parse warnings no page gave, the unchecked, the unmatched, the findings."""
     rendered = {
         reference for files in project.records.rendered.values() for reference in files
     }
@@ -278,6 +278,8 @@ def _log(
             for warning in warnings:
                 if warning.path == record.path:
                     reporting.warn(warning)
+    for unchecked in report.unchecked:
+        reporting.warn(unchecked.warning(), error=True)
     ignore_unmatched = (
         report.selection is not None and report.selection.ignore_unmatched
     )

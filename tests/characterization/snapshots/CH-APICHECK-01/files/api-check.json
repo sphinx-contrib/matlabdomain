@@ -17,7 +17,7 @@
       "function": 4,
       "class": 2,
       "method": 3,
-      "property": 4,
+      "attribute": 4,
       "event": 0,
       "script": 1,
       "application": 1,
@@ -82,7 +82,7 @@
     {
       "reference": "/+demo/+geometry/Point.m",
       "name": "demo.geometry.Point",
-      "kind": "class",
+      "object_type": "class",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -91,7 +91,7 @@
     {
       "reference": "/+demo/+geometry/distance.m",
       "name": "demo.geometry.distance",
-      "kind": "function",
+      "object_type": "function",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -100,7 +100,7 @@
     {
       "reference": "/+demo/+geometry/distance.m",
       "name": "demo.geometry.distance",
-      "kind": "function",
+      "object_type": "function",
       "rule": "inputs",
       "severity": "error",
       "line": 1,
@@ -109,7 +109,7 @@
     {
       "reference": "/+demo/+geometry/distance.m",
       "name": "demo.geometry.distance",
-      "kind": "function",
+      "object_type": "function",
       "rule": "outputs",
       "severity": "error",
       "line": 1,
@@ -118,7 +118,7 @@
     {
       "reference": "/+demo/@Shape/Shape.m",
       "name": "demo.Shape",
-      "kind": "class",
+      "object_type": "class",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -127,7 +127,7 @@
     {
       "reference": "/+demo/@Shape/Shape.m.Shape",
       "name": "demo.Shape.Shape",
-      "kind": "method",
+      "object_type": "method",
       "rule": "inputs",
       "severity": "error",
       "line": 12,
@@ -136,7 +136,7 @@
     {
       "reference": "/+demo/@Shape/area.m",
       "name": "demo.Shape.area",
-      "kind": "method",
+      "object_type": "method",
       "rule": "method-example",
       "severity": "warning",
       "line": 1,
@@ -145,7 +145,7 @@
     {
       "reference": "/+demo/@Shape/area.m",
       "name": "demo.Shape.area",
-      "kind": "method",
+      "object_type": "method",
       "rule": "outputs",
       "severity": "error",
       "line": 1,
@@ -154,7 +154,7 @@
     {
       "reference": "/+demo/@Shape/scale.m",
       "name": "demo.Shape.scale",
-      "kind": "method",
+      "object_type": "method",
       "rule": "method-example",
       "severity": "warning",
       "line": 1,
@@ -163,7 +163,7 @@
     {
       "reference": "/+demo/@Shape/scale.m",
       "name": "demo.Shape.scale",
-      "kind": "method",
+      "object_type": "method",
       "rule": "inputs",
       "severity": "error",
       "line": 1,
@@ -172,7 +172,7 @@
     {
       "reference": "/+demo/@Shape/scale.m",
       "name": "demo.Shape.scale",
-      "kind": "method",
+      "object_type": "method",
       "rule": "outputs",
       "severity": "error",
       "line": 1,
@@ -181,7 +181,7 @@
     {
       "reference": "/run_demo.m",
       "name": "run_demo",
-      "kind": "script",
+      "object_type": "script",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -190,7 +190,7 @@
     {
       "reference": "/utils/lerp.m",
       "name": "lerp",
-      "kind": "function",
+      "object_type": "function",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -199,7 +199,7 @@
     {
       "reference": "/utils/lerp.m",
       "name": "lerp",
-      "kind": "function",
+      "object_type": "function",
       "rule": "inputs",
       "severity": "error",
       "line": 1,
@@ -208,7 +208,7 @@
     {
       "reference": "/utils/lerp.m",
       "name": "lerp",
-      "kind": "function",
+      "object_type": "function",
       "rule": "outputs",
       "severity": "error",
       "line": 1,
@@ -217,7 +217,7 @@
     {
       "reference": "/utils/private/check_range.m",
       "name": "check_range",
-      "kind": "function",
+      "object_type": "function",
       "rule": "example",
       "severity": "warning",
       "line": 1,
@@ -226,7 +226,7 @@
     {
       "reference": "/utils/private/check_range.m",
       "name": "check_range",
-      "kind": "function",
+      "object_type": "function",
       "rule": "inputs",
       "severity": "error",
       "line": 1,

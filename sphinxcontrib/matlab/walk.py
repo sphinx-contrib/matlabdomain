@@ -1038,3 +1038,85 @@ def code_folders(
     walked = _Walk(listless, root, file_types, _Genpath(listless)).run()
     folders = {bringing_folder(found.file.reference) for found in walked.files}
     return tuple(sorted(folders, key=lambda folder: folder.folders))
+
+
+def _below_a_class_folder(folder: PathReference) -> bool:
+    """Return whether a class folder is among the folders of a reference."""
+    return any(placed.kind is FolderKind.CLASS for placed in placement(folder).folders)
+
+
+class _Everywhere(Selection):
+    """A selection that brings every folder, so the walk sees all the code."""
+
+    def brings(self, folder: PathReference) -> bool:  # noqa: ARG002 - Selection's
+        """Return true: every folder brings its files."""
+        return True
+
+
+@dataclass(frozen=True)
+class Unlisted:
+    """The folders with project files that no list brings, and the warnings.
+
+    Attributes
+    ----------
+    folders : tuple of PathReference
+        The folders, by their names from the root, by code point.
+    warnings : tuple of ProjectWarning
+        Those of the walk, in walk order.
+    unreadable : tuple of PathReference
+        The folders whose entries could not be listed, in the same order:
+        what is below them is not known.
+    """
+
+    folders: tuple[PathReference, ...] = ()
+    warnings: tuple[ProjectWarning, ...] = ()
+    unreadable: tuple[PathReference, ...] = ()
+
+
+def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlisted:
+    """Return the folders below the root whose project files no list brings.
+
+    The walk enters every folder that the exclude patterns do not match. A
+    folder is named when it brings a project file or a sidecar doc of
+    ``settings.sidecar_suffixes``, by `bringing_folder`, and is in neither
+    list. So the namespace, class and private folders that a
+    listed folder brings are never named, and a plain folder below one of
+    them is named when it has project files. A folder below a class folder
+    is not named for a release whose `MatlabVersion.class_subfolders_callable`
+    is false: none of the files directly in it can be called, and `naming`
+    gives the code of its namespace and class folders no name, so listing it
+    would only warn.
+
+    Parameters
+    ----------
+    settings : ProjectSettings
+        The project root, the two lists, the exclude patterns, the source
+        folder and the release.
+    file_types : FileTypes
+        The file types; only their extensions are read.
+
+    Returns
+    -------
+    Unlisted
+        The folders, the warnings and the folders that could not be read;
+        none for a root that is `None` or no folder.
+    """
+    root = settings.root
+    if root is None or not os.path.isdir(root):
+        return Unlisted()
+    walked = _Walk(settings, root, file_types, _Everywhere(settings)).run()
+    listed = {*settings.search_path, *settings.off_path_folders}
+    found = (
+        *(each.file.reference for each in walked.files),
+        *(each.reference for each in walked.sidecars),
+    )
+    folders = {bringing_folder(reference) for reference in found}
+    if not settings.version.class_subfolders_callable:
+        folders = {f for f in folders if not _below_a_class_folder(f)}
+    unreadable = (each.reference for each in walked.folders if each.unreadable)
+    return Unlisted(_by_names(folders - listed), walked.warnings, _by_names(unreadable))
+
+
+def _by_names(folders: Iterable[PathReference]) -> tuple[PathReference, ...]:
+    """Return folders by their names from the root, by code point."""
+    return tuple(sorted(folders, key=lambda folder: folder.folders))

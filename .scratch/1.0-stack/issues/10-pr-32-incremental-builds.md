@@ -6,7 +6,7 @@ Blocked by: 06 (PR 28): the page read again for a member described by hand. The 
 
 In the stack it follows PR 31, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-32-incremental-builds`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -47,6 +47,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-26: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/425.
 - 2026-12-25: branch `1.0-pr-32-incremental-builds`, from PR 31. PRs 30 and 31 are not built and wait for the maintainer. This ticket needs neither: ticket 06 (PR 28), the one that gates it, is merged. Its code came in by merging `1.0-rc` into this branch, since the branch of PR 31 was cut before it. The lessons of the review of PR 29 are added to `lessons.md`; PRs 30 and 31 had no review.
 - 2026-12-25, built. What came out differently than the ticket says, for the maintainer to check:
   - **C7 was fixed before this PR.** `domain.links_moved` compares the namespaces that have one folder only (`0d3492da`), so the pages that link are written again when a namespace gets or loses its second folder. This PR adds the test, which fails without that rule. `page_records.pages_to_write` is not changed, and no stored data grows, so the data version stays.

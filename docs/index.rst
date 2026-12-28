@@ -23,6 +23,7 @@ directives that read the help text of MATLAB files.
    user-guide/quickstart
    user-guide/building
    user-guide/search-path
+   user-guide/unlisted-folders
    user-guide/directives-and-roles
    user-guide/auto-directives
    user-guide/help-text

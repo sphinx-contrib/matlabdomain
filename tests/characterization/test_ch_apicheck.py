@@ -342,16 +342,20 @@ def test_ch_apicheck_03_selection_and_labels(tmp_path, snapshot):
     fixture="apicheck-unparsed",
     intent="files the check cannot parse: an .mlapp that is not a zip and "
     "one with invalid XML are counted as not parsed (with their "
-    "mat.parse_error warnings at the file), while an invalid classdef .m "
-    "is checked as a script without help (mat.invalid_matlab); a passing "
-    "file for comparison",
+    "mat.parse_error warnings at the file), named in api-check.txt and "
+    "logged as mat.api_check errors, and fail the check (exit 1), while an "
+    "invalid classdef .m is checked as a script "
+    "without help (mat.invalid_matlab); a passing file for comparison; "
+    "ignored: the same with an ignore pattern for the apps, exit 0",
     defects=("CHF-22", "CHF-24", "CHF-45"),
 )
 def test_ch_apicheck_04_not_parsed(tmp_path, snapshot):
     """``ok.m`` passes; ``broken.m`` never closes its ``methods`` block.
 
     ``NotZip.mlapp`` holds text and ``BadXml.mlapp`` is a zip whose
-    ``metadata/appMetadata.xml`` is cut off (both written at run time).
+    ``metadata/appMetadata.xml`` is cut off (both written at run time). The
+    two apps fail the check; ``ignored``: the same with an ignore pattern for
+    them, which passes.
     """
     apps = {
         "src/NotZip.mlapp": b"not a zip file",
@@ -362,7 +366,18 @@ def test_ch_apicheck_04_not_parsed(tmp_path, snapshot):
             }
         ),
     }
-    snapshot(_check(tmp_path, "apicheck-unparsed", files=apps))
+    snapshot(
+        {
+            **_check(tmp_path, "apicheck-unparsed", files=apps),
+            **_check(
+                tmp_path,
+                "apicheck-unparsed",
+                "ignored",
+                {"matlab_api_check_ignore_patterns": ["*.mlapp"]},
+                apps,
+            ),
+        }
+    )
 
 
 def _skip_if_root() -> None:
@@ -432,7 +447,10 @@ def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
     fixture="apicheck-unparsed",
     intent="an unreadable file (chmod 000) is counted as unreadable, with "
     "its mat.parse_error warning; an unreadable folder is counted as "
-    "unreadable too, and the check fails",
+    "unreadable too; both are named in api-check.txt and logged as "
+    "mat.api_check errors, and the check fails; "
+    "ignored: only the file cannot be read, and an ignore pattern names it, "
+    "exit 0",
     defects=("CHF-44",),
     note="POSIX only; skipped as root",
 )
@@ -440,7 +458,8 @@ def test_ch_apicheck_06_unreadable(tmp_path, snapshot):
     """``ok.m``, ``locked.m`` and ``closed/inner.m``.
 
     ``locked.m`` and the folder ``closed/`` get no permissions, restored after
-    the build.
+    the build. ``ignored``: only ``locked.m`` cannot be read, and an ignore
+    pattern names it, so the check passes.
     """
     skip_unless_posix("chmod 000")
     _skip_if_root()
@@ -449,14 +468,21 @@ def test_ch_apicheck_06_unreadable(tmp_path, snapshot):
         "src/locked.m": body.format("locked"),
         "src/closed/inner.m": body.format("inner"),
     }
-    src = _copy("apicheck-unparsed", tmp_path, files, ["src/broken.m"])
-    locked = [src / "src" / "locked.m", src / "src" / "closed"]
-    try:
-        for path in locked:
-            path.chmod(0)
-        conf = {"matlab_src_search_path": ["/", "/closed/"]}
-        result = build(src, tmp_path, builder=BUILDER, conf=conf, pages=())
-    finally:
-        for path in locked:
-            path.chmod(0o755 if path.is_dir() else 0o644)
-    snapshot(_reports(result))
+    conf = {"matlab_src_search_path": ["/", "/closed/"]}
+    ignored = {**conf, "matlab_api_check_ignore_patterns": ["/locked.m"]}
+    reports: dict[str, str] = {}
+    for case, settings, closed in (("", conf, True), ("ignored", ignored, False)):
+        folder = tmp_path / case if case else tmp_path
+        src = _copy("apicheck-unparsed", folder, files, ["src/broken.m"])
+        locked = [src / "src" / "locked.m"]
+        if closed:
+            locked.append(src / "src" / "closed")
+        try:
+            for path in locked:
+                path.chmod(0)
+            result = build(src, folder, builder=BUILDER, conf=settings, pages=())
+        finally:
+            for path in locked:
+                path.chmod(0o755 if path.is_dir() else 0o644)
+        reports |= _reports(result, case, json=not case)
+    snapshot(reports)

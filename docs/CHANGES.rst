@@ -320,8 +320,11 @@ New builder:
 
 * ``matlab-api-check`` checks the help text of every public object and the
   sidecar docs, writes ``api-check.txt`` and ``api-check.json``, logs each
-  finding and exits with status 1 when the check fails, for CI. A file or a
-  folder that cannot be read fails the check. See
+  finding and exits with status 1 when the check fails, for CI. A file that
+  cannot be read or parsed, such as a damaged app, fails the check, and so
+  does a folder that cannot be read; the log has an error for each, and an
+  ignore pattern lets such a file pass.
+  Each finding of ``api-check.json`` names its ``object_type``. See
   :doc:`user-guide/api-check`.
 
 New commands:
@@ -345,6 +348,13 @@ New commands:
   copies them into a project, for GitHub Copilot, Claude or Codex. The skill
   ``setting-up-a-project`` tells an agent how to set up the docs of a project
   with ``scmd quickstart``. See :doc:`user-guide/skills`.
+* ``scmd unlisted-folders`` prints the folders of MATLAB code that are in
+  neither :confval:`matlab_src_search_path` nor
+  :confval:`matlab_src_off_path_folders`, as lines to paste into one of them,
+  and exits with 1 when there are any, or when a folder cannot be read, for a
+  check in CI. A folder of sidecar docs only is printed when
+  :confval:`matlab_src_sidecar_suffixes` has their suffix. See
+  :doc:`user-guide/unlisted-folders`.
 
 Fixed:
 

@@ -490,8 +490,6 @@ HIDDEN = "hidden"
 UNREADABLE = "unreadable"
 NOT_PARSED = "not_parsed"
 NOT_SELECTED = "not_selected"
-PROPERTY = "property"
-"""The group of properties; the object type ``attribute`` covers more."""
 
 _REASONS = (IGNORED, HIDDEN, UNREADABLE, NOT_PARSED, NOT_SELECTED)
 
@@ -509,8 +507,8 @@ class Finding:
         The file, member or sidecar doc.
     matlab_name : str or None
         Its MATLAB name.
-    group : str
-        What the object is counted as.
+    object_type : str
+        The name of its object type.
     rule : str
         The rule.
     severity : str
@@ -525,7 +523,7 @@ class Finding:
 
     reference: PathReference
     matlab_name: str | None
-    group: str
+    object_type: str
     rule: str
     severity: str
     message: str
@@ -545,6 +543,38 @@ class Finding:
 
 
 @dataclass(frozen=True)
+class Unchecked:
+    """A file or folder that fails the check without a finding.
+
+    Attributes
+    ----------
+    reference : PathReference
+        Its path reference.
+    path : Path
+        Its absolute path.
+    reason : str
+        `UNREADABLE` or `NOT_PARSED`.
+    """
+
+    reference: PathReference
+    path: Path
+    reason: str
+
+    def message(self) -> str:
+        """Return ``<reference>: <what>, so it is not checked [<reason>]``."""
+        what = "cannot be read" if self.reason == UNREADABLE else "is not parsed"
+        return f"{self.reference}: {what}, so it is not checked [{self.reason}]"
+
+    def text(self) -> str:
+        """Return the line of the text report, without its line break."""
+        return f"{self.path.as_posix()}: {_ERROR}: {self.message()}"
+
+    def warning(self) -> ProjectWarning:
+        """Return it as a warning that is not yet reported, at its path."""
+        return ProjectWarning(SUBTYPE, self.message(), self.path)
+
+
+@dataclass(frozen=True)
 class Outcome:
     """What one file or sidecar doc adds to the report.
 
@@ -553,13 +583,15 @@ class Outcome:
     findings : tuple of Finding
         Its findings.
     checked : tuple of (str, int)
-        The objects checked, by group.
+        The objects checked, by column.
     not_checked : tuple of (str, int)
         The objects not checked, by reason.
     without_rules : ObjectType or None
         The object type of a file whose object class has no rules.
     file : bool
         False for what is not a file of the ``Selected:`` line.
+    unchecked : Unchecked or None
+        A file or folder that fails the check without a finding.
     """
 
     findings: tuple[Finding, ...] = ()
@@ -567,14 +599,37 @@ class Outcome:
     not_checked: tuple[tuple[str, int], ...] = ()
     without_rules: ObjectType | None = None
     file: bool = True
+    unchecked: Unchecked | None = None
 
 
 def _left_out(reason: str) -> Outcome:
     return Outcome(not_checked=((reason, 1),))
 
 
-UNREADABLE_FOLDER = Outcome(not_checked=((UNREADABLE, 1),), file=False)
-"""The outcome of a folder that could not be read."""
+def _not_checked(target: Target, reason: str) -> Outcome:
+    """Return the outcome of a file that fails the check without a finding."""
+    unchecked = Unchecked(target.reference, target.path, reason)
+    return Outcome(not_checked=((reason, 1),), unchecked=unchecked)
+
+
+def unreadable_folder(reference: PathReference, path: Path) -> Outcome:
+    """Return the outcome of a folder that could not be read.
+
+    Parameters
+    ----------
+    reference : PathReference
+        The folder's path reference.
+    path : Path
+        Its absolute path.
+
+    Returns
+    -------
+    Outcome
+        One `UNREADABLE`, which fails the check; not a file of the
+        ``Selected:`` line.
+    """
+    unchecked = Unchecked(reference, path, UNREADABLE)
+    return Outcome(not_checked=((UNREADABLE, 1),), file=False, unchecked=unchecked)
 
 
 def before_parse(target: Target, ignored: Callable[[str], bool]) -> Outcome | None:
@@ -595,15 +650,15 @@ def before_parse(target: Target, ignored: Callable[[str], bool]) -> Outcome | No
     """
     if not target.selected:
         return _left_out(NOT_SELECTED)
+    if ignored(str(target.reference)):
+        return _left_out(IGNORED)
     if target.unreadable:
-        return _left_out(UNREADABLE)
+        return _not_checked(target, UNREADABLE)
     object_type = target.object_type
     if object_type is not None and not (target.listed and target.callable):
         return _left_out(HIDDEN)
-    if ignored(str(target.reference)):
-        return _left_out(IGNORED)
     if object_type is None:
-        return _left_out(NOT_PARSED)
+        return _not_checked(target, NOT_PARSED)
     object_class = object_type.object_class
     if object_class is None or not issubclass(object_class, _RULED):
         return Outcome(without_rules=object_type)
@@ -619,8 +674,8 @@ class _Collector:
         self.checked: dict[str, int] = {}
         self.not_checked: dict[str, int] = {}
 
-    def count(self, group: str) -> None:
-        self.checked[group] = self.checked.get(group, 0) + 1
+    def count(self, column: str) -> None:
+        self.checked[column] = self.checked.get(column, 0) + 1
 
     def skip(self, reason: str) -> None:
         self.not_checked[reason] = self.not_checked.get(reason, 0) + 1
@@ -639,7 +694,7 @@ class _Subject:
 
     reference: PathReference
     matlab_name: str | None
-    group: str
+    object_type: str
     path: Path
     line: int | None
 
@@ -650,7 +705,7 @@ class _Subject:
                 Finding(
                     self.reference,
                     self.matlab_name,
-                    self.group,
+                    self.object_type,
                     rule,
                     severity,
                     message,
@@ -719,7 +774,8 @@ def _arguments(
 def _method(
     found: _Collector, subject: _Subject, method: Method, *, constructor: bool
 ) -> None:
-    found.count(subject.group)
+    # A static method is counted with the other methods.
+    found.count(model.METHOD.name)
     _describe(found, subject, _METHOD_DESCRIPTION, method.help_text)
     if not constructor:
         _example(found, subject, _METHOD_EXAMPLE, method.help_text)
@@ -733,6 +789,12 @@ def _method(
     )
 
 
+def _type_name(member: Object) -> str:
+    """Return the name of a member's object type; every member has one."""
+    assert member.object_type is not None
+    return member.object_type.name
+
+
 def _members(
     found: _Collector,
     target: Target,
@@ -741,14 +803,14 @@ def _members(
 ) -> None:
     """Check the public members of a class: properties, events, methods."""
     constructor = Path(str(target.reference.file)).stem
-    kinds: tuple[tuple[type[Object], str, str], ...] = (
-        (Property, PROPERTY, _PROPERTY_DESCRIPTION),
-        (Event, model.EVENT.name, _EVENT_DESCRIPTION),
-        (Method, model.METHOD.name, _METHOD_DESCRIPTION),
+    classes: tuple[tuple[type[Object], str], ...] = (
+        (Property, _PROPERTY_DESCRIPTION),
+        (Event, _EVENT_DESCRIPTION),
+        (Method, _METHOD_DESCRIPTION),
     )
-    for kind, group, rule in kinds:
+    for object_class, rule in classes:
         for member in cls.members:
-            if not isinstance(member, kind) or not model.access(member).public:
+            if not isinstance(member, object_class) or not model.access(member).public:
                 continue
             # A method of the class folder is checked through its own file.
             if isinstance(member, Method) and (
@@ -764,11 +826,12 @@ def _members(
             name = target.matlab_name
             if name is not None:
                 name = member_name(name, member.key, target.member_separator)
-            subject = _Subject(reference, name, group, target.path, member.line)
+            object_type = _type_name(member)
+            subject = _Subject(reference, name, object_type, target.path, member.line)
             if isinstance(member, Method):
                 _method(found, subject, member, constructor=member.key == constructor)
                 continue
-            found.count(group)
+            found.count(object_type)
             if not member.help_text:
                 subject.report(
                     found,
@@ -813,9 +876,9 @@ def check_file(
         The findings and counts of the file.
     """
     if unreadable:
-        return _left_out(UNREADABLE)
+        return _not_checked(target, UNREADABLE)
     if any(w.subtype == "parse_error" and w.path == target.path for w in warnings):
-        return _left_out(NOT_PARSED)
+        return _not_checked(target, NOT_PARSED)
     found = _Collector(settings)
     if owner is not None:
         for method in owner.members:
@@ -835,7 +898,7 @@ def check_file(
             return _left_out(HIDDEN)
     elif isinstance(object, ScriptObject):
         subject = replace(subject, line=1)
-    found.count(subject.group)
+    found.count(subject.object_type)
     _describe(found, subject, _DESCRIPTION, object.help_text)
     if isinstance(object, FunctionObject | ClassObject | ScriptObject):
         _example(found, subject, _EXAMPLE, object.help_text)
@@ -855,7 +918,7 @@ def _method_file(
     subject = _Subject(
         target.reference,
         target.matlab_name,
-        model.METHOD.name,
+        _type_name(method),
         target.path,
         method.line,
     )
@@ -885,12 +948,12 @@ def check_sidecar(
         return _left_out(NOT_SELECTED)
     if ignored(str(sidecar.reference)):
         return _left_out(IGNORED)
-    group = model.SIDECAR.name
+    object_type = model.SIDECAR.name
     found = _Collector(settings)
-    found.count(group)
+    found.count(object_type)
     if not any(p.root or p.in_toctree or p.orphan for p in sidecar.pages):
         pages = ", ".join(sorted({page.name for page in sidecar.pages}))
-        _Subject(sidecar.reference, None, group, sidecar.path, None).report(
+        _Subject(sidecar.reference, None, object_type, sidecar.path, None).report(
             found,
             _SIDECAR_DOCUMENTED,
             f"is rendered in {pages}, which no toctree includes"
@@ -908,9 +971,9 @@ def check_sidecar(
         ),
     ):
         what = "shows a missing image" if missing.image else "links to a missing file"
-        _Subject(sidecar.reference, None, group, missing.path, missing.line).report(
-            found, _SIDECAR_LINKS, f"{what}: {missing.target}"
-        )
+        _Subject(
+            sidecar.reference, None, object_type, missing.path, missing.line
+        ).report(found, _SIDECAR_LINKS, f"{what}: {missing.target}")
     return found.outcome()
 
 
@@ -951,6 +1014,9 @@ class Report:
     missing_folders : tuple of MissingFolder
         The folders of the search path and the off-path folders that do not
         exist.
+    unchecked : tuple of Unchecked
+        The files and folders that fail the check without a finding, by the
+        text of their reference.
     """
 
     findings: tuple[Finding, ...]
@@ -964,6 +1030,7 @@ class Report:
     selection: Selection | None = None
     selected: int = 0
     missing_folders: tuple[MissingFolder, ...] = ()
+    unchecked: tuple[Unchecked, ...] = ()
 
     def _by_rule(self) -> dict[str, dict[str, int]]:
         counts = {rule: {_ERROR: 0, _WARNING: 0} for rule in RULES}
@@ -980,6 +1047,7 @@ class Report:
             f"{missing.folder}: {_ERROR}: the folder does not exist [{missing.setting}]"
             for missing in self.missing_folders
         ]
+        lines.extend(each.text() for each in self.unchecked)
         lines.extend(
             f"{u.entry}: {severity}: matches no indexed file or sidecar doc: "
             f"{u.why.value} [selection]"
@@ -1044,7 +1112,7 @@ class Report:
             {
                 "reference": str(f.reference),
                 "name": f.matlab_name,
-                "kind": f.group,
+                "object_type": f.object_type,
                 "rule": f.rule,
                 "severity": f.severity,
                 "line": f.line,
@@ -1061,7 +1129,7 @@ _COLUMNS = (
     (model.FUNCTION.name, model.FUNCTION.plural),
     (model.CLASS.name, model.CLASS.plural),
     (model.METHOD.name, model.METHOD.plural),
-    (PROPERTY, model.ATTRIBUTE.plural),
+    (model.ATTRIBUTE.name, model.ATTRIBUTE.plural),
     (model.EVENT.name, model.EVENT.plural),
     (model.SCRIPT.name, model.SCRIPT.plural),
 )
@@ -1086,7 +1154,7 @@ def _sort_key(outcome: Outcome) -> tuple[bool, str]:
     finding = outcome.findings[0]
     reference = finding.reference
     file = reference.parent if reference.member else reference
-    return finding.group == model.SIDECAR.name, str(file)
+    return finding.object_type == model.SIDECAR.name, str(file)
 
 
 def report(
@@ -1168,11 +1236,18 @@ def report(
     )
     errors = sum(finding.severity == _ERROR for finding in findings)
     unmatched = () if selection is None else selection.unmatched
+    unchecked = tuple(
+        sorted(
+            (o.unchecked for o in outcomes if o.unchecked is not None),
+            key=lambda each: str(each.reference),
+        )
+    )
     failed = bool(
         errors
         or missing_folders
         or (unmatched and selection is not None and not selection.ignore_unmatched)
         or reasons[UNREADABLE]
+        or reasons[NOT_PARSED]
     )
     return Report(
         findings,
@@ -1186,6 +1261,7 @@ def report(
         selection,
         sum(o.file and (NOT_SELECTED, 1) not in o.not_checked for o in outcomes),
         tuple(missing_folders),
+        unchecked,
     )
 
 

@@ -51,12 +51,19 @@ def never(text):
     return False
 
 
-def target(text="/f.m", object_type=model.FUNCTION, **kwargs):
+def target(text="/f.m", object_type: ObjectType | None = model.FUNCTION, **kwargs):
     kwargs.setdefault("matlab_name", Path(text).stem)
     kwargs.setdefault("member_separator", ".")
     return rules.Target(
         reference(text), ROOT / text.removeprefix("/"), object_type, **kwargs
     )
+
+
+CLOSED = rules.unreadable_folder(reference("/closed/"), ROOT / "closed")
+CLOSED_LINE = (
+    "/project/closed: error: /closed/: cannot be read, so it is not checked "
+    "[unreadable]\n"
+)
 
 
 def function(inputs=(), outputs=(), help_text="Do it.\nExample:", line=1):
@@ -308,10 +315,17 @@ def test_config_messages(severities, labels, messages):
     ("changes", "ignored", "expected"),
     [
         pytest.param({"selected": False}, True, "not_selected", id="not-selected"),
-        pytest.param({"unreadable": True}, True, "unreadable", id="unreadable"),
-        pytest.param({"listed": False}, True, "hidden", id="hidden"),
-        pytest.param({"callable": False}, True, "hidden", id="not-callable"),
+        # The ignore patterns are asked before every other reason.
         pytest.param({}, True, "ignored", id="ignored"),
+        pytest.param({"unreadable": True}, True, "ignored", id="unreadable-ignored"),
+        pytest.param({"object_type": None}, True, "ignored", id="no-class-ignored"),
+        pytest.param({"listed": False}, True, "ignored", id="hidden-ignored"),
+        pytest.param({"unreadable": True}, False, "unreadable", id="unreadable"),
+        pytest.param(
+            {"unreadable": True, "listed": False}, False, "unreadable", id="both"
+        ),
+        pytest.param({"listed": False}, False, "hidden", id="hidden"),
+        pytest.param({"callable": False}, False, "hidden", id="not-callable"),
         pytest.param({"object_type": None}, False, "not_parsed", id="no-class"),
         pytest.param(
             {"object_type": None, "listed": False, "callable": False},
@@ -323,7 +337,17 @@ def test_config_messages(severities, labels, messages):
 )
 def test_before_parse_leaves_out(changes, ignored, expected):
     outcome = rules.before_parse(target(**changes), lambda _: ignored)
-    assert outcome == rules.Outcome(not_checked=((expected, 1),))
+    assert outcome is not None
+    assert outcome.not_checked == ((expected, 1),)
+    # What fails the check is named in the report; what is left out on purpose
+    # is not.
+    unchecked = outcome.unchecked
+    assert (unchecked and unchecked.reason) == (
+        expected if expected in ("unreadable", "not_parsed") else None
+    )
+    assert replace(outcome, unchecked=None) == rules.Outcome(
+        not_checked=((expected, 1),)
+    )
 
 
 @pytest.mark.parametrize(
@@ -342,12 +366,13 @@ def test_a_parse_error_of_the_file_only():
     obj = function()
     settings = rules.settings(config())
     own = ProjectWarning("parse_error", "m", ROOT / "f.m")
-    assert rules.check_file(
-        target(), obj, (own,), settings, never, unreadable=False
-    ) == rules.Outcome(not_checked=(("not_parsed", 1),))
-    assert rules.check_file(
-        target(), obj, (own,), settings, never, unreadable=True
-    ) == rules.Outcome(not_checked=(("unreadable", 1),))
+    for unreadable, reason in ((False, "not_parsed"), (True, "unreadable")):
+        assert rules.check_file(
+            target(), obj, (own,), settings, never, unreadable=unreadable
+        ) == rules.Outcome(
+            not_checked=((reason, 1),),
+            unchecked=rules.Unchecked(reference("/f.m"), ROOT / "f.m", reason),
+        )
     other = ProjectWarning("parse_error", "m", ROOT / "g.m")
     outcome = rules.check_file(
         target(), obj, (other,), settings, never, unreadable=False
@@ -357,13 +382,13 @@ def test_a_parse_error_of_the_file_only():
 
 def test_scripts_and_plain_files():
     script = check(ScriptObject(model.SCRIPT))
-    assert [(f.rule, f.line, f.group) for f in script.findings] == [
+    assert [(f.rule, f.line, f.object_type) for f in script.findings] == [
         ("description", 1, "script"),
         ("example", 1, "script"),
     ]
     app = ObjectType("application", FileObject, "app", "app", "", "app", "apps", "")
     plain = check(FileObject(app))
-    assert [(f.rule, f.line, f.group) for f in plain.findings] == [
+    assert [(f.rule, f.line, f.object_type) for f in plain.findings] == [
         ("description", None, "application")
     ]
 
@@ -421,7 +446,7 @@ def test_which_members_are_checked(attributes, counted):
     )
     expected = {"class": 1}
     if counted:
-        expected |= {"property": 1, "event": 1, "method": 1}
+        expected |= {"attribute": 1, "event": 1, "method": 1}
     assert dict(outcome.checked) == expected
 
 
@@ -441,22 +466,23 @@ def test_the_members_of_a_class():
         ignored=lambda text: text == "/C.m.skip",
     )
     assert [
-        (str(f.reference), f.matlab_name, f.group, f.rule, f.line)
+        (str(f.reference), f.matlab_name, f.object_type, f.rule, f.line)
         for f in outcome.findings
     ] == [
-        ("/C.m.p", "C.p", "property", "property-description", 5),
+        ("/C.m.p", "C.p", "attribute", "property-description", 5),
         ("/C.m.e", "C.e", "event", "event-description", 7),
         ("/C.m.C", "C.C", "method", "method-description", 9),
         # A constructor has no outputs to check, and every input counts.
         ("/C.m.C", "C.C", "method", "inputs", 9),
-        ("/C.m.s", "C.s", "method", "method-description", 3),
-        ("/C.m.s", "C.s", "method", "method-example", 3),
-        ("/C.m.s", "C.s", "method", "inputs", 3),
-        ("/C.m.s", "C.s", "method", "outputs", 3),
+        # A static method has its own object type, and counts as a method.
+        ("/C.m.s", "C.s", "staticmethod", "method-description", 3),
+        ("/C.m.s", "C.s", "staticmethod", "method-example", 3),
+        ("/C.m.s", "C.s", "staticmethod", "inputs", 3),
+        ("/C.m.s", "C.s", "staticmethod", "outputs", 3),
     ]
     assert dict(outcome.checked) == {
         "class": 1,
-        "property": 2,
+        "attribute": 2,
         "event": 1,
         "method": 2,
     }
@@ -598,13 +624,14 @@ def test_the_text_and_json_of_a_report():
         check(function(help_text="Do.", line=2), text="/b.m"),
         check(ScriptObject(model.SCRIPT), text="/a.m"),
         rules.Outcome(without_rules=GADGET),
-        rules.UNREADABLE_FOLDER,
+        CLOSED,
     ]
     report = make_report(outcomes)
     assert report == make_report(reversed(outcomes))
     assert (report.errors, report.warnings, report.failed) == (2, 2, True)
     assert report.text() == (
-        "/project/a.m:1: error: /a.m (a): has no description: its help is empty or "
+        CLOSED_LINE
+        + "/project/a.m:1: error: /a.m (a): has no description: its help is empty or "
         "starts with a blank line [description]\n"
         "/project/a.m:1: warning: /a.m (a): has no example section in its help (such "
         'as "Example:") [example]\n'
@@ -649,7 +676,7 @@ def test_the_text_and_json_of_a_report():
         "function",
         "class",
         "method",
-        "property",
+        "attribute",
         "event",
         "script",
         "application",
@@ -665,7 +692,7 @@ def test_the_text_and_json_of_a_report():
     assert data["findings"][-1] == {
         "reference": "/guide.rst",
         "name": None,
-        "kind": "sidecar",
+        "object_type": "sidecar",
         "rule": "sidecar-documented",
         "severity": "error",
         "line": None,
@@ -691,7 +718,8 @@ def test_the_findings_of_a_class_are_ordered_by_its_file():
         pytest.param(
             (),
             False,
-            "The selection is empty: no file was selected.\n"
+            # The line of the unreadable folder comes before this one.
+            "\nThe selection is empty: no file was selected.\n"
             "Selected: 0 of 1 files by 0 entries, 0 matching no file\n",
             id="empty",
         ),
@@ -719,8 +747,8 @@ def test_a_selection(entries, ignore, head):
     unmatched = tuple(rules.Unmatched(e, rules.Why.MISSING) for e in entries)
     selection = rules.Selection(entries, unmatched, ignore)
     left = rules.Outcome(not_checked=(("not_selected", 1),))
-    report = make_report([left, rules.UNREADABLE_FOLDER], selection)
-    assert report.text().startswith(head)
+    report = make_report([left, CLOSED], selection)
+    assert report.text().startswith(CLOSED_LINE + head)
     assert "0 not parsed, 1 not selected\n" in report.text()
     assert json.loads(report.json())["summary"]["selection"] == {
         "entries": list(entries),
@@ -754,6 +782,11 @@ def test_a_listed_folder_that_does_not_exist():
         pytest.param({"description": "ignore"}, True, False, True, id="unmatched"),
         pytest.param({"description": "ignore"}, True, True, False, id="ignored"),
         pytest.param({"description": "ignore"}, False, False, True, id="unreadable"),
+        pytest.param(
+            {"description": "ignore"}, False, False, True, id="unreadable-file"
+        ),
+        pytest.param({"description": "ignore"}, False, False, True, id="not-parsed"),
+        pytest.param({"description": "ignore"}, False, False, False, id="left-out"),
         pytest.param({"description": "ignore"}, False, False, True, id="missing"),
     ],
 )
@@ -765,8 +798,21 @@ def test_the_exit_rule(request, severities, unmatched, ignore, failed):
         entry = rules.Unmatched("x", rules.Why.NO_MATCH)
         selection = rules.Selection(("x",), (entry,), ignore)
     outcomes = [outcome]
-    if request.node.callspec.id == "unreadable":
-        outcomes.append(rules.UNREADABLE_FOLDER)
+    # Each of these is the only cause of its row.
+    outcomes.extend(
+        {
+            "unreadable": [CLOSED],
+            "unreadable-file": [rules.before_parse(target(unreadable=True), never)],
+            "not-parsed": [rules.before_parse(target(object_type=None), never)],
+            # What an ignore pattern, a hidden file or no rules leave out passes.
+            "left-out": [
+                rules.before_parse(target(object_type=None), lambda _: True),
+                rules.before_parse(target(unreadable=True), lambda _: True),
+                rules.before_parse(target(listed=False), never),
+                rules.Outcome(without_rules=GADGET),
+            ],
+        }.get(request.node.callspec.id, [])
+    )
     gone = [GONE] if request.node.callspec.id == "missing" else []
     assert make_report(outcomes, selection, severities, gone).failed is failed
 

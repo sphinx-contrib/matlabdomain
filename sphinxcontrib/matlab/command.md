@@ -4,7 +4,7 @@
 
 What the `scmd` commands share, written once: the three exit codes, the error line, the `-V` flag, reading `conf.py` without a build, and printing and counting warnings when no Sphinx application runs.
 
-The commands (`apidoc`, `quickstart`, `skills`) and `cli` call it. It promises two things a reviewer can check. A command that reads `conf.py` runs it as `sphinx-build` does, without `-D` values, tags or extensions, so every `matlab_*` value, default, rebuild word and type is a build's, and an unknown or removed `matlab_*` name is refused with a build's error. And a warning printed by a command looks and is suppressed as it would be in a build, but for the two differences that `count_warnings` lists.
+The commands (`apidoc`, `quickstart`, `skills`, `unlisted-folders`) and `cli` call it. It promises two things a reviewer can check. A command that reads `conf.py` runs it as `sphinx-build` does, without `-D` values, tags or extensions, so every `matlab_*` value, default, rebuild word and type is a build's, and an unknown or removed `matlab_*` name is refused with a build's error. And a warning printed by a command looks and is suppressed as it would be in a build, but for the two differences that `count_warnings` lists.
 
 It hides how `conf.py` is run and how Sphinx's logger is taken over for the time of a run. It knows no command: each command words its own messages and decides which exit code a result gets.
 
@@ -14,7 +14,7 @@ Layer 14.
 
 - Imports: `config`, `filetype`, `package_version`; also Sphinx (`sphinx.config`, `sphinx.errors`, `sphinx.util.tags`, `sphinx.util.logging`) and the standard library (`argparse`, `logging`, `sys`, `collections.abc`, `contextlib`, `dataclasses`, `pathlib`).
 - It imports no page code; the contract "The commands import no page code" checks it.
-- Called by: `apidoc.command`, `quickstart.command`, `skills.command` and `cli`.
+- Called by: `apidoc.command`, `quickstart.command`, `skills.command`, `unlisted_folders` and `cli`.
 - It calls `config.table`, `config.register` and `config.check_names`, and `package_version.version`. From `filetype` it takes the type `FileTypes`. It does not import `reporting`: `count_warnings` prints the records that `reporting.warn` gives to Sphinx's logger, whoever calls it.
 - Calls at run time: nothing that is passed in. The file types come from `cli` as an argument, and `command` only hands them to `config.table`.
 
@@ -145,16 +145,16 @@ A command gives its warnings to `reporting.warn` inside the block: those of the 
 
 Exceptions of `read_conf`. Each is a `sphinx.errors.ConfigError`.
 
-| Condition                                                | Message                                                                                                                                                                  |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `folder/conf.py` is not a file                           | `-c '<folder>' has no conf.py.` The folder is printed as given, as `Path.as_posix()` writes it. `-c` is the option a command takes the folder with.                      |
-| `conf.py` has a syntax error                             | Sphinx's: `There is a syntax error in your configuration file: <error>`                                                                                                  |
-| `conf.py`, or a module it imports, calls `sys.exit()`    | Sphinx's: `The configuration file (or one of the modules it imports) called sys.exit()`                                                                                  |
-| `conf.py` raises another exception                       | Sphinx's: `There is a programmable error in your configuration file:`, a blank line and the traceback                                                                    |
-| `conf.py` raises a `ConfigError`                         | its own; it passes through                                                                                                                                               |
-| an unknown `matlab_*` name                               | `config`'s, from `check_names`: `<name> is not a configuration value<hint>; … Correct or delete these names in conf.py (a helper variable must not start with matlab_).` |
-| a removed name                                           | `config`'s, from `check_names`: `<name> was removed: <advice>. Remove it from conf.py.`, or `Remove them` for several                                                    |
-| `suppress_warnings` is a `str`, or no list, tuple or set | `suppress_warnings must be a list, not <value>.` with the value's `repr`                                                                                                 |
+| Condition                                                | Message                                                                                                                                                                                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `folder/conf.py` is not a file                           | `-c '<folder>' has no conf.py.` The folder is printed as given, as `Path.as_posix()` writes it. `-c` is the option `scmd apidoc` takes the folder with; `scmd unlisted-folders` takes it as its argument, looks for `conf.py` first and words its own error. |
+| `conf.py` has a syntax error                             | Sphinx's: `There is a syntax error in your configuration file: <error>`                                                                                                                                                                                      |
+| `conf.py`, or a module it imports, calls `sys.exit()`    | Sphinx's: `The configuration file (or one of the modules it imports) called sys.exit()`                                                                                                                                                                      |
+| `conf.py` raises another exception                       | Sphinx's: `There is a programmable error in your configuration file:`, a blank line and the traceback                                                                                                                                                        |
+| `conf.py` raises a `ConfigError`                         | its own; it passes through                                                                                                                                                                                                                                   |
+| an unknown `matlab_*` name                               | `config`'s, from `check_names`: `<name> is not a configuration value<hint>; … Correct or delete these names in conf.py (a helper variable must not start with matlab_).`                                                                                     |
+| a removed name                                           | `config`'s, from `check_names`: `<name> was removed: <advice>. Remove it from conf.py.`, or `Remove them` for several                                                                                                                                        |
+| `suppress_warnings` is a `str`, or no list, tuple or set | `suppress_warnings must be a list, not <value>.` with the value's `repr`                                                                                                                                                                                     |
 
 What a command prints with this module:
 

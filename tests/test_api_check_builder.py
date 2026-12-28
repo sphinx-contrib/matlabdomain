@@ -328,6 +328,26 @@ def test_a_listed_folder_that_does_not_exist_fails_the_check(tmp_path):
     assert warnings.count("[mat.config]") == 2
 
 
+def test_a_file_that_is_not_parsed_is_logged_as_the_error_that_fails_the_check(
+    tmp_path,
+):
+    """With no finding, the log still says why the check failed."""
+    code = {**CODE, "NotZip.mlapp": "Not a zip container.\n"}
+    app, _, warnings = run(project(tmp_path, code), tmp_path / "out")
+    assert app.statuscode == 1
+    assert "Findings: 0 errors, 0 warnings" in (
+        tmp_path / "out" / rules.REPORT_TXT
+    ).read_text(encoding="utf-8")
+    where, error = next(
+        line for line in warnings.splitlines() if "is not checked" in line
+    ).split(": ERROR: ")
+    assert where.replace("\\", "/").endswith("/code/NotZip.mlapp:1")
+    assert error.startswith(
+        "[sphinxcontrib-matlabdomain] /NotZip.mlapp: is not parsed, so it is not "
+        "checked [not_parsed]"
+    )
+
+
 def test_without_a_project_root_every_entry_is_unmatched(tmp_path):
     conf = "extensions = ['sphinxcontrib.matlab']\n"
     source = project(tmp_path, pages={"index": "Title\n=====\n"}, conf=conf)

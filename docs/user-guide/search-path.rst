@@ -29,7 +29,8 @@ A listed folder brings the files in it and those in its ``+``, ``@`` and
 ``private`` folders, at any depth. It does not bring its other subfolders:
 ``"/tools/"`` brings ``/tools/scale.m``, ``/tools/+geom/area.m`` and
 ``/tools/private/fit.m``, but not ``/tools/old/scale.m``. So a new folder must be
-added to one of the lists.
+added to one of the lists; :doc:`unlisted-folders` prints the folders of code
+that are in neither, and can check that in CI.
 
 A file that no listed folder brings is not in the project: it gets no page and
 no warning of its own. A directive that names it says which folder to add. The
@@ -80,7 +81,9 @@ run its start-up code, and then run this, with the root filled in:
 It prints the lines of the list, in the order of the path. Folders outside the
 root, folders without MATLAB code, and everything below a folder whose name
 starts with ``.`` are left out. Links in the root are resolved, as they are in
-MATLAB's path.
+MATLAB's path. The folders to document that are not on the path, such as
+examples, are not in the list: :doc:`unlisted-folders` prints them, in the
+same form, for :confval:`matlab_src_off_path_folders`.
 
 The code was run on Linux. On macOS nothing was tried. On Windows the code
 itself was not run, but what it rests on was: ``genpath`` has the same order
@@ -118,17 +121,22 @@ page has the listed path. Without the entry, a name that only
 warning gives the entry to add. An entry is for a single folder or file:
 ``"/examples/"`` says nothing about ``/examples/more/``.
 
+.. _search-path-long-list:
+
 A long list
 -----------
 
 A list of hundreds of folders is easier to keep in a file of its own. Paste what
-MATLAB prints into ``search_path.txt`` beside ``conf.py``, and read it there:
+MATLAB prints into ``search_path.txt`` beside ``conf.py``, and read it there. The
+file is UTF-8; ``utf-8-sig`` reads it also when it starts with the byte order
+mark that some Windows tools write:
 
 .. code-block:: python
 
    from pathlib import Path
 
-   _lines = Path(__file__).with_name("search_path.txt").read_text(encoding="utf-8")
+   _file = Path(__file__).with_name("search_path.txt")
+   _lines = _file.read_text(encoding="utf-8-sig")
    matlab_src_search_path = [
        line.strip(' ",') for line in _lines.splitlines() if line.strip()
    ]

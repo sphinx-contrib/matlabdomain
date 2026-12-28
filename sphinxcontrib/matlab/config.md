@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`config` holds the one table of `matlab_*` config values. Each row gives a value's name, default, types, what a change rebuilds, the runs that use it and a check of the value alone. A **run** is one kind of process that reads the config: every `sphinx-build`, an HTML build, the `matlab-api-check` build, or `scmd apidoc`, a command of the package's command-line tool `scmd` ("Runs, rows and the table" lists them). In a build, `extension.setup_with` registers every row with Sphinx and connects the two callbacks this module makes. At `config-inited` they refuse unknown and removed names and check every row that is not tied to a builder: the values every build uses, and the values only `scmd apidoc` uses, which a build warns about. At `builder-inited` they check the rows that only some builders use. The module also turns a checked config into the `walk.ProjectSettings` that the index stage (the step at `builder-inited` that walks the project and names its files), the page code and the tools read. The `scmd` tools use the same table, so a build and `scmd` know the same names and check them the same way.
+`config` holds the one table of `matlab_*` config values. Each row gives a value's name, default, types, what a change rebuilds, the runs that use it and a check of the value alone. A **run** is one kind of process that reads the config: every `sphinx-build`, an HTML build, the `matlab-api-check` build, or `scmd apidoc` or `scmd unlisted-folders`, commands of the package's command-line tool `scmd` ("Runs, rows and the table" lists them). In a build, `extension.setup_with` registers every row with Sphinx and connects the two callbacks this module makes. At `config-inited` they refuse unknown and removed names and check every row that is not tied to a builder: the values every build uses, and the values only `scmd apidoc` uses, which a build warns about. At `builder-inited` they check the rows that only some builders use. The module also turns a checked config into the `walk.ProjectSettings` that the index stage (the step at `builder-inited` that walks the project and names its files), the page code and the tools read. The `scmd` tools use the same table, so a build and `scmd` know the same names and check them the same way.
 
 The module promises three things:
 
@@ -46,6 +46,7 @@ class Run(Enum):
     HTML = "html"  # a build whose builder writes HTML pages
     API_CHECK = "api-check"  # sphinx-build -b matlab-api-check
     APIDOC = "apidoc"  # scmd apidoc
+    UNLISTED_FOLDERS = "unlisted-folders"  # scmd unlisted-folders
 
 
 API_CHECK_BUILDER: str  # "matlab-api-check"
@@ -99,7 +100,7 @@ def table(file_types: FileTypes) -> Table: ...
 - `check` gets the value and returns the whole text of the error, which names the setting, or `None`.
 - `at_builder`: the row is checked at `builder-inited`. It is true when `PAGES` is not in `runs` and `HTML` or `API_CHECK` is.
 - `Table.row` raises `KeyError`.
-- `table`: the core's rows, the rows of `scmd apidoc`, then one row for each `Setting` of `file_types.settings()`, in that order. The rows of the API check go after those of `scmd apidoc`. A file type's row has `rebuild` `"env"` and the runs `PAGES` and `APIDOC`. Its check first tests that the value's type is one of `Setting.types` (any type when that is empty), then calls `Setting.check` and puts the name and `: ` before its message.
+- `table`: the core's rows, the rows of `scmd apidoc`, then one row for each `Setting` of `file_types.settings()`, in that order. The rows of the API check go after those of `scmd apidoc`. A file type's row has `rebuild` `"env"` and the runs `PAGES`, `APIDOC` and `UNLISTED_FOLDERS`, as the core's rows of the source have. Its check first tests that the value's type is one of `Setting.types` (any type when that is empty), then calls `Setting.check` and puts the name and `: ` before its message.
 
 ```python
 @dataclass(frozen=True)
@@ -126,25 +127,25 @@ The names 1.0 removed (in `.agents/adr/`: ADR 0004, and ADR 0006 for `matlab_src
 
 The core's rows, in table order. All but the last are checked at `config-inited`; `matlab_stable_urls` is checked at `builder-inited`.
 
-| Setting                              | Default                               | Types           | Rebuild | Runs          | Check                                      |
-| ------------------------------------ | ------------------------------------- | --------------- | ------- | ------------- | ------------------------------------------ |
-| `matlab_src_code_project_root`       | `None`                                | `()`            | env     | pages, apidoc | a `str` or `None`                          |
-| `matlab_src_search_path`             | `None`                                | `()`            | env     | pages, apidoc | `None`, or folders                         |
-| `matlab_src_off_path_folders`        | `[]`                                  | `list`, `tuple` | env     | pages, apidoc | folders                                    |
-| `matlab_src_search_path_changes`     | `{}`                                  | `dict`          | env     | pages, apidoc | changes (below)                            |
-| `matlab_src_exclude_patterns`        | `walk.DEFAULT_EXCLUDE`                | `list`, `tuple` | env     | pages, apidoc | patterns                                   |
-| `matlab_src_sidecar_suffixes`        | `[]`                                  | `list`, `tuple` | env     | pages, apidoc | each one of `walk.SIDECAR_SUFFIXES`        |
-| `matlab_src_fallback_encoding`       | `None`                                | `()`            | env     | pages, apidoc | `None` or a text codec Python knows        |
-| `matlab_version`                     | `"R2026b"` (`naming.DEFAULT_VERSION`) | `()`            | env     | pages, apidoc | `MatlabVersion.parse`                      |
-| `matlab_show_property_default_value` | `True`                                | `bool`          | env     | pages         | exact type                                 |
-| `matlab_show_property_specs`         | `True`                                | `bool`          | env     | pages         | exact type                                 |
-| `matlab_auto_link`                   | `None`                                | `()`            | env     | pages         | `None`, `"basic"` or `"all"`               |
-| `matlab_class_signature`             | `False`                               | `bool`          | env     | pages         | exact type                                 |
-| `matlab_add_namespace_names`         | `True`                                | `bool`          | env     | pages         | exact type                                 |
-| `matlab_inherited_members`           | `False`                               | `bool`          | env     | pages         | exact type                                 |
-| `matlab_external_names`              | the five expressions below            | `list`, `tuple` | html    | pages         | a list of `str`, each a regular expression |
-| `matlab_warn_shadowed`               | `False`                               | `bool`          | env     | pages         | exact type                                 |
-| `matlab_stable_urls`                 | `True`                                | `bool`          | html    | html          | exact type                                 |
+| Setting                              | Default                               | Types           | Rebuild | Runs                            | Check                                      |
+| ------------------------------------ | ------------------------------------- | --------------- | ------- | ------------------------------- | ------------------------------------------ |
+| `matlab_src_code_project_root`       | `None`                                | `()`            | env     | pages, apidoc, unlisted-folders | a `str` or `None`                          |
+| `matlab_src_search_path`             | `None`                                | `()`            | env     | pages, apidoc, unlisted-folders | `None`, or folders                         |
+| `matlab_src_off_path_folders`        | `[]`                                  | `list`, `tuple` | env     | pages, apidoc, unlisted-folders | folders                                    |
+| `matlab_src_search_path_changes`     | `{}`                                  | `dict`          | env     | pages, apidoc, unlisted-folders | changes (below)                            |
+| `matlab_src_exclude_patterns`        | `walk.DEFAULT_EXCLUDE`                | `list`, `tuple` | env     | pages, apidoc, unlisted-folders | patterns                                   |
+| `matlab_src_sidecar_suffixes`        | `[]`                                  | `list`, `tuple` | env     | pages, apidoc, unlisted-folders | each one of `walk.SIDECAR_SUFFIXES`        |
+| `matlab_src_fallback_encoding`       | `None`                                | `()`            | env     | pages, apidoc, unlisted-folders | `None` or a text codec Python knows        |
+| `matlab_version`                     | `"R2026b"` (`naming.DEFAULT_VERSION`) | `()`            | env     | pages, apidoc, unlisted-folders | `MatlabVersion.parse`                      |
+| `matlab_show_property_default_value` | `True`                                | `bool`          | env     | pages                           | exact type                                 |
+| `matlab_show_property_specs`         | `True`                                | `bool`          | env     | pages                           | exact type                                 |
+| `matlab_auto_link`                   | `None`                                | `()`            | env     | pages                           | `None`, `"basic"` or `"all"`               |
+| `matlab_class_signature`             | `False`                               | `bool`          | env     | pages                           | exact type                                 |
+| `matlab_add_namespace_names`         | `True`                                | `bool`          | env     | pages                           | exact type                                 |
+| `matlab_inherited_members`           | `False`                               | `bool`          | env     | pages                           | exact type                                 |
+| `matlab_external_names`              | the five expressions below            | `list`, `tuple` | html    | pages                           | a list of `str`, each a regular expression |
+| `matlab_warn_shadowed`               | `False`                               | `bool`          | env     | pages                           | exact type                                 |
+| `matlab_stable_urls`                 | `True`                                | `bool`          | html    | html                            | exact type                                 |
 
 ```python
 [
@@ -386,7 +387,7 @@ Warnings are returned as `ProjectWarning("config", message)` without a path and 
 | ----------------------------------------------- | ------------ | ------------------------------------------------------------------- |
 | a bad value of a row that no run in `runs` uses | `mat.config` | `<the error's text> It is used only by <users>; <this> ignores it.` |
 
-`<users>` names the row's runs, joined with the word `and`, in this order: `sphinx-build`, `HTML builds`, `the matlab-api-check builder`, `scmd apidoc`. `<this>` is `scmd apidoc` when `APIDOC` is in `runs`, else `this build`.
+`<users>` names the row's runs, joined with the word `and`, in this order: `sphinx-build`, `HTML builds`, `the matlab-api-check builder`, `scmd apidoc`, `scmd unlisted-folders`. `<this>` is `scmd apidoc` when `APIDOC` is in `runs`, `scmd unlisted-folders` when `UNLISTED_FOLDERS` is, else `this build`.
 
 ## Scenarios
 

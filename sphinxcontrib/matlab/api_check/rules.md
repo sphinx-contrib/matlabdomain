@@ -31,7 +31,7 @@ The builder uses the module in four steps. Each step returns data, and the modul
 3. **One sidecar doc.** `check_sidecar(sidecar, settings, ignored)` gives its outcome.
 4. **The report.** `report(settings, object_types, outcomes, selection)` puts all outcomes together, in any order. The builder adds the listed folders that do not exist. The `Report` says whether the check `failed` and gives the text and JSON reports.
 
-The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), when a selected file or any folder could not be read, or when a folder of `matlab_src_search_path` or `matlab_src_off_path_folders` does not exist. It does not depend on `-W`.
+The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), when a selected file or any folder could not be read, when a selected file is not parsed, or when a folder of `matlab_src_search_path` or `matlab_src_off_path_folders` does not exist. It does not depend on `-W`.
 
 ### Rules, severities and sections
 
@@ -223,14 +223,13 @@ HIDDEN: str  # "hidden"
 UNREADABLE: str  # "unreadable"
 NOT_PARSED: str  # "not_parsed"
 NOT_SELECTED: str  # "not_selected"
-PROPERTY: str  # "property"
 
 
 @dataclass(frozen=True)
 class Finding:
     reference: PathReference
     matlab_name: str | None
-    group: str
+    object_type: str
     rule: str
     severity: str  # "error" or "warning"
     message: str
@@ -242,28 +241,42 @@ class Finding:
 
 
 @dataclass(frozen=True)
+class Unchecked:
+    reference: PathReference
+    path: Path
+    reason: str  # UNREADABLE or NOT_PARSED
+
+    def message(self) -> str: ...
+    def text(self) -> str: ...
+    def warning(self) -> ProjectWarning: ...
+
+
+@dataclass(frozen=True)
 class Outcome:
     findings: tuple[Finding, ...] = ()
     checked: tuple[tuple[str, int], ...] = ()
     not_checked: tuple[tuple[str, int], ...] = ()
     without_rules: ObjectType | None = None
     file: bool = True
+    unchecked: Unchecked | None = None
 
 
-UNREADABLE_FOLDER: Outcome
+def unreadable_folder(reference: PathReference, path: Path) -> Outcome: ...
 ```
 
 A `Finding` is one thing a rule found. `text()` is `<reference> (<MATLAB name>): <message> [<rule>]`, without the parentheses when there is no MATLAB name. `warning()` is `ProjectWarning(SUBTYPE, text(), path, line)`. The builder gives it to `reporting.warn`, with `error=True` when `severity` is `"error"`.
 
-An `Outcome` is what one file or sidecar doc adds to the report: its findings, the objects counted as checked by group, those not checked by reason, and the object type of a file whose object class has no rules. `file` is false for what is not a file of the `Selected:` line. `UNREADABLE_FOLDER` is the outcome of a folder that could not be read: one `UNREADABLE`, `file` false (CHF-44). The builder adds it once for each such folder record, whatever the selection.
+An `Outcome` is what one file or sidecar doc adds to the report: its findings, the objects counted as checked by column, those not checked by reason, and the object type of a file whose object class has no rules. `file` is false for what is not a file of the `Selected:` line. `unchecked` is set for a file or folder that fails the check without a finding: one counted as `UNREADABLE` or `NOT_PARSED`. `unreadable_folder(reference, path)` is the outcome of a folder that could not be read: one `UNREADABLE`, `file` false, and its `Unchecked` (CHF-44). The builder adds it once for each such folder record, whatever the selection and the ignore patterns.
 
-**Groups.** `Finding.group` and the counts say what an object is counted as:
+`Unchecked.message()` is `<reference>: cannot be read, so it is not checked [unreadable]`, or `is not parsed` and `[not_parsed]`. `Unchecked.text()` is the line of the text report, `<path>: error: <message>`, with `/` in the path on every system. `Unchecked.warning()` is a `ProjectWarning` of the subtype `SUBTYPE` with that message and the path, and no line; the builder logs it as an error, so the log of a check that fails without a finding names its reason.
 
-- a file's object: the name of its object type (`function`, `class`, `script`, `application`);
-- a `Method`, static or not: `model.METHOD.name`;
-- a `Property`: `PROPERTY`. This is the module's own word, because the object type `attribute` also covers enumeration members, which are not checked;
-- an `Event`: `model.EVENT.name`;
-- a sidecar doc: `model.SIDECAR.name`.
+**Object types and columns.** `Finding.object_type` is the name of the object type of what the finding is about, and the counts of **Checked** have a column for each:
+
+- a file's object: the name of its object type (`function`, `class`, `script`, `application`), and its column;
+- a `Method`: the name of its object type, `method` or `staticmethod`. Both are counted in the column `method`;
+- a `Property`: `attribute`, the name of `model.ATTRIBUTE`, which also covers enumeration members. They are not checked, so the column `attribute` counts properties only, and the text report says "properties";
+- an `Event`: `event`;
+- a sidecar doc: `sidecar`.
 
 #### `before_parse`
 
@@ -274,10 +287,10 @@ def before_parse(target: Target, ignored: Callable[[str], bool]) -> Outcome | No
 Decides, without the parsed object, whether a file is checked. The first of these that holds gives the outcome. `None` means the builder parses the file and calls `check_file`.
 
 1. `target.selected` is false: one `NOT_SELECTED`.
-2. `target.unreadable`: one `UNREADABLE`.
-3. The file has a classification, and is not `listed` (`Contents.m` and the other files MATLAB reads by name) or not **callable** (`bad-name.m`): one `HIDDEN`. No folder listing shows such a file.
-4. `ignored(str(target.reference))`: one `IGNORED`.
-5. The file has no classification: one `NOT_PARSED`.
+2. `ignored(str(target.reference))`: one `IGNORED`. The ignore patterns come before the reasons that fail the check, so they are the way out for a file that cannot be read or parsed.
+3. `target.unreadable`: one `UNREADABLE`, with its `Unchecked`.
+4. The file has a classification, and is not `listed` (`Contents.m` and the other files MATLAB reads by name) or not **callable** (`bad-name.m`): one `HIDDEN`. No folder listing shows such a file.
+5. The file has no classification: one `NOT_PARSED`, with its `Unchecked`.
 6. The object class of its object type is none of `FunctionObject`, `ClassObject`, `ScriptObject`, `FileObject`, nor derived from one: `without_rules` is the object type.
 
 Callable files in a **private folder** are checked like any other.
@@ -299,7 +312,7 @@ def check_file(
 
 Checks a parsed file. `object`, `warnings` and `unreadable` are those of `objects.ObjectStore.get(target.reference)`. `owner` is given for a method file of a **class folder** (the record's `method_of`): it is the object of that class file.
 
-`unreadable` true gives one `UNREADABLE`, and nothing else: the file could be read when it was indexed, but not when it was parsed (CHF-44). Else a warning of the subtype `parse_error` whose `path` is `target.path` gives one `NOT_PARSED`, and nothing else. Otherwise:
+`unreadable` true gives one `UNREADABLE` with its `Unchecked`, and nothing else: the file could be read when it was indexed, but not when it was parsed (CHF-44). Else a warning of the subtype `parse_error` whose `path` is `target.path` gives one `NOT_PARSED` with its `Unchecked`, and nothing else; a damaged `.mlapp` is one. Otherwise:
 
 | The file            | Rules                                                            | Line                             |
 | ------------------- | ---------------------------------------------------------------- | -------------------------------- |
@@ -358,6 +371,7 @@ class Report:
     selection: Selection | None = None
     selected: int = 0
     missing_folders: tuple[MissingFolder, ...] = ()
+    unchecked: tuple[Unchecked, ...] = ()
 
     def text(self) -> str: ...
     def json(self) -> str: ...
@@ -372,7 +386,7 @@ def report(
 ) -> Report: ...
 ```
 
-`object_types` are those of the file types, `FileTypes.object_types()`. `outcomes` are one for each file of the index, one for each sidecar doc and one `UNREADABLE_FOLDER` for each folder that could not be read, in any order.
+`object_types` are those of the file types, `FileTypes.object_types()`. `outcomes` are one for each file of the index, one for each sidecar doc and one `unreadable_folder` for each folder that could not be read, in any order. `unchecked` holds the `Unchecked` of every outcome, ordered by the text of the reference.
 
 **Order of the findings.** Those of files come first, ordered by the text of the reference of their file, then those of sidecar docs, ordered by the text of their reference. Texts compare by code point. The findings of one file or sidecar doc keep their order.
 
@@ -380,14 +394,14 @@ def report(
 
 - a finding has the severity `error`;
 - an entry is unmatched and `ignore_unmatched` is false;
-- something is counted as `UNREADABLE` (CHF-44);
+- something is counted as `UNREADABLE` (CHF-44) or `NOT_PARSED`: it was not checked, so it cannot pass. An ignore pattern for the file is the way out;
 - or a listed folder does not exist. Its files would else leave the check without a word, for instance after a rename.
 
 The builder sets the exit status 1 exactly when it is true.
 
 **Checked** has these columns, each with a key and a plural:
 
-1. `function`, `class`, `method`, `property`, `event`, `script`, from `model.FUNCTION`, `CLASS`, `METHOD`, `ATTRIBUTE`, `EVENT` and `SCRIPT` (key `name`, plural `plural`; the key of properties is `PROPERTY`);
+1. `function`, `class`, `method`, `attribute`, `event`, `script`, from `model.FUNCTION`, `CLASS`, `METHOD`, `ATTRIBUTE`, `EVENT` and `SCRIPT` (key `name`, plural `plural`);
 2. each object type of `object_types` that is none of `model`'s own and whose object class has rules, in that order (`application`, `apps`);
 3. `model.SIDECAR` (`sidecar`, `sidecars`).
 
@@ -403,6 +417,8 @@ A column is there also with the count 0.
 
 ```text
 <folder>: error: the folder does not exist [<setting>]
+<path>: error: <reference>: cannot be read, so it is not checked [unreadable]
+<path>: error: <reference>: is not parsed, so it is not checked [not_parsed]
 <entry>: <error|ignored>: matches no indexed file or sidecar doc: <reason> [selection]
 <path>:<line>: <severity>: <reference> (<MATLAB name>): <message> [<rule>]
 
@@ -415,6 +431,7 @@ Findings: <n> errors, <n> warnings
 ```
 
 - One line for each listed folder that does not exist, in the order of the settings.
+- One line for each `Unchecked`, in the order of `unchecked`.
 - One line for each unmatched entry, with `ignored` when `ignore_unmatched` is true.
 - One line for each finding, without `:<line>` when it has none.
 - Then an empty line when there was any line.
@@ -427,18 +444,18 @@ Findings: <n> errors, <n> warnings
 
 `json()` is the content of `REPORT_JSON`: `json.dumps` with `indent=2` and a line break at the end. It holds no path, so it is the same on every system. Keys are in this order.
 
-| Key                                  | Value                                                                                                           | Its keys come from                                                                        |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `summary.rules`                      | rule to the severity in effect                                                                                  | `RULES`                                                                                   |
-| `summary.checked`                    | column key to count                                                                                             | the columns above: `ObjectType.name`, and `PROPERTY`                                      |
-| `summary.not_checked`                | reason to count                                                                                                 | the five constants; `ObjectType.name` for an object type without rules                    |
-| `summary.findings`                   | rule to `{"error": n, "warning": n}`                                                                            | `RULES`                                                                                   |
-| `summary.errors`, `summary.warnings` | the totals                                                                                                      |                                                                                           |
-| `summary.missing_folders`            | only when there is one: a list of `{"folder", "setting"}`                                                       | `walk.MissingFolder`                                                                      |
-| `summary.selection`                  | only with a selection: `entries`, `selected`, `unmatched` (a list of `{"entry", "reason"}`), `ignore_unmatched` | `Selection`                                                                               |
-| `findings`                           | a list of `{"reference", "name", "kind", "rule", "severity", "line", "message"}`                                | `Finding`: `kind` is `group`, `name` the MATLAB name or `null`, `line` a number or `null` |
+| Key                                  | Value                                                                                                           | Its keys come from                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `summary.rules`                      | rule to the severity in effect                                                                                  | `RULES`                                                                |
+| `summary.checked`                    | column key to count                                                                                             | the columns above: `ObjectType.name`                                   |
+| `summary.not_checked`                | reason to count                                                                                                 | the five constants; `ObjectType.name` for an object type without rules |
+| `summary.findings`                   | rule to `{"error": n, "warning": n}`                                                                            | `RULES`                                                                |
+| `summary.errors`, `summary.warnings` | the totals                                                                                                      |                                                                        |
+| `summary.missing_folders`            | only when there is one: a list of `{"folder", "setting"}`                                                       | `walk.MissingFolder`                                                   |
+| `summary.selection`                  | only with a selection: `entries`, `selected`, `unmatched` (a list of `{"entry", "reason"}`), `ignore_unmatched` | `Selection`                                                            |
+| `findings`                           | a list of `{"reference", "name", "object_type", "rule", "severity", "line", "message"}`                         | `Finding`: `name` the MATLAB name or `null`, `line` a number or `null` |
 
-`property` is the key of properties, although the object type is named `attribute`. A file type whose object class has no rules adds a key to `not_checked`; no file type of 1.0 does.
+`object_type` is one of `function`, `class`, `script`, `application`, `method`, `staticmethod`, `attribute`, `event` and `sidecar`. The JSON report holds no `Unchecked`: it counts them under `not_checked`. A file type whose object class has no rules adds a key to `not_checked`; no file type of 1.0 does. The keys and values freeze at 1.0.0.
 
 ## Invariants
 
@@ -493,17 +510,17 @@ Findings, as `Finding`. The builder reports them with the subtype `mat.api_check
 
 ## Scenarios
 
-| Scenario       | What it shows of this module                                                                                                                                                                                                      | Status                                                                                                                                                                                                                                                                          |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CH-APICHECK-01 | Both reports of the worked example: the findings in order, a method file reported by its own reference with the method's MATLAB name, a private-folder function checked, the counts with `1 apps` and `1 hidden`, the whole JSON. | As pinned.                                                                                                                                                                                                                                                                      |
-| CH-APICHECK-02 | Severities merged over the defaults (`ignore` gives no finding, no error left: `failed` is false); ignore patterns on files and on members; a member that is not public is not counted; an ignored class counts once.             | As pinned.                                                                                                                                                                                                                                                                      |
-| CH-APICHECK-03 | The selection lines, the unmatched entries with their reasons, `ignored` with `matlab_api_check_ignore_unmatched`, an empty selection, and the section labels replaced or extended.                                               | Changes with CHF-42 (ready): with the labels of the scenario a finding suggests `"Beispiel:"` for the example section, and the name-value finding has the text for a section without a label. The other cases are as pinned.                                                    |
-| CH-APICHECK-04 | Two `.mlapp` files counted as not parsed; a passing file.                                                                                                                                                                         | Changes with CHF-45 (ready): the file that is no zip has no classification, which is rule 5 of `before_parse`; the count is still 2. Changes with CHF-24 (ready): the invalid `classdef` file is a `ClassObject`, so it is counted under classes and gets the rules of a class. |
-| CH-APICHECK-05 | `failed` for error findings, for warning findings only and for none.                                                                                                                                                              | As pinned. `-W` and Sphinx's last lines are the builder's (CHF-43, wontfix).                                                                                                                                                                                                    |
-| CH-APICHECK-06 | A file and a folder that cannot be read.                                                                                                                                                                                          | Changes with CHF-44 (ready): the folder is counted, so the report says `2 unreadable`, and `failed` is true: exit status 1.                                                                                                                                                     |
-| CH-CONFIG-10   | The message for the unknown rule `nope`, which an HTML build prints as one `mat.config` warning.                                                                                                                                  | As pinned.                                                                                                                                                                                                                                                                      |
-| CH-SIDECAR-08  | `sidecar-links`: four findings, links before images at one line.                                                                                                                                                                  | Changes with E2E-F5 (ready): the two findings from the included file have that file's path with its line.                                                                                                                                                                       |
-| CH-HELP-10     | No rule looks at the links and images of a help text: one `example` finding.                                                                                                                                                      | As pinned.                                                                                                                                                                                                                                                                      |
-| CH-INCR-07     | The findings are the same whether the pages were read in this build or not.                                                                                                                                                       | As pinned.                                                                                                                                                                                                                                                                      |
+| Scenario       | What it shows of this module                                                                                                                                                                                                      | Status                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CH-APICHECK-01 | Both reports of the worked example: the findings in order, a method file reported by its own reference with the method's MATLAB name, a private-folder function checked, the counts with `1 apps` and `1 hidden`, the whole JSON. | Changes with K7: each finding of `api-check.json` has `object_type` in place of `kind`, and `summary.checked` the key `attribute` in place of `property`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| CH-APICHECK-02 | Severities merged over the defaults (`ignore` gives no finding, no error left: `failed` is false); ignore patterns on files and on members; a member that is not public is not counted; an ignored class counts once.             | As pinned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| CH-APICHECK-03 | The selection lines, the unmatched entries with their reasons, `ignored` with `matlab_api_check_ignore_unmatched`, an empty selection, and the section labels replaced or extended.                                               | Changes with CHF-42 (ready): with the labels of the scenario a finding suggests `"Beispiel:"` for the example section, and the name-value finding has the text for a section without a label. The other cases are as pinned. Changes with K7: each finding of `api-check.json` has `object_type` in place of `kind`, and `summary.checked` the key `attribute` in place of `property`.                                                                                                                                                                                                                                                        |
+| CH-APICHECK-04 | Two `.mlapp` files counted as not parsed; a passing file.                                                                                                                                                                         | Changes with CHF-45 (ready): the file that is no zip has no classification, which is rule 5 of `before_parse`; the count is still 2. Changes with CHF-24 (ready): the invalid `classdef` file is a `ClassObject`, so it is counted under classes and gets the rules of a class. Changes with K7: each finding of `api-check.json` has `object_type` in place of `kind`, and `summary.checked` the key `attribute` in place of `property`. Changes with K4: the two apps fail the check (exit status 1) and each has a line in `api-check.txt`; with an ignore pattern for them (`ignored`) they are counted as ignored, and the check passes. |
+| CH-APICHECK-05 | `failed` for error findings, for warning findings only and for none.                                                                                                                                                              | As pinned. `-W` and Sphinx's last lines are the builder's (CHF-43, wontfix).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| CH-APICHECK-06 | A file and a folder that cannot be read.                                                                                                                                                                                          | Changes with CHF-44 (ready): the folder is counted, so the report says `2 unreadable`, and `failed` is true: exit status 1. Changes with K7: each finding of `api-check.json` has `object_type` in place of `kind`, and `summary.checked` the key `attribute` in place of `property`. The file and the folder each have a line in `api-check.txt`. With an ignore pattern for the file, and no folder that cannot be read (`ignored`), the check passes.                                                                                                                                                                                      |
+| CH-CONFIG-10   | The message for the unknown rule `nope`, which an HTML build prints as one `mat.config` warning.                                                                                                                                  | As pinned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| CH-SIDECAR-08  | `sidecar-links`: four findings, links before images at one line.                                                                                                                                                                  | Changes with E2E-F5 (ready): the two findings from the included file have that file's path with its line.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| CH-HELP-10     | No rule looks at the links and images of a help text: one `example` finding.                                                                                                                                                      | As pinned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| CH-INCR-07     | The findings are the same whether the pages were read in this build or not.                                                                                                                                                       | As pinned.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 No CH-FTYPE scenario runs the API check. An app in it is shown by CH-APICHECK-01 and CH-APICHECK-04; an object class without rules is shown by the made-up file type of the test suite, in a unit test of `before_parse` and `report`. Until the builder arrives, unit tests (`tests/test_api_check_rules.py`) cover all of the module: a table of signatures for the three argument rules, the rows of `big-update`'s tests of the configured labels, a table of attributes for which members are checked, each row of the config messages, and `text()` and `json()` of outcomes built by hand against literal values. The scenarios' snapshots arrive with the builder.

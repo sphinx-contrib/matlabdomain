@@ -1,0 +1,1 @@
+scmd unlisted-folders: error: matlab_src_search_path is required with matlab_src_code_project_root. For the first lists, set matlab_src_search_path = [] in docs/conf.py and run the command again.

@@ -6,7 +6,7 @@ Blocked by: 01 (PR 23): the baseline, since every signature with outputs changes
 
 In the stack it follows PR 29, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-30-members-and-signatures`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -57,6 +57,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-27: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/421.
 - 2026-12-24: branch `1.0-pr-30-members-and-signatures`, from PR 29. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 07 (PR 29), which is not built and waits for the maintainer. Which object `C.area` finds for each role, and so which one has `mat/name/C.area`, is a rule of the lookup that PR 29 writes. The branch of PR 29 also lacks the code of PRs 25, 26 and 27, among it the path references `/@C/C.m.area` and `/@C/area.m`; it comes in when `1.0-rc` is merged into PR 28 and that into PR 29. The other three entries (E52, E53 and E55: outputs, commas and brackets, autodoc events) do not need PR 29, by the inventory's list of dependencies. PR 29 had no review, so there is no lesson to add; those of PR 27 are on `1.0-rc`.
 - 2026-12-25: built. How the open points were read:
   - A property and a method file, tried in MATLAB R2024b and R2026b, are in [checks 24](../../../tests/matlab_runs/matlab-checks-24.md), which holds what `matlab-checks-12.md` held.

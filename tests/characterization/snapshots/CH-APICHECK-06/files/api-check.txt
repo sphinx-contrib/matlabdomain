@@ -1,3 +1,6 @@
+<src>/src/closed: error: /closed/: cannot be read, so it is not checked [unreadable]
+<src>/src/locked.m: error: /locked.m: cannot be read, so it is not checked [unreadable]
+
 Checked: 1 functions, 0 classes, 0 methods, 0 properties, 0 events, 0 scripts, 0 apps, 0 sidecars
 Not checked: 0 ignored, 0 hidden, 2 unreadable, 0 not parsed
 Findings: 0 errors, 0 warnings
