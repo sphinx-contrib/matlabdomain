@@ -66,4 +66,5 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-28: branch `1.0-pr-35-docs-for-projects`, from PR 34. The lessons of the review of PR 33 are added to `lessons.md`; PR 34 had no review yet.
 - 2026-12-26: the page on large projects also names full descriptions of inherited members (`matlab_inherited_members = True`) as a cost, and the inherited list as the form for a large project. The numbers of [the design of inherited members](../../inherited-members/spec.md) are from prototypes; the page has numbers measured on the finished code.
