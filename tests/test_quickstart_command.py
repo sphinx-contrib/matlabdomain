@@ -816,13 +816,70 @@ def test_an_interrupted_question(root, monkeypatch, capsys, error):
     assert snapshot(root) == before
 
 
-@pytest.mark.parametrize("at", [0, 1], ids=["whether", "which-file"])
+@pytest.mark.parametrize(
+    "at", [0, 1, 2], ids=["whether", "which-file", "write-it-over"]
+)
 def test_the_end_of_input_at_the_save_question(root, monkeypatch, capsys, at):
+    saved = root / "scmd-quickstart.toml"
+    # Other content, so that the third question is asked.
+    saved.write_text("# mine\n", encoding="utf-8")
     # Eleven questions come first; a dry run offers yes.
-    replies(monkeypatch, *[""] * 11, *["y"] * at, EOFError())
+    replies(monkeypatch, *[""] * 11, *["y", ""][:at], EOFError())
     assert run("-n") == EXIT_OK
     assert "Saved" not in capsys.readouterr().out
-    assert not (root / "scmd-quickstart.toml").exists()
+    assert saved.read_text(encoding="utf-8") == "# mine\n"
+
+
+def _saved_text(root, monkeypatch):
+    """Return the answers file that a dry run with the defaults saves."""
+    replies(monkeypatch, *[""] * 11, "y", "")
+    assert run("-n") == EXIT_OK
+    file = root / "scmd-quickstart.toml"
+    text = file.read_text(encoding="utf-8")
+    file.unlink()
+    return text
+
+
+@pytest.mark.parametrize(
+    ("given", "before", "reply", "saved"),
+    [
+        (False, None, "", True),
+        (False, "same", "", True),
+        (False, "other", "", False),
+        (False, "other", "n", False),
+        (False, "other", "y", True),
+        (True, "same", "", True),
+        (True, "other", "", False),
+        (True, "other", "YES", True),
+    ],
+    ids=[
+        "new",
+        "same",
+        "other-default-no",
+        "other-no",
+        "other-yes",
+        "answers-same",
+        "answers-other-no",
+        "answers-other-yes",
+    ],
+)
+def test_saving_over_an_answers_file(
+    root, monkeypatch, capsys, given, before, reply, saved
+):
+    text = _saved_text(root, monkeypatch)
+    # The file of --answers holds every answer, so only the saving is asked.
+    file = root / ("a.toml" if given else "scmd-quickstart.toml")
+    content = {None: None, "same": text, "other": text + "# mine\n"}[before]
+    if content is not None:
+        file.write_text(content, encoding="utf-8")
+    questions = replies(monkeypatch, *[""] * (0 if given else 11), "y", "", reply)
+    capsys.readouterr()
+    assert run("-n", *(["-a", "a.toml"] if given else [])) == EXIT_OK
+    question = f"> {file.as_posix()} exists; write it over? [y/N]: "
+    # Only a file with other content is asked for.
+    assert (question in questions) is (before == "other")
+    assert ("Saved the answers" in capsys.readouterr().out) is saved
+    assert file.read_text(encoding="utf-8") == (text if saved else content)
 
 
 @pytest.mark.parametrize(
@@ -839,10 +896,18 @@ def test_a_file_that_cannot_be_written(root, capsys, name, argv):
     assert f"cannot write {(root / name).as_posix()} (" in capsys.readouterr().err
 
 
-def test_an_answers_file_that_cannot_be_written(root, monkeypatch, capsys):
-    replies(monkeypatch, *[""] * 11, "y", "no/such.toml")
+@pytest.mark.parametrize(
+    ("name", "more"),
+    [("no/such.toml", ()), ("folder", ("y",))],
+    ids=["missing", "a-folder"],
+)
+def test_an_answers_file_that_cannot_be_written(root, monkeypatch, capsys, name, more):
+    # A folder cannot be read either: it is asked for, as a file with other content.
+    (root / "folder").mkdir()
+    asked = replies(monkeypatch, *[""] * 11, "y", name, *more)
     assert run("-n") == EXIT_PROBLEMS
     assert "cannot write " in capsys.readouterr().err
+    assert any("exists; write it over?" in question for question in asked) is bool(more)
 
 
 def test_output_that_stdout_cannot_encode(tmp_path, monkeypatch):

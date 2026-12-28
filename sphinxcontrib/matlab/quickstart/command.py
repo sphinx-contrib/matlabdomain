@@ -754,20 +754,36 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
     return summary, warnings.count
 
 
+def _differs(file: str, text: str) -> bool:
+    """Return whether a file exists and holds something else than the text."""
+    try:
+        return Path(file).read_bytes() != text.encode("utf-8")
+    except FileNotFoundError:
+        return False
+    except OSError:
+        # It is there and cannot be read: it is not known to hold the text.
+        return True
+
+
 def _save(run: _Run) -> None:
     """Offer to save the answers; the end of input saves nothing."""
     args = run.args
     default = os.path.abspath(args.answers or os.path.join(run.root, _ANSWERS_FILE))
+    text = _dumps(run.answers.values)
     try:
         if not _prompt("Save the answers to a file", args.dry_run, _yes_no):
             return
         reply = _read(f"> File [{_posix(default)}]: ")
+        file = os.path.join(run.root, reply) if reply else default
+        if _differs(file, text) and not _prompt(
+            f"{_posix(file)} exists; write it over?", False, _yes_no
+        ):
+            return
     except EOFError:
         print()
         return
-    file = os.path.join(run.root, reply) if reply else default
     try:
-        Path(file).write_text(_dumps(run.answers.values), "utf-8", newline="\n")
+        Path(file).write_text(text, "utf-8", newline="\n")
     except OSError as error:
         raise _Stop(
             f"cannot write {_posix(file)} ({_reason(error)}).", EXIT_PROBLEMS
