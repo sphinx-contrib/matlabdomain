@@ -1,6 +1,6 @@
 # A second build does not repeat `mat.shadowed`
 
-Status: needs-triage
+Status: wontfix
 
 Found by the agent review of PR 423 (contract pass, round 1, under "Not from this PR"). It is older than that PR.
 
@@ -30,3 +30,5 @@ Whether `mat.shadowed` stays with the other warnings of a page, or is given in e
 - **In every build.** `mat.duplicate` and the warnings of the MATLAB files already are. Each page's shadowed names, with their places, would have to be kept in the environment and given again for the pages that were not read, and `building.rst` changes. To settle then: whether `mat.off_path`, which comes from the same lookups, goes with it.
 
 ## Comments
+
+- 2026-12-28: the maintainer leaves it as it is for now. That `docs/user-guide/building.rst` says it is enough: a page that is not read again does not repeat its warnings, and `-E` shows them all.
