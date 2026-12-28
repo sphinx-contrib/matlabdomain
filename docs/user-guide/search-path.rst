@@ -80,10 +80,10 @@ run its start-up code, and then run this, with the root filled in:
 
 It prints the lines of the list, in the order of the path. Folders outside the
 root, folders without MATLAB code, and everything below a folder whose name
-starts with ``.`` are left out. The folders to document that are not on the
-path, such as examples, are not in it: :doc:`unlisted-folders` prints them, in
-the same form, for :confval:`matlab_src_off_path_folders`. Links in the root are resolved, as they are in
-MATLAB's path.
+starts with ``.`` are left out. Links in the root are resolved, as they are in
+MATLAB's path. The folders to document that are not on the path, such as
+examples, are not in the list: :doc:`unlisted-folders` prints them, in the
+same form, for :confval:`matlab_src_off_path_folders`.
 
 The code was run on Linux. On macOS nothing was tried. On Windows the code
 itself was not run, but what it rests on was: ``genpath`` has the same order

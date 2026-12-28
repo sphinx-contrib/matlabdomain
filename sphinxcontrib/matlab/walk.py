@@ -1040,6 +1040,11 @@ def code_folders(
     return tuple(sorted(folders, key=lambda folder: folder.folders))
 
 
+def _below_a_class_folder(folder: PathReference) -> bool:
+    """Return whether a class folder is among the folders of a reference."""
+    return any(placed.kind is FolderKind.CLASS for placed in placement(folder).folders)
+
+
 class _Everywhere(Selection):
     """A selection that brings every folder, so the walk sees all the code."""
 
@@ -1071,13 +1076,16 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     folder is named when it brings a project file, by `bringing_folder`, and
     is in neither list. So the namespace, class and private folders that a
     listed folder brings are never named, and a plain folder below one of
-    them is named when it has project files.
+    them is named when it has project files. A folder below a class folder
+    is not named for a release whose `MatlabVersion.class_subfolders_callable`
+    is false: none of its files can be called, so listing it would only
+    warn.
 
     Parameters
     ----------
     settings : ProjectSettings
-        The project root, the two lists, the exclude patterns and the source
-        folder.
+        The project root, the two lists, the exclude patterns, the source
+        folder and the release.
     file_types : FileTypes
         The file types; only their extensions are read.
 
@@ -1093,6 +1101,8 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     walked = _Walk(settings, root, file_types, _Everywhere(settings)).run()
     listed = {*settings.search_path, *settings.off_path_folders}
     folders = {bringing_folder(found.file.reference) for found in walked.files}
+    if not settings.version.class_subfolders_callable:
+        folders = {f for f in folders if not _below_a_class_folder(f)}
     return Unlisted(
         tuple(sorted(folders - listed, key=lambda folder: folder.folders)),
         walked.warnings,

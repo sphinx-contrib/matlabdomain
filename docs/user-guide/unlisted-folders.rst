@@ -21,8 +21,8 @@ writes nothing, and no build runs it.
 Which folders it prints
 -----------------------
 
-A folder is printed when it holds a file of MATLAB code, such as a ``.m`` or
-``.mlapp`` file, that no listed folder brings. So:
+A folder is printed when it holds a file that the extension documents, a
+``.m`` or ``.mlapp`` file, that no listed folder brings. So:
 
 * the ``+``, ``@`` and ``private`` folders of a listed folder are never
   printed: the listed folder brings them;
@@ -30,10 +30,13 @@ A folder is printed when it holds a file of MATLAB code, such as a ``.m`` or
   when it holds code, since no listed folder brings it;
 * a folder with no MATLAB code, such as one of text files, is not printed;
 * nothing that :confval:`matlab_src_exclude_patterns` matches is printed, by
-  default ``node_modules`` too, and nothing below a folder whose name starts
-  with ``.``;
+  default ``node_modules`` too, nor anything below a folder whose name starts
+  with ``.``, nor Sphinx's output folders;
 * a ``resources`` folder, which MATLAB refuses on its path, is not printed: no
-  list can hold it.
+  list can hold it;
+* a folder below a class folder, such as ``/tools/@Shape/helpers/``, is not
+  printed when :confval:`matlab_version` is R2026a or later: from that release
+  MATLAB calls none of its files.
 
 The folders come in the order of their names, as ``genpath`` gives them. That
 order is right for :confval:`matlab_src_off_path_folders`. For
@@ -61,8 +64,9 @@ The lines are those that the MATLAB code of :ref:`export-the-search-path`
 prints, so the two can be mixed, and a long list can be kept in a text file
 (:ref:`search-path-long-list`): ``scmd unlisted-folders docs > folders.txt``
 writes only the lines to the file. A name that the output's encoding cannot
-hold, such as a Chinese name on a Windows console, is written with a ``\u``
-escape, which reads back as the name in a list of ``conf.py``. For a text file,
+hold, such as a Chinese name written to a file or a pipe on Windows, is
+written with Python's escapes (``\u8cc7``), which read back as the name in a
+list of ``conf.py``. For a text file,
 set ``PYTHONUTF8=1`` first, so the names are written as they are.
 
 A check in CI

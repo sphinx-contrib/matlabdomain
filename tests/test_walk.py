@@ -851,6 +851,8 @@ CODE_TREE = (
     "a/x/f.m",
     "a/x/+q/f.m",
     "a/x/@C/C.m",
+    "a/x/@C/sub/f.m",
+    "+q/@D/deep/f.m",
     "a/x/private/f.m",
     "a/x/private/y/f.m",
     "a/Y/f.m",
@@ -881,15 +883,29 @@ EVERY_CODE_FOLDER = [
 
 
 @pytest.mark.parametrize(
-    ("search_path", "off_path", "exclude", "left"),
+    ("search_path", "off_path", "exclude", "version", "left"),
     [
-        pytest.param((), (), (), EVERY_CODE_FOLDER, id="no-list"),
+        pytest.param((), (), (), "R2026b", EVERY_CODE_FOLDER, id="no-list"),
+        # Before R2026a a function in a subfolder of a class folder can be
+        # called, so its folder can be listed.
+        pytest.param(
+            (),
+            (),
+            (),
+            "R2025b",
+            sorted(
+                [*EVERY_CODE_FOLDER, "/+q/@D/deep/", "/a/x/@C/sub/"],
+                key=lambda text: text.split("/"),
+            ),
+            id="class-subfolders-before-R2026a",
+        ),
         # A listed folder takes itself and what its +, @ and private folders
         # hold, not a plain folder below one of them.
         pytest.param(
             ("/", "/a/x/"),
             (),
             (),
+            "R2026b",
             [f for f in EVERY_CODE_FOLDER if f not in ("/", "/a/x/")],
             id="search-path",
         ),
@@ -897,6 +913,7 @@ EVERY_CODE_FOLDER = [
             (),
             ("/private/x/", "/a-b/", "/a/x/private/y/"),
             (),
+            "R2026b",
             [
                 f
                 for f in EVERY_CODE_FOLDER
@@ -908,13 +925,14 @@ EVERY_CODE_FOLDER = [
             ("/nocode/",),
             (),
             ("deep", "+q"),
+            "R2026b",
             [f for f in EVERY_CODE_FOLDER if f not in ("/deep/er/est/", "/+q/plain/")],
             id="excluded",
         ),
     ],
 )
 def test_unlisted_folders_are_those_with_code_in_no_list(
-    tmp_path, search_path, off_path, exclude, left
+    tmp_path, search_path, off_path, exclude, version, left
 ):
     make(tmp_path, *CODE_TREE)
     settings = ProjectSettings(
@@ -923,6 +941,7 @@ def test_unlisted_folders_are_those_with_code_in_no_list(
         off_path_folders=listed(*off_path),
         exclude=(*DEFAULT_EXCLUDE, *exclude),
         source_folder=tmp_path / "docs",
+        version=MatlabVersion.parse(version),
     )
     unlisted = unlisted_folders(settings, FILE_TYPES)
     assert [str(each) for each in unlisted.folders] == left

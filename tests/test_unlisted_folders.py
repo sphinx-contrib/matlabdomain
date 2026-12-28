@@ -14,8 +14,10 @@ from pathlib import Path
 
 import pytest
 
-from sphinxcontrib.matlab.command import EXIT_OK, EXIT_PROBLEMS, EXIT_USAGE
+from sphinxcontrib.matlab import config
+from sphinxcontrib.matlab.command import EXIT_OK, EXIT_PROBLEMS, EXIT_USAGE, read_conf
 from sphinxcontrib.matlab.file_type_list import file_types
+from sphinxcontrib.matlab.index import build
 from sphinxcontrib.matlab.unlisted_folders import main
 
 CODE = ("code/a.m", "code/tools/t.m", "code/tools/+pk/b.m", "code/extra/x/e.m")
@@ -92,7 +94,8 @@ def test_the_folders_in_no_list_are_printed_to_paste(tmp_path, capsys, lists, pr
 
 @pytest.mark.parametrize("setting", ["search_path", "off_path_folders"])
 def test_pasting_the_lines_makes_the_next_run_print_nothing(tmp_path, capsys, setting):
-    odd = ["code/api-\u8cc7/f.m", "code/it's/f.m"]
+    # The subfolder of a class folder holds no file that R2026b can call.
+    odd = ["code/api-\u8cc7/f.m", "code/it's/f.m", "code/tools/@C/sub/f.m"]
     if os.name != "nt":  # Windows refuses a quote in a name
         odd.append('code/say "hi"/f.m')
     docs = project(tmp_path, files=(*CODE, *odd))
@@ -115,6 +118,12 @@ def test_pasting_the_lines_makes_the_next_run_print_nothing(tmp_path, capsys, se
         encoding="utf-8",
     )
     assert run(capsys, "docs") == (EXIT_OK, [], "")
+    # The files of the pasted folders are in the project, and callable.
+    conf = read_conf(Path("docs"), file_types())
+    settings = config.project_settings(conf, docs.resolve(), file_types())
+    index = build(settings, file_types())
+    assert {w.subtype for w in index.warnings()} == set()
+    assert len(index.files) == len(CODE) + len(odd) - 1
 
 
 @pytest.mark.parametrize("encoding", ["cp1252", "ascii", "utf-8"])
@@ -196,7 +205,7 @@ def test_the_warnings_of_the_walk_and_the_config_are_printed(tmp_path, capsys):
         ),
     ],
 )
-def test_an_error_of_conf_py_is_one_line_and_exit_code_2(
+def test_an_error_of_conf_py_is_an_error_line_and_exit_code_2(
     tmp_path, capsys, conf, message
 ):
     docs = project(tmp_path, conf or "")

@@ -48,3 +48,4 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-27: branch `1.0-pr-33-checks`, from PR 31 (#423), which is in its agent review. PRs 30 (#421) and 32 (#425) are merged, and their tickets are set to `done`. PR 31 had no finding yet, so the lessons added to `lessons.md` are those of the review of PR 30.
+- 2026-12-27: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/427, from `1.0-pr-33-checks` into `1.0-pr-31-api-pages`.

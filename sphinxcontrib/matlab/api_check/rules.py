@@ -798,14 +798,14 @@ def _members(
 ) -> None:
     """Check the public members of a class: properties, events, methods."""
     constructor = Path(str(target.reference.file)).stem
-    kinds: tuple[tuple[type[Object], str], ...] = (
+    classes: tuple[tuple[type[Object], str], ...] = (
         (Property, _PROPERTY_DESCRIPTION),
         (Event, _EVENT_DESCRIPTION),
         (Method, _METHOD_DESCRIPTION),
     )
-    for kind, rule in kinds:
+    for object_class, rule in classes:
         for member in cls.members:
-            if not isinstance(member, kind) or not model.access(member).public:
+            if not isinstance(member, object_class) or not model.access(member).public:
                 continue
             # A method of the class folder is checked through its own file.
             if isinstance(member, Method) and (
