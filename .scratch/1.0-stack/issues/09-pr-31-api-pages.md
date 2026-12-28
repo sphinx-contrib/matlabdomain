@@ -59,13 +59,13 @@ Status: ready-for-agent
 
 For every PR of the stack:
 
-- [ ] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
-- [ ] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
-- [ ] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
-- [ ] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
+- [x] The gauntlet is run by hand (`test_slow/gauntlet/`, about 11 minutes) and reports 0 problems. The PR explains each difference from the baseline.
+- [x] Each changed module does what its spec says: the interface, the invariants, the errors and the warnings. A changed spec is edited in place and not rewritten. The rules above are stated in the specs of the modules that apply them, without a link to `.scratch/`.
+- [x] New cases are rows of an existing table or scenario where there is one. A test of what MATLAB does names its recorded run in `tests/matlab_runs/`, and a run that moves there takes the links to it along; its own links to `.scratch/` become text.
+- [x] A difference from MATLAB that this PR adds is on the page "Where matlabdomain differs from MATLAB", with its reason.
 - [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skill `setting-up-a-project`, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
-- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
-- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [x] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [x] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
 
 ## Comments
@@ -90,4 +90,9 @@ For every PR of the stack:
   - `mat.shadowed` stays on API pages as on every other page, with no exception for a page that `scmd apidoc` wrote. It is there until the project renames or excludes one of the files, or takes one off the search path.
   - In namespace grouping the title of a file that shares its name is what its directive says: the name for the file that the name finds, the path for each other one. The warning `mat.apidoc` names the file that the name finds. In folder grouping, where the files are on different pages, both titles stay the name.
 - 2026-12-26: [the design of inherited members](../../inherited-members/spec.md) is built in PR 30. The API pages write no option for it, and the setting `matlab_inherited_members` works on them. The hints of PR 30 that named a path first (`domain._inherited_paths` and its callers) are gone. The one that stays, `documenters._inherited`, says `write Tank.drain`, a MATLAB name, or a path where the name does not find the member.
+- 2026-12-27: PR 30 is in, and `1.0-rc` is merged into the branch. What waited for it is done:
+  - PR 30 dropped the path `/Sub.m.level@Tank`. An auto directive that names an inherited member is told `write Tank.level`, the name in the class that declares it.
+  - Of a property and a method of one name, the hint of an auto directive wrote the MATLAB name for both, so `mat:autoattribute:: @C/area.m` was told `write C.area`, which finds the property there. It writes the name for the one that the directive finds by it, and the path for the other. The warning `mat.property_and_method` keeps the paths of both, since the name finds one or the other by the role.
+  - The snapshots are made again. Only CH-NSPACE-04 differs, by two texts of PR 30.
+  - The gauntlet at `765d5f53` on Linux: 0 problems in 16 projects. `test_slow/gauntlet/README.md` explains each difference, and this run is the baseline. It is not run on Windows.
 - Superseded: 2026-12-25: branch `1.0-pr-31-api-pages`, from PR 30. Only planning files are changed; the package is not. The ticket cannot be built as written: it is blocked by ticket 07 (PR 29), which is not built and waits for the maintainer. E69 writes a MATLAB name where the search path finds that file by it, and the path reference for a shadowed or an off-path file. There is no search path yet, so neither the rule nor its tests (a shared name, an off-path folder) can be built. The other two entries do not need PR 29, by the inventory's list of dependencies: E66 (the names `matlab_apidoc_tocfile` takes) and E67 (nested pages). E67 and E69 change the same files. PR 28 is merged now, so nothing holds PR 29 any more. The branches of PRs 29 and 30 were cut before the code of PRs 25 to 28; it comes in when `1.0-rc` is merged into PR 29. PR 30 had no review, so there is no lesson to add. The agent review of PR 28 had six findings, whose lessons are not in `lessons.md` yet: PR 29 was opened before that review. The session that builds PR 29 adds them. Ticket 06 here is the version of `1.0-rc`, set to `done`.
