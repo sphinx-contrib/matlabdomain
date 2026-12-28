@@ -154,25 +154,32 @@ Who owns what:
   reviewer they are.
 - **PyPI:** the owners of the project ``sphinxcontrib-matlabdomain``. PyPI
   trusts the workflow ``push-master.yml`` with the environment ``pypi``
-  (trusted publishing); there is no token.
+  (trusted publishing); there is no token. Before a tag, its list of trusted
+  publishers has that one only: remove any other, such as the old
+  ``python-package.yml``.
 - **Read the Docs:** the maintainers of the project there. It builds
   ``latest`` from ``master`` and ``stable`` from the newest tag that is no
   pre-release. A tag has no version of its own there unless a maintainer
   switches one on.
 - **Zenodo:** the account that holds the record of the repository. Zenodo's
   GitHub integration makes a new version of the record for each GitHub
-  release.
+  release. Before a tag, check in Zenodo's GitHub settings that the repository
+  is switched on.
 
 The steps:
 
-#. In a pull request to ``master``: in ``docs/CHANGES.rst``, the date in the
-   heading of the version; in ``CITATION.bib``, ``title``, ``version``,
-   ``month`` and ``year``. ``doi`` is the concept DOI of the Zenodo record,
-   which names every version, and stays as it is.
+#. In a pull request to ``master``: in ``docs/CHANGES.rst``, the date of the
+   release in the heading of the version; in ``CITATION.bib``, ``title``,
+   ``version``, ``month`` and ``year`` of the release. ``doi`` is the concept
+   DOI of the Zenodo record, which names every version, and stays as it is.
 #. Merge it. ``PR checks`` was green on the pull request; wait until the run
-   of ``Push master`` on the merge commit is green as well.
+   of ``Push master`` on the merge commit is green as well. Then run the
+   workflow ``Tests`` by hand on ``master`` (Actions, Tests, Run workflow), and
+   wait until it is green on Linux, Windows and macOS.
 #. The release candidate first: the steps below with the tag ``1.0.0rc1``.
-   Then, when it is right, again with ``1.0.0``.
+   Then, when it is right, again with ``1.0.0`` on the same commit. When it is
+   not, fix it in a pull request to ``master``, with the date if the release
+   moves, and tag the next candidate, ``1.0.0rc2``, on the new merge commit.
 #. In the settings of the repository on GitHub: Rules, Rulesets,
    ``release-tags``, Bypass list: add Repository admin. The ruleset blocks
    every tag for everyone else, and has no bypass between releases.
@@ -199,6 +206,6 @@ The steps:
        uv pip install --python /tmp/rc "sphinxcontrib-matlabdomain==1.0.0rc1"
        /tmp/rc/bin/python -c "import sphinxcontrib.matlab"
 
-   GitHub shows the release, as a pre-release for a candidate. Zenodo has the
-   new version of the record. After the release, not the candidate, Read the
-   Docs builds ``stable`` from the new tag.
+   GitHub shows the release, as a pre-release for a candidate. In Zenodo, check
+   that the release arrived as a new version of the record. After the release,
+   not the candidate, Read the Docs builds ``stable`` from the new tag.
