@@ -1,6 +1,6 @@
 # Architecture
 
-sphinxcontrib-matlabdomain documents a MATLAB project with Sphinx. It reads the project's files, names each object, writes its description into a page and links the pages. It also ships the `matlab-api-check` builder and `scmd`, with the commands `apidoc`, `quickstart` and `skills`.
+sphinxcontrib-matlabdomain documents a MATLAB project with Sphinx. It reads the project's files, names each object, writes its description into a page and links the pages. It also ships the `matlab-api-check` builder and `scmd`, with the commands `apidoc`, `quickstart`, `skills` and `unlisted-folders`.
 
 The spec beside each module, `sphinxcontrib/matlab/<module>.md`, is the authority for its interface. "Module" and "package" mean Python ones; MATLAB things keep their `GLOSSARY.md` names. The ADRs in `.agents/adr/` give the reasons for the hard decisions.
 
@@ -88,7 +88,7 @@ Code does not recurse: loops use an explicit stack, `os.walk` with pruning, or t
 | ----- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | 17    | `cli`, `extension`                                      | `scmd`; `setup()`.                                                                                                                              |
 | 16    | `quickstart`                                            | The quickstart tool.                                                                                                                            |
-| 15    | `api_check`, `apidoc`, `skills`                         | Tools.                                                                                                                                          |
+| 15    | `api_check`, `apidoc`, `skills`, `unlisted_folders`     | Tools.                                                                                                                                          |
 | 14    | `command`                                               | What the `scmd` commands share.                                                                                                                 |
 | 13    | `folder_documenters`, `external`, `html_output`         | Folder and namespace pages; other projects; what an HTML build writes besides pages.                                                            |
 | 12    | `class_documenters`, `filetype_pages`                   | Auto directives for classes and their members. A file type's own page module, in `filetype_pages`.                                              |
@@ -182,6 +182,7 @@ flowchart TB
         api_check
         apidoc
         skills
+        unlisted_folders
     end
     subgraph L14["14"]
         direction TB

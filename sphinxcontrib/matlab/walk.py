@@ -1038,3 +1038,62 @@ def code_folders(
     walked = _Walk(listless, root, file_types, _Genpath(listless)).run()
     folders = {bringing_folder(found.file.reference) for found in walked.files}
     return tuple(sorted(folders, key=lambda folder: folder.folders))
+
+
+class _Everywhere(Selection):
+    """A selection that brings every folder, so the walk sees all the code."""
+
+    def brings(self, folder: PathReference) -> bool:  # noqa: ARG002 - Selection's
+        """Return true: every folder brings its files."""
+        return True
+
+
+@dataclass(frozen=True)
+class Unlisted:
+    """The folders with project files that no list brings, and the warnings.
+
+    Attributes
+    ----------
+    folders : tuple of PathReference
+        The folders, by their names from the root, by code point.
+    warnings : tuple of ProjectWarning
+        Those of the walk, in walk order.
+    """
+
+    folders: tuple[PathReference, ...] = ()
+    warnings: tuple[ProjectWarning, ...] = ()
+
+
+def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlisted:
+    """Return the folders below the root whose project files no list brings.
+
+    The walk enters every folder that the exclude patterns do not match. A
+    folder is named when it brings a project file, by `bringing_folder`, and
+    is in neither list. So the namespace, class and private folders that a
+    listed folder brings are never named, and a plain folder below one of
+    them is named when it has project files.
+
+    Parameters
+    ----------
+    settings : ProjectSettings
+        The project root, the two lists, the exclude patterns and the source
+        folder.
+    file_types : FileTypes
+        The file types; only their extensions are read.
+
+    Returns
+    -------
+    Unlisted
+        The folders and the warnings; none for a root that is `None` or no
+        folder.
+    """
+    root = settings.root
+    if root is None or not os.path.isdir(root):
+        return Unlisted()
+    walked = _Walk(settings, root, file_types, _Everywhere(settings)).run()
+    listed = {*settings.search_path, *settings.off_path_folders}
+    folders = {bringing_folder(found.file.reference) for found in walked.files}
+    return Unlisted(
+        tuple(sorted(folders - listed, key=lambda folder: folder.folders)),
+        walked.warnings,
+    )

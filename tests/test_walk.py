@@ -44,11 +44,13 @@ from sphinxcontrib.matlab.walk import (
     ProjectSettings,
     SearchPathChange,
     Selection,
+    Unlisted,
     Walked,
     code_folders,
     is_within,
     normalize_pattern,
     split_patterns,
+    unlisted_folders,
     walk,
 )
 
@@ -843,6 +845,100 @@ def test_code_folders_are_those_of_genpath(tmp_path):
     ]
     for root in (None, tmp_path / "missing"):
         assert code_folders(ProjectSettings(root), FILE_TYPES) == ()
+
+
+CODE_TREE = (
+    "a/x/f.m",
+    "a/x/+q/f.m",
+    "a/x/@C/C.m",
+    "a/x/private/f.m",
+    "a/x/private/y/f.m",
+    "a/Y/f.m",
+    "a b/f.m",
+    "a-b/+q/f.m",
+    "deep/er/est/f.m",
+    "nocode/data.txt",
+    "private/x/f.m",
+    "+q/plain/f.m",
+    "resources/f.m",
+    "@C/C.m",
+    ".git/f.m",
+    "node_modules/f.m",
+    "docs/_build/f.m",
+)
+EVERY_CODE_FOLDER = [
+    "/",
+    "/+q/plain/",
+    "/a/Y/",
+    "/a/x/",
+    "/a/x/private/y/",
+    "/a b/",
+    "/a-b/",
+    "/deep/er/est/",
+    "/private/x/",
+    "/resources/",
+]
+
+
+@pytest.mark.parametrize(
+    ("search_path", "off_path", "exclude", "left"),
+    [
+        pytest.param((), (), (), EVERY_CODE_FOLDER, id="no-list"),
+        # A listed folder takes itself and what its +, @ and private folders
+        # hold, not a plain folder below one of them.
+        pytest.param(
+            ("/", "/a/x/"),
+            (),
+            (),
+            [f for f in EVERY_CODE_FOLDER if f not in ("/", "/a/x/")],
+            id="search-path",
+        ),
+        pytest.param(
+            (),
+            ("/private/x/", "/a-b/", "/a/x/private/y/"),
+            (),
+            [
+                f
+                for f in EVERY_CODE_FOLDER
+                if f not in ("/private/x/", "/a-b/", "/a/x/private/y/")
+            ],
+            id="off-path",
+        ),
+        pytest.param(
+            ("/nocode/",),
+            (),
+            ("deep", "+q"),
+            [f for f in EVERY_CODE_FOLDER if f not in ("/deep/er/est/", "/+q/plain/")],
+            id="excluded",
+        ),
+    ],
+)
+def test_unlisted_folders_are_those_with_code_in_no_list(
+    tmp_path, search_path, off_path, exclude, left
+):
+    make(tmp_path, *CODE_TREE)
+    settings = ProjectSettings(
+        tmp_path,
+        search_path=listed(*search_path),
+        off_path_folders=listed(*off_path),
+        exclude=(*DEFAULT_EXCLUDE, *exclude),
+        source_folder=tmp_path / "docs",
+    )
+    unlisted = unlisted_folders(settings, FILE_TYPES)
+    assert [str(each) for each in unlisted.folders] == left
+    assert unlisted.warnings == ()
+
+
+def test_unlisted_folders_warn_as_the_walk_does(tmp_path):
+    make(tmp_path, "f.m")
+    settings = ProjectSettings(tmp_path, search_path=listed("/gone/"))
+    unlisted = unlisted_folders(settings, FILE_TYPES)
+    assert [str(each) for each in unlisted.folders] == ["/"]
+    assert [w.message for w in unlisted.warnings] == [
+        "matlab_src_search_path: the folder /gone/ does not exist; it brings no files."
+    ]
+    for root in (None, tmp_path / "missing"):
+        assert unlisted_folders(ProjectSettings(root), FILE_TYPES) == Unlisted()
 
 
 # --- The walk: names --------------------------------------------------------

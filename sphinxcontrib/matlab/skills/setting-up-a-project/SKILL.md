@@ -115,6 +115,8 @@ Also check what the command cannot know:
   (`docs/user-guide/search-path.rst`). Without MATLAB, ask for the list.
 - The folders off the path. Those to document (examples, tests) go into
   `matlab_src_off_path_folders`. A folder in neither list is not documented.
+  `scmd unlisted-folders <docs>` prints the folders of MATLAB code that are in
+  neither, as lines to paste, and exits with 1 while there are any.
 - Referenced MATLAB projects and toolboxes (superclasses).
 - The help style. A copyright block that the report lists runs into the
   comment above it: check that this comment is help.

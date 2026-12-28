@@ -10,6 +10,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import PureWindowsPath
 
+from sphinxcontrib.matlab import unlisted_folders
 from sphinxcontrib.matlab.apidoc import command as apidoc
 from sphinxcontrib.matlab.command import add_version_flag, fail
 from sphinxcontrib.matlab.file_type_list import file_types
@@ -44,6 +45,10 @@ COMMANDS = {
         _with_file_types(quickstart.main),
     ),
     "skills": ("List or install the agent skills.", skills.main),
+    "unlisted-folders": (
+        "List the folders with MATLAB code in no list.",
+        _with_file_types(unlisted_folders.main),
+    ),
 }
 
 

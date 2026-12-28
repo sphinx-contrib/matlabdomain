@@ -1,0 +1,4 @@
+    "/",
+    "/examples/basic/",
+    "/legacy/",
+    "/tools/",

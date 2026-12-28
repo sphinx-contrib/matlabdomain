@@ -75,6 +75,8 @@ WITH_TOY = FileTypes([MFileType(), Sized()])
 PAGES = frozenset({Run.PAGES})
 HTML = frozenset({Run.PAGES, Run.HTML})
 APIDOC = frozenset({Run.APIDOC})
+UNLISTED = frozenset({Run.UNLISTED_FOLDERS})
+SOURCES = frozenset({Run.PAGES, Run.APIDOC, Run.UNLISTED_FOLDERS})
 
 ROOT = "matlab_src_code_project_root"
 ROOT_DEFAULT = ProjectSettings(root=None)
@@ -111,21 +113,23 @@ NEEDS_LINK = pytest.mark.skipif(
 
 # --- Runs, rows and the table -----------------------------------------------
 
+# The runs of the rows of the source: every build and the two commands.
+SOURCE_RUNS = {"pages", "apidoc", "unlisted-folders"}
 CORE = [
-    (ROOT, None, (), "env", {"pages", "apidoc"}),
-    ("matlab_src_search_path", None, (), "env", {"pages", "apidoc"}),
-    ("matlab_src_off_path_folders", [], (list, tuple), "env", {"pages", "apidoc"}),
-    ("matlab_src_search_path_changes", {}, (dict,), "env", {"pages", "apidoc"}),
+    (ROOT, None, (), "env", SOURCE_RUNS),
+    ("matlab_src_search_path", None, (), "env", SOURCE_RUNS),
+    ("matlab_src_off_path_folders", [], (list, tuple), "env", SOURCE_RUNS),
+    ("matlab_src_search_path_changes", {}, (dict,), "env", SOURCE_RUNS),
     (
         "matlab_src_exclude_patterns",
         list(DEFAULT_EXCLUDE),
         (list, tuple),
         "env",
-        {"pages", "apidoc"},
+        SOURCE_RUNS,
     ),
-    ("matlab_src_sidecar_suffixes", [], (list, tuple), "env", {"pages", "apidoc"}),
-    ("matlab_src_fallback_encoding", None, (), "env", {"pages", "apidoc"}),
-    ("matlab_version", "R2026b", (), "env", {"pages", "apidoc"}),
+    ("matlab_src_sidecar_suffixes", [], (list, tuple), "env", SOURCE_RUNS),
+    ("matlab_src_fallback_encoding", None, (), "env", SOURCE_RUNS),
+    ("matlab_version", "R2026b", (), "env", SOURCE_RUNS),
     ("matlab_show_property_default_value", True, (bool,), "env", {"pages"}),
     ("matlab_show_property_specs", True, (bool,), "env", {"pages"}),
     ("matlab_auto_link", None, (), "env", {"pages"}),
@@ -188,8 +192,8 @@ def test_the_file_types_bring_rows_after_the_package():
         (row.name, row.default, row.types, row.rebuild, row.runs)
         for row in rows[package:]
     ] == [
-        ("matlab_toy_colour", "red", (str,), "env", frozenset({Run.PAGES, Run.APIDOC})),
-        ("matlab_toy_size", 1, (), "env", frozenset({Run.PAGES, Run.APIDOC})),
+        ("matlab_toy_colour", "red", (str,), "env", SOURCES),
+        ("matlab_toy_size", 1, (), "env", SOURCES),
     ]
 
 
@@ -769,6 +773,14 @@ def test_the_check_reads_the_config_and_changes_no_value():
             "matlab_version R2023b is older than the oldest supported release R2024a.",
             id="apidoc-uses-version",
         ),
+        pytest.param(
+            ROOT,
+            3,
+            check_start,
+            UNLISTED,
+            f"{ROOT} must be a str or None, not 3.",
+            id="unlisted-folders-uses-the-root",
+        ),
     ],
 )
 def test_a_step_raises_for_a_value_a_run_uses(name, value, check, runs, message):
@@ -825,9 +837,23 @@ def test_a_step_raises_for_a_value_a_run_uses(name, value, check, runs, message)
             frozenset({Run.API_CHECK}),
             [
                 f"{ROOT} must be a str or None, not 3. It is used only by "
-                "sphinx-build and scmd apidoc; this build ignores it."
+                "sphinx-build and scmd apidoc and scmd unlisted-folders; this "
+                "build ignores it."
             ],
             id="users-joined",
+        ),
+        pytest.param(
+            {"matlab_show_property_specs": "yes", "matlab_apidoc_maxdepth": 0},
+            check_start,
+            UNLISTED,
+            [
+                "matlab_show_property_specs must be bool, not 'yes'. It is used "
+                "only by sphinx-build; scmd unlisted-folders ignores it.",
+                "matlab_apidoc_maxdepth must be 1 or more, or -1 for no limit, not 0. "
+                "It is used only "
+                "by scmd apidoc; scmd unlisted-folders ignores it.",
+            ],
+            id="unlisted-folders",
         ),
         pytest.param(
             {"matlab_stable_urls": "yes"},

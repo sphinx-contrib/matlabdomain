@@ -342,6 +342,11 @@ New commands:
   copies them into a project, for GitHub Copilot, Claude or Codex. The skill
   ``setting-up-a-project`` tells an agent how to set up the docs of a project
   with ``scmd quickstart``. See :doc:`user-guide/skills`.
+* ``scmd unlisted-folders`` prints the folders of MATLAB code that are in
+  neither :confval:`matlab_src_search_path` nor
+  :confval:`matlab_src_off_path_folders`, as lines to paste into one of them,
+  and exits with 1 when there are any, for a check in CI. See
+  :doc:`user-guide/unlisted-folders`.
 
 Fixed:
 

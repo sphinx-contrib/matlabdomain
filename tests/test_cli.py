@@ -86,7 +86,9 @@ def test_a_missing_or_unknown_command_is_a_usage_error(given, capsys, argv, mess
         cli.main(argv)
     assert stop.value.code == EXIT_USAGE
     err = capsys.readouterr().err
-    assert err.startswith("usage: scmd [-h] [-V] {apidoc,quickstart,skills} ...\n")
+    assert err.startswith(
+        "usage: scmd [-h] [-V] {apidoc,quickstart,skills,unlisted-folders} ...\n"
+    )
     assert f"scmd: error: {message}" in err
     assert given == []
 
@@ -118,7 +120,14 @@ def test_skills_runs_without_the_file_types(monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    "argv", [["-h"], ["apidoc", "-h"], ["skills", "-h"], ["skills", "install", "-h"]]
+    "argv",
+    [
+        ["-h"],
+        ["apidoc", "-h"],
+        ["skills", "-h"],
+        ["skills", "install", "-h"],
+        ["unlisted-folders", "-h"],
+    ],
 )
 def test_no_help_text_holds_a_colour_code(capsys, monkeypatch, argv):
     # Python 3.14 colours argparse's texts when the environment asks for it.
@@ -140,10 +149,13 @@ def test_the_help_lists_the_commands(given, capsys, monkeypatch):
         cli.main(["-h"])
     assert stop.value.code == EXIT_OK
     out = capsys.readouterr().out
-    assert out.startswith("usage: scmd [-h] [-V] {apidoc,quickstart,skills} ...\n")
+    assert out.startswith(
+        "usage: scmd [-h] [-V] {apidoc,quickstart,skills,unlisted-folders} ...\n"
+    )
     assert "Generate API pages." in out
     assert "Set up documentation." in out
     assert "List or install the agent skills." in out
+    assert "List the folders with MATLAB code in no list." in out
 
 
 @pytest.mark.parametrize(

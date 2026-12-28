@@ -8,13 +8,13 @@ It promises four things a reviewer can check. The command gets everything after 
 
 It hides nothing else. Each command owns its options, its messages and its exit code.
 
-It has three commands: `apidoc`, `quickstart` and `skills`.
+It has four commands: `apidoc`, `quickstart`, `skills` and `unlisted-folders`.
 
 ## Layer and imports
 
 Layer 17, beside `extension`. Neither imports the other.
 
-- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `collections.abc`, `pathlib`).
+- Imports: `file_type_list`, `apidoc.command`, `quickstart.command`, `skills.command`, `unlisted_folders`, `command`, `filetype`; also the standard library (`argparse`, `sys`, `collections.abc`, `pathlib`).
 - It imports no page code; the contract "The commands import no page code" checks it. So `scmd` loads no domain and no documenter.
 - Called by: the console scripts `scmd` and `sphinxcontrib-matlabdomain`, both `sphinxcontrib.matlab.cli:main`, and `python -m sphinxcontrib.matlab.cli`.
 - It calls `command.add_version_flag` and `command.fail`. The version line comes from `command.add_version_flag`, so `cli` does not import `package_version`. From `filetype` it takes `FileTypeError`.
@@ -31,14 +31,15 @@ def main(argv: Sequence[str] | None = None) -> int: ...
 Runs `scmd` with the arguments `argv`, by default those of the process, and returns the exit code of the command. For `-h`, `-V` and a usage error, argparse raises `SystemExit`. Run as a program, the module exits with what `main` returns.
 
 ```text
-scmd [-h] [-V] {apidoc,quickstart,skills} ...
+scmd [-h] [-V] {apidoc,quickstart,skills,unlisted-folders} ...
 ```
 
-| Command      | Calls                                             | Line in `scmd -h`                   |
-| ------------ | ------------------------------------------------- | ----------------------------------- |
-| `apidoc`     | `apidoc.command.main(rest, file_types, prog)`     | `Generate API pages.`               |
-| `quickstart` | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.`             |
-| `skills`     | `skills.command.main(rest, prog)`                 | `List or install the agent skills.` |
+| Command            | Calls                                             | Line in `scmd -h`                               |
+| ------------------ | ------------------------------------------------- | ----------------------------------------------- |
+| `apidoc`           | `apidoc.command.main(rest, file_types, prog)`     | `Generate API pages.`                           |
+| `quickstart`       | `quickstart.command.main(rest, file_types, prog)` | `Set up documentation.`                         |
+| `skills`           | `skills.command.main(rest, prog)`                 | `List or install the agent skills.`             |
+| `unlisted-folders` | `unlisted_folders.main(rest, file_types, prog)`   | `List the folders with MATLAB code in no list.` |
 
 - The command name is required and is one of the commands in the table; no abbreviation of it or of an option is taken.
 - `rest` is everything after the command name, unchanged. `cli` reads no option of a command: `scmd apidoc -h` and `scmd apidoc -V` are answered by the command.
@@ -60,12 +61,12 @@ How `cli` cuts the command line: argparse's `REMAINDER` cannot hold an option as
 
 ## Errors and warnings
 
-| Condition                                                     | Stream | Text                                                                                                                    | Exit code |
-| ------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------- | --------- |
-| no command                                                    | stderr | the usage line, then `scmd: error: the following arguments are required: command`                                       | 2         |
-| an unknown command                                            | stderr | the usage line, then `scmd: error: argument command: invalid choice: '<name>' (choose from apidoc, quickstart, skills)` | 2         |
-| `-V`, `--version`                                             | stdout | `scmd <version>`                                                                                                        | 0         |
-| `file_type_list.file_types()` raises `filetype.FileTypeError` | stderr | `<prog>: error: <its text>`, through `command.fail`                                                                     | 2         |
+| Condition                                                     | Stream | Text                                                                                                                                      | Exit code |
+| ------------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| no command                                                    | stderr | the usage line, then `scmd: error: the following arguments are required: command`                                                         | 2         |
+| an unknown command                                            | stderr | the usage line, then `scmd: error: argument command: invalid choice: '<name>' (choose from apidoc, quickstart, skills, unlisted-folders)` | 2         |
+| `-V`, `--version`                                             | stdout | `scmd <version>`                                                                                                                          | 0         |
+| `file_type_list.file_types()` raises `filetype.FileTypeError` | stderr | `<prog>: error: <its text>`, through `command.fail`                                                                                       | 2         |
 
 The first two texts are argparse's; Python releases differ in the quotes around the choices. When the program was started as `sphinxcontrib-matlabdomain`, that name stands in place of `scmd` in the usage, error and version lines. An option before the command name that `scmd` does not know ends in argparse's `unrecognized arguments` error, with exit code 2, when a command name follows it; when none does, the error is the first row's, `the following arguments are required: command`. The last row is caught only around that one call, and the command is not called. The shipped list never raises it.
 
@@ -80,5 +81,6 @@ The first two texts are argparse's; Python releases differ in the quotes around 
 | CH-SKILLS-06       | The module run as a program.                                                                                                                                                                                                             | Changes with the layout (decision 15): the scenario runs `python -m sphinxcontrib.matlab.cli`, where `big-update` had `sphinxcontrib.matlab_cli`. Changes with CHF-47 (ready): exit code 2 and one error line, from `skills.command`. |
 | CH-APIDOC-01 to 10 | `scmd apidoc` gets the shipped file types and the name `scmd apidoc`, which starts its error lines.                                                                                                                                      | As pinned here.                                                                                                                                                                                                                       |
 | CH-QSTART-01 to 06 | `scmd quickstart` gets the shipped file types.                                                                                                                                                                                           | As pinned here.                                                                                                                                                                                                                       |
+| CH-UNLISTED-01     | `scmd unlisted-folders` gets the shipped file types and the name `scmd unlisted-folders`.                                                                                                                                                | New with the command.                                                                                                                                                                                                                 |
 
 No scenario covers the name `sphinxcontrib-matlabdomain`, `scmd -h` or a `FileTypeError`. Unit tests cover them: `main` with `sys.argv` set, the help text with `NO_COLOR` set and `COLUMNS=80`, and `file_types`, as `cli` imports it, replaced by one that raises.

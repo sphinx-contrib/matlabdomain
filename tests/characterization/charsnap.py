@@ -85,6 +85,7 @@ AREAS = {
     "APICHECK": "matlab-api-check",
     "QSTART": "scmd quickstart",
     "SKILLS": "scmd skills",
+    "UNLISTED": "scmd unlisted-folders",
 }
 
 _ID = re.compile(r"CH-([A-Z]+)-(\d\d)")

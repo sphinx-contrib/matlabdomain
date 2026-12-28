@@ -70,6 +70,8 @@ class Run(Enum):
     """``sphinx-build -b matlab-api-check``."""
     APIDOC = "apidoc"
     """``scmd apidoc``."""
+    UNLISTED_FOLDERS = "unlisted-folders"
+    """``scmd unlisted-folders``."""
 
 
 API_CHECK_BUILDER = "matlab-api-check"
@@ -80,7 +82,11 @@ _USERS = {
     Run.HTML: "HTML builds",
     Run.API_CHECK: "the matlab-api-check builder",
     Run.APIDOC: "scmd apidoc",
+    Run.UNLISTED_FOLDERS: "scmd unlisted-folders",
 }
+
+# The commands that check the config, each with its own name in a warning.
+_COMMANDS = (Run.APIDOC, Run.UNLISTED_FOLDERS)
 
 
 def runs_of(builder: object) -> frozenset[Run]:
@@ -625,7 +631,7 @@ def _check_files_from(value: object) -> str | None:
 
 # --- The rows of the core ---------------------------------------------------
 
-_SOURCES = frozenset({Run.PAGES, Run.APIDOC})
+_SOURCES = frozenset({Run.PAGES, Run.APIDOC, Run.UNLISTED_FOLDERS})
 _PAGES = frozenset({Run.PAGES})
 _HTML = frozenset({Run.HTML})
 _LISTS = (list, tuple)
@@ -934,7 +940,7 @@ def _sphinx_warns(row: Row, value: object) -> bool:
 def _ignored(row: Row, message: str, runs: frozenset[Run]) -> ProjectWarning:
     """Return the warning for a bad value of a row that no run in ``runs`` uses."""
     users = " and ".join(text for run, text in _USERS.items() if run in row.runs)
-    this = "scmd apidoc" if Run.APIDOC in runs else "this build"
+    this = next((_USERS[run] for run in _COMMANDS if run in runs), "this build")
     return ProjectWarning(
         "config", f"{message} It is used only by {users}; {this} ignores it."
     )

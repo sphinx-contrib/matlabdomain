@@ -1,0 +1,111 @@
+Folders in no list: ``scmd unlisted-folders``
+=============================================
+
+A folder of MATLAB code that is in neither :confval:`matlab_src_search_path`
+nor :confval:`matlab_src_off_path_folders` is not documented, and nothing warns
+about it (:doc:`search-path`). ``scmd unlisted-folders`` finds such folders. It
+reads ``conf.py``, looks at every folder below
+:confval:`matlab_src_code_project_root`, and prints each folder that holds
+MATLAB code and is in no list, as a line to paste into one of the lists:
+
+.. code-block:: console
+
+   $ scmd unlisted-folders docs
+       "/examples/basic/",
+       "/legacy/",
+   scmd unlisted-folders: 2 folders with MATLAB code in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in docs/conf.py.
+
+The argument is the folder of ``conf.py``. The command needs no MATLAB and
+writes nothing, and no build runs it.
+
+Which folders it prints
+-----------------------
+
+A folder is printed when it holds a file of MATLAB code, such as a ``.m`` or
+``.mlapp`` file, that no listed folder brings. So:
+
+* the ``+``, ``@`` and ``private`` folders of a listed folder are never
+  printed: the listed folder brings them;
+* a plain folder below one of them, such as ``/tools/+geom/data/``, is printed
+  when it holds code, since no listed folder brings it;
+* a folder with no MATLAB code, such as one of text files, is not printed;
+* nothing that :confval:`matlab_src_exclude_patterns` matches is printed, by
+  default ``node_modules`` too, and nothing below a folder whose name starts
+  with ``.``;
+* a ``resources`` folder, which MATLAB refuses on its path, is not printed: no
+  list can hold it.
+
+The folders come in the order of their names, as ``genpath`` gives them. That
+order is right for :confval:`matlab_src_off_path_folders`. For
+:confval:`matlab_src_search_path` the order decides which of two files of one
+name a name finds; put the lines where MATLAB's path has the folders
+(:ref:`export-the-search-path`).
+
+Writing the first lists
+-----------------------
+
+For a new project, write an empty list into ``conf.py`` first, since the
+command needs the setting:
+
+.. code-block:: python
+
+   matlab_src_code_project_root = "../src"
+   matlab_src_search_path = []
+
+Then run the command, and paste each line into the list it belongs to: the
+folders on MATLAB's path into :confval:`matlab_src_search_path`, the others,
+such as examples and tests, into :confval:`matlab_src_off_path_folders`. When
+the lists are complete, the command prints nothing and exits with 0.
+
+The lines are those that the MATLAB code of :ref:`export-the-search-path`
+prints, so the two can be mixed, and a long list can be kept in a text file
+(:ref:`search-path-long-list`): ``scmd unlisted-folders docs > folders.txt``
+writes only the lines to the file. A name that the output's encoding cannot
+hold, such as a Chinese name on a Windows console, is written with a ``\u``
+escape, which reads back as the name in a list of ``conf.py``. For a text file,
+set ``PYTHONUTF8=1`` first, so the names are written as they are.
+
+A check in CI
+-------------
+
+The exit code is 0 when every folder of MATLAB code is in a list, 1 when the
+command prints some, and 2 for an error, such as a ``conf.py`` that cannot be
+read or a wrong value. So a CI job fails when a new folder was not added. In
+GitHub Actions:
+
+.. code-block:: yaml
+
+   - name: Every folder of MATLAB code is in a list
+     run: scmd unlisted-folders docs
+
+A folder that the docs should leave out goes into
+:confval:`matlab_src_exclude_patterns`, which the command reads too.
+
+The command prints its warnings as a build does: a listed folder that does not
+exist, a folder that cannot be read. ``suppress_warnings`` in ``conf.py``
+hides them. A warning does not change the exit code.
+
+Reference
+---------
+
+.. code-block:: text
+
+   scmd unlisted-folders [-h] [-V] docs
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Argument
+     - Meaning
+   * - ``docs``
+     - The folder of ``conf.py``, the Sphinx source folder.
+   * - ``-V``, ``--version``
+     - Print ``scmd unlisted-folders`` and the version.
+
+Every setting comes from ``conf.py``:
+:confval:`matlab_src_code_project_root` and
+:confval:`matlab_src_search_path` are required, and the other ``matlab_src_*``
+settings are read as a build reads them. A wrong value of one of them stops
+the command with exit code 2, as it stops a build. A wrong value of a setting
+that only a build uses is a warning.

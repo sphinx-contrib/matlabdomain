@@ -342,9 +342,10 @@ def test_ch_apicheck_03_selection_and_labels(tmp_path, snapshot):
     fixture="apicheck-unparsed",
     intent="files the check cannot parse: an .mlapp that is not a zip and "
     "one with invalid XML are counted as not parsed (with their "
-    "mat.parse_error warnings at the file), while an invalid classdef .m "
-    "is checked as a script without help (mat.invalid_matlab); a passing "
-    "file for comparison",
+    "mat.parse_error warnings at the file), named in api-check.txt, and fail "
+    "the check (exit 1), while an invalid classdef .m is checked as a script "
+    "without help (mat.invalid_matlab); a passing file for comparison; "
+    "ignored: the same with an ignore pattern for the apps, exit 0",
     defects=("CHF-22", "CHF-24", "CHF-45"),
 )
 def test_ch_apicheck_04_not_parsed(tmp_path, snapshot):
@@ -445,7 +446,9 @@ def test_ch_apicheck_05_exit_status(tmp_path, snapshot):
     fixture="apicheck-unparsed",
     intent="an unreadable file (chmod 000) is counted as unreadable, with "
     "its mat.parse_error warning; an unreadable folder is counted as "
-    "unreadable too, and the check fails",
+    "unreadable too; both are named in api-check.txt, and the check fails; "
+    "ignored: only the file cannot be read, and an ignore pattern names it, "
+    "exit 0",
     defects=("CHF-44",),
     note="POSIX only; skipped as root",
 )

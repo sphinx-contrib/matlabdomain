@@ -142,7 +142,7 @@ exhaustive = true
 layers = [
     "cli | extension",
     "quickstart",
-    "api_check | apidoc | (skills)",
+    "api_check | apidoc | (skills) | unlisted_folders",
     "command",
     "folder_documenters | (external) | html_output",
     "class_documenters | (filetype_pages)",
@@ -262,7 +262,8 @@ source_modules = [
     "sphinxcontrib.matlab.cli",
     "sphinxcontrib.matlab.command",
     "sphinxcontrib.matlab.apidoc",
-    "sphinxcontrib.matlab.quickstart"
+    "sphinxcontrib.matlab.quickstart",
+    "sphinxcontrib.matlab.unlisted_folders"
 ]
 type = "forbidden"
 
