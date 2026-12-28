@@ -1063,23 +1063,29 @@ class Unlisted:
         The folders, by their names from the root, by code point.
     warnings : tuple of ProjectWarning
         Those of the walk, in walk order.
+    unreadable : tuple of PathReference
+        The folders whose entries could not be listed, in the same order:
+        what is below them is not known.
     """
 
     folders: tuple[PathReference, ...] = ()
     warnings: tuple[ProjectWarning, ...] = ()
+    unreadable: tuple[PathReference, ...] = ()
 
 
 def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlisted:
     """Return the folders below the root whose project files no list brings.
 
     The walk enters every folder that the exclude patterns do not match. A
-    folder is named when it brings a project file, by `bringing_folder`, and
-    is in neither list. So the namespace, class and private folders that a
+    folder is named when it brings a project file or a sidecar doc of
+    ``settings.sidecar_suffixes``, by `bringing_folder`, and is in neither
+    list. So the namespace, class and private folders that a
     listed folder brings are never named, and a plain folder below one of
     them is named when it has project files. A folder below a class folder
     is not named for a release whose `MatlabVersion.class_subfolders_callable`
-    is false: none of its files can be called, so listing it would only
-    warn.
+    is false: none of the files directly in it can be called, and `naming`
+    gives the code of its namespace and class folders no name, so listing it
+    would only warn.
 
     Parameters
     ----------
@@ -1092,18 +1098,25 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     Returns
     -------
     Unlisted
-        The folders and the warnings; none for a root that is `None` or no
-        folder.
+        The folders, the warnings and the folders that could not be read;
+        none for a root that is `None` or no folder.
     """
     root = settings.root
     if root is None or not os.path.isdir(root):
         return Unlisted()
     walked = _Walk(settings, root, file_types, _Everywhere(settings)).run()
     listed = {*settings.search_path, *settings.off_path_folders}
-    folders = {bringing_folder(found.file.reference) for found in walked.files}
+    found = (
+        *(each.file.reference for each in walked.files),
+        *(each.reference for each in walked.sidecars),
+    )
+    folders = {bringing_folder(reference) for reference in found}
     if not settings.version.class_subfolders_callable:
         folders = {f for f in folders if not _below_a_class_folder(f)}
-    return Unlisted(
-        tuple(sorted(folders - listed, key=lambda folder: folder.folders)),
-        walked.warnings,
-    )
+    unreadable = (each.reference for each in walked.folders if each.unreadable)
+    return Unlisted(_by_names(folders - listed), walked.warnings, _by_names(unreadable))
+
+
+def _by_names(folders: Iterable[PathReference]) -> tuple[PathReference, ...]:
+    """Return folders by their names from the root, by code point."""
+    return tuple(sorted(folders, key=lambda folder: folder.folders))

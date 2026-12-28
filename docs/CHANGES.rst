@@ -166,9 +166,9 @@ through the inventories of intersphinx
   described on two pages does; the second description gets no anchor and no
   index entry.
 * A name written almost right warns ``mat.not_found`` and says what to write:
-  ``/tools/scale.m`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the
-  class for a class folder, and the path of a file that MATLAB does not find by
-  its name. A role gets it under ``-n`` only, also for a file that
+  ``scale`` for ``tools/scale.m``, ``/tools/`` for ``/tools``, the class for a
+  class folder, and the path of a file that MATLAB does not find by its name. A
+  role gets it under ``-n`` only, also for a file that
   :confval:`matlab_src_exclude_patterns` leaves out or no listed folder brings,
   in place of Sphinx's
   ``ref.func``: a ``suppress_warnings`` entry for ``ref.func`` no longer hides
@@ -191,6 +191,11 @@ through the inventories of intersphinx
   warns ``mat.not_found`` and changes nothing, but for the ``None`` of
   ``mat:currentfolder``. A build with ``-W`` fails for this warning, where a
   mistyped ``mat:currentfolder`` gave none.
+* A current folder or namespace that is set in the content of a description or in
+  a sidecar doc ends with that text, but for the content of a folder or
+  namespace. A ``mat:currentmodule`` there held to the end of the page. In help
+  text, and in the content of the description of a file, it changes nothing for
+  the names in the text. See :ref:`where-a-text-stands`.
 * The signature of a file MATLAB cannot call shows its whole path
   reference, ``/bad-name.m``, and not a part of it.
 * With :confval:`matlab_auto_link`, help text links every kind of object,
@@ -317,7 +322,8 @@ New builder:
   sidecar docs, writes ``api-check.txt`` and ``api-check.json``, logs each
   finding and exits with status 1 when the check fails, for CI. A file that
   cannot be read or parsed, such as a damaged app, fails the check, and so
-  does a folder that cannot be read; an ignore pattern lets such a file pass.
+  does a folder that cannot be read; the log has an error for each, and an
+  ignore pattern lets such a file pass.
   Each finding of ``api-check.json`` names its ``object_type``. See
   :doc:`user-guide/api-check`.
 
@@ -349,7 +355,9 @@ New commands:
 * ``scmd unlisted-folders`` prints the folders of MATLAB code that are in
   neither :confval:`matlab_src_search_path` nor
   :confval:`matlab_src_off_path_folders`, as lines to paste into one of them,
-  and exits with 1 when there are any, for a check in CI. See
+  and exits with 1 when there are any, or when a folder cannot be read, for a
+  check in CI. A folder of sidecar docs only is printed when
+  :confval:`matlab_src_sidecar_suffixes` has their suffix. See
   :doc:`user-guide/unlisted-folders`.
 
 Fixed:

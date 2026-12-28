@@ -1,1 +1,1 @@
-scmd unlisted-folders: 2 folders with MATLAB code in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in docs/conf.py.
+scmd unlisted-folders: 2 folders in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in docs/conf.py.

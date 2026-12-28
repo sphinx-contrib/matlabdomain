@@ -560,13 +560,18 @@ class Unchecked:
     path: Path
     reason: str
 
+    def message(self) -> str:
+        """Return ``<reference>: <what>, so it is not checked [<reason>]``."""
+        what = "cannot be read" if self.reason == UNREADABLE else "is not parsed"
+        return f"{self.reference}: {what}, so it is not checked [{self.reason}]"
+
     def text(self) -> str:
         """Return the line of the text report, without its line break."""
-        what = "cannot be read" if self.reason == UNREADABLE else "is not parsed"
-        return (
-            f"{self.path.as_posix()}: {_ERROR}: {self.reference}: {what}, so it "
-            f"is not checked [{self.reason}]"
-        )
+        return f"{self.path.as_posix()}: {_ERROR}: {self.message()}"
+
+    def warning(self) -> ProjectWarning:
+        """Return it as a warning that is not yet reported, at its path."""
+        return ProjectWarning(SUBTYPE, self.message(), self.path)
 
 
 @dataclass(frozen=True)

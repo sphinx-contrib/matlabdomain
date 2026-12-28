@@ -31,7 +31,7 @@ The builder uses the module in four steps. Each step returns data, and the modul
 3. **One sidecar doc.** `check_sidecar(sidecar, settings, ignored)` gives its outcome.
 4. **The report.** `report(settings, object_types, outcomes, selection)` puts all outcomes together, in any order. The builder adds the listed folders that do not exist. The `Report` says whether the check `failed` and gives the text and JSON reports.
 
-The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), when a selected file or any folder could not be read, or when a folder of `matlab_src_search_path` or `matlab_src_off_path_folders` does not exist. It does not depend on `-W`.
+The check fails when a finding is an error, when an entry of the file selection matched nothing (unless `matlab_api_check_ignore_unmatched` is true), when a selected file or any folder could not be read, when a selected file is not parsed, or when a folder of `matlab_src_search_path` or `matlab_src_off_path_folders` does not exist. It does not depend on `-W`.
 
 ### Rules, severities and sections
 
@@ -246,7 +246,9 @@ class Unchecked:
     path: Path
     reason: str  # UNREADABLE or NOT_PARSED
 
+    def message(self) -> str: ...
     def text(self) -> str: ...
+    def warning(self) -> ProjectWarning: ...
 
 
 @dataclass(frozen=True)
@@ -266,7 +268,7 @@ A `Finding` is one thing a rule found. `text()` is `<reference> (<MATLAB name>):
 
 An `Outcome` is what one file or sidecar doc adds to the report: its findings, the objects counted as checked by column, those not checked by reason, and the object type of a file whose object class has no rules. `file` is false for what is not a file of the `Selected:` line. `unchecked` is set for a file or folder that fails the check without a finding: one counted as `UNREADABLE` or `NOT_PARSED`. `unreadable_folder(reference, path)` is the outcome of a folder that could not be read: one `UNREADABLE`, `file` false, and its `Unchecked` (CHF-44). The builder adds it once for each such folder record, whatever the selection and the ignore patterns.
 
-`Unchecked.text()` is the line of the text report: `<path>: error: <reference>: cannot be read, so it is not checked [unreadable]`, or `is not parsed` and `[not_parsed]`, with `/` in the path on every system.
+`Unchecked.message()` is `<reference>: cannot be read, so it is not checked [unreadable]`, or `is not parsed` and `[not_parsed]`. `Unchecked.text()` is the line of the text report, `<path>: error: <message>`, with `/` in the path on every system. `Unchecked.warning()` is a `ProjectWarning` of the subtype `SUBTYPE` with that message and the path, and no line; the builder logs it as an error, so the log of a check that fails without a finding names its reason.
 
 **Object types and columns.** `Finding.object_type` is the name of the object type of what the finding is about, and the counts of **Checked** have a column for each:
 

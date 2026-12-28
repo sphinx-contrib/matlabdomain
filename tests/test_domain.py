@@ -1014,7 +1014,7 @@ WHERE = [
 ]
 
 # Content: a namespace object's stands in the namespace; an object's in its
-# folder, where the current namespace does not count.
+# folder, where the current namespace does not count, one set there neither.
 CONTENT = """\
 .. mat:namespace:: geom
    :no-index:
@@ -1023,6 +1023,11 @@ CONTENT = """\
 
 .. mat:function:: /alpha/f.m
    :no-index:
+
+   * :mat:class:`Circle`
+
+   .. mat:namespace:: geom
+      :no-index:
 
    * :mat:class:`Circle`
 
@@ -1059,6 +1064,7 @@ def test_a_role_shows_its_text_and_links_its_object(make_app, tmp_path):
         *(shown for _, shown in ROLES),
         *(shown for _, _, shown in WHERE),
         "Circle -> #mat-/+geom/Circle.m | geom.Circle",
+        "Circle -> -",
         "Circle -> -",
         "/alpha/ -> #mat-/alpha/ | /alpha/",
         # A class without a file: its members follow ".".
@@ -1109,7 +1115,8 @@ NEAR_DESCRIBED = "Title\n=====\n\n" + "\n".join(
 )
 _NOT_BY_NAME = "MATLAB does not find such a file by its name from here"
 _FOLDER = "a folder is written as a path that ends in /"
-# The current folder, what is written, why it finds nothing, what to write.
+# The current folder or namespace, what is written, why it finds nothing, what to
+# write.
 NEAR = [
     ("/", "tools/f.m", _NO_NAME, ["f"]),
     ("/tools/", "f.m", _NO_NAME, ["f"]),
@@ -1122,6 +1129,8 @@ NEAR = [
     ("/", "/@C", "a class folder is documented through its class", ["C"]),
     ("/", "/+a/+b", "a namespace is written by its MATLAB name", ["a.b"]),
     ("/", "both.m", _NO_NAME, ["both"]),
+    # A function has no members, so both.f names none, and f is the file.
+    ("both", "tools/f.m", _NO_NAME, ["f"]),
     ("/", "/tools/f.m/", "only the path of a folder ends in /", ["f"]),
     (
         "/",
@@ -1139,15 +1148,18 @@ def test_a_near_miss_is_told_what_to_write(make_app, tmp_path):
     """Written by hand, in an auto directive and in a role; the hint finds it."""
     directive_of = {"/tools/": "folder", "a.b": "namespace"}
     written = pasted = "Title\n=====\n\n"
-    for folder, text, _, hints in NEAR:
+    for current, text, _, hints in NEAR:
+        where = f".. mat:currentfolder:: {current}\n\n"
+        if not current.startswith("/"):
+            where = f".. mat:namespace:: {current}\n   :no-index:\n"
         written += (
-            f".. mat:currentfolder:: {folder}\n.. mat:function:: {text}\n"
+            f"{where}.. mat:function:: {text}\n"
             f".. mat:autofunction:: {text}\n\n* :mat:obj:`{text}`\n\n"
         )
         for hint in hints:
             made = directive_of.get(hint, "function")
             pasted += (
-                f".. mat:currentfolder:: {folder}\n\n* :mat:obj:`{hint}`\n\n"
+                f"{where}\n* :mat:obj:`{hint}`\n\n"
                 f".. mat:{made}:: {hint}\n   :no-index:\n\n"
             )
     source = tmp_path / "docs"
@@ -1156,12 +1168,12 @@ def test_a_near_miss_is_told_what_to_write(make_app, tmp_path):
     app = make_app("html", srcdir=source, confoverrides={"nitpicky": True})
     app.build()
     shown = [line for line in warnings_of(app) if "index.rst" in line]
-    # Line 4 of the page is the first current folder; a row has six lines.
+    # Line 4 of the page is the first current folder; a row has seven lines.
     assert sorted(shown, key=lambda line: int(line.split(":")[1])) == [
-        f"SRC/index.rst:{4 + 6 * row + line}: WARNING: [sphinxcontrib-matlabdomain] "
+        f"SRC/index.rst:{4 + 7 * row + line}: WARNING: [sphinxcontrib-matlabdomain] "
         f"{text!r} finds nothing: {reason}; write {' or '.join(hints)} [mat.not_found]"
         for row, (_, text, reason, hints) in enumerate(NEAR)
-        for line in (1, 2, 4)
+        for line in (2, 3, 5)
     ]
     # A refused description leaves no anchor, no address and no entry.
     assert all(line.startswith("- ") for line in signatures(app))
