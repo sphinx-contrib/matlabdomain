@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from test_api_check_builder import powershell, shell_env
 from test_quickstart_write import RECORDER, program, recorded
 
 from sphinxcontrib.matlab import cli, config
@@ -848,6 +849,91 @@ def test_the_install_a_guide_names(root, monkeypatch, form, requirement, guide):
     assert f'pip install "sphinx>=8.0" "{guide}" ' in text
     assert "/src/matlabdomain" not in text
     assert "file:" not in text
+
+
+_WINDOWS_LABELS = {
+    "cmd": (
+        "On Windows, where make.bat runs only its first target, in cmd.exe:",
+        "On Windows:",
+    ),
+    "powershell": ("In PowerShell:", "On Windows:"),
+}
+
+
+def windows_commands(out: str, shell: str) -> list[str]:
+    """Return the commands of the report's next steps for one Windows shell."""
+    commands, taking = [], False
+    for line in out.split("Next steps:\n", 1)[1].splitlines():
+        if line.startswith("       "):
+            if taking:
+                commands.append(line.strip())
+        else:
+            taking = line.strip() in _WINDOWS_LABELS[shell]
+    return commands
+
+
+def test_the_windows_commands_of_the_report(root, capsys):
+    assert run("-q") == EXIT_OK
+    out = capsys.readouterr().out
+    targets = [".\\make.bat clean", ".\\make.bat html"]
+    checks = [".\\make.bat apidoc-check", ".\\make.bat matlab-api-check"]
+    assert windows_commands(out, "cmd") == [
+        "set SPHINXOPTS=-n",
+        *targets,
+        "set SPHINXOPTS=",
+        "set SPHINXOPTS=-n -W",
+        *targets,
+        "set SPHINXOPTS=",
+        *checks,
+    ]
+    assert windows_commands(out, "powershell") == [
+        '$env:SPHINXOPTS = "-n"',
+        *targets,
+        "Remove-Item Env:SPHINXOPTS",
+        '$env:SPHINXOPTS = "-n -W"',
+        *targets,
+        "Remove-Item Env:SPHINXOPTS",
+        *checks,
+    ]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe and PowerShell")
+@pytest.mark.parametrize("shell", ["cmd", "powershell", "pwsh"])
+def test_the_windows_commands_of_the_report_run(root, capsys, shell):
+    """The commands as printed, each shell's own, in one session of it."""
+    assert run("-q") == EXIT_OK
+    commands = windows_commands(
+        capsys.readouterr().out, "cmd" if shell == "cmd" else "powershell"
+    )
+    docs = root / "docs"
+    if shell == "cmd":
+        # A batch file goes on after a batch file it calls only with call; a
+        # command typed at the prompt does.
+        lines = [
+            f"call {line}" if line.startswith(".\\") else line for line in commands
+        ]
+        script = "".join(f"@{line}\n@if errorlevel 1 exit /b 1\n" for line in lines)
+        (docs / "run.bat").write_text(script, encoding="ascii")
+        arguments = ["cmd", "/d", "/c", ".\\run.bat"]
+    else:
+        # Windows PowerShell 5.1 counts a native program's stderr as an error,
+        # so each status is the program's own.
+        script = "".join(
+            f"{line}\nif ($LASTEXITCODE) {{ exit $LASTEXITCODE }}\n"
+            for line in commands
+        )
+        arguments = powershell(shell, script)
+    done = subprocess.run(
+        arguments,
+        cwd=docs,
+        env=shell_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (docs / "_build" / "html" / "index.html").exists()
+    assert (docs / "_build" / "matlab-api-check" / "api-check.txt").exists()
 
 
 # --- Endings --------------------------------------------------------------------

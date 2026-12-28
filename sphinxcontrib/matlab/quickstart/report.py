@@ -271,6 +271,7 @@ def _build(text: str, options: str) -> _Step:
 
     ``make.bat`` runs only its first target and reads ``SPHINXOPTS`` from the
     environment, so on Windows it is set first and the targets run one by one.
+    Then it is cleared: left set, ``-W`` would make the help-text audit fail.
     """
     targets = (f"{_WINDOWS_MAKE} clean", f"{_WINDOWS_MAKE} html")
     return _Step(
@@ -279,9 +280,16 @@ def _build(text: str, options: str) -> _Step:
         (
             (
                 "On Windows, where make.bat runs only its first target, in cmd.exe:",
-                (f"set SPHINXOPTS={options}", *targets),
+                (f"set SPHINXOPTS={options}", *targets, "set SPHINXOPTS="),
             ),
-            ("In PowerShell:", (f'$env:SPHINXOPTS = "{options}"', *targets)),
+            (
+                "In PowerShell:",
+                (
+                    f'$env:SPHINXOPTS = "{options}"',
+                    *targets,
+                    "Remove-Item Env:SPHINXOPTS",
+                ),
+            ),
         ),
     )
 

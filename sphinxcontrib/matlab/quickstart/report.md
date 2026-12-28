@@ -171,11 +171,15 @@ The build lines for `<options>`, after the command of the step:
        set SPHINXOPTS=<options>
        .\make.bat clean
        .\make.bat html
+       set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "<options>"
        .\make.bat clean
        .\make.bat html
+       Remove-Item Env:SPHINXOPTS
 ```
+
+The last line of each clears `SPHINXOPTS` again: left set in the shell, `-W` would make `.\make.bat matlab-api-check` of a later step fail on the warnings of the audit.
 
 For example, the first steps of a dry run with the docs folder `docs`, in a project that is not a uv project and with make files that do not use uv:
 

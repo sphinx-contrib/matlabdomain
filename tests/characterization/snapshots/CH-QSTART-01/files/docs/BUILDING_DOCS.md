@@ -47,6 +47,7 @@ the environment. In `cmd.exe`:
 set SPHINXOPTS=-n -W
 .\make.bat clean
 .\make.bat html
+set SPHINXOPTS=
 ```
 
 In PowerShell:
@@ -55,7 +56,11 @@ In PowerShell:
 $env:SPHINXOPTS = "-n -W"
 .\make.bat clean
 .\make.bat html
+Remove-Item Env:SPHINXOPTS
 ```
+
+The last line clears `SPHINXOPTS` again, so that `-W` does not apply to the
+other commands, such as `.\make.bat matlab-api-check`.
 
 ## When you change the MATLAB code
 

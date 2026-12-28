@@ -145,10 +145,12 @@ Next steps:
        set SPHINXOPTS=-n
        .\\make.bat clean
        .\\make.bat html
+       set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "-n"
        .\\make.bat clean
        .\\make.bat html
+       Remove-Item Env:SPHINXOPTS
   4. Fix or explain each warning: the Warnings page of the
      sphinxcontrib-matlabdomain docs lists the usual fixes. Then the strict
      build is the CI build:
@@ -157,10 +159,12 @@ Next steps:
        set SPHINXOPTS=-n -W
        .\\make.bat clean
        .\\make.bat html
+       set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "-n -W"
        .\\make.bat clean
        .\\make.bat html
+       Remove-Item Env:SPHINXOPTS
   5. Commit the API pages. In CI, this fails when they are out of date:
        make apidoc-check
      On Windows:
