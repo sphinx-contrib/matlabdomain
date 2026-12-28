@@ -365,7 +365,8 @@ title of your own:
 
 Every page must be in a toctree, or a build warns: a template for a namespace or
 a folder lists ``children``, ``parts`` where ``part`` is ``None``, and with
-``separate`` the ``docname`` of each file. A template written for a development
+``separate`` the ``docname`` of each file. One for a folder also lists the
+``docname`` of each of ``sidecars``. A template written for a development
 version of 1.0 with ``page`` and ``pages`` ends the run with ``'page' is
 undefined``: write ``part is none`` for ``page == 1``, ``parts`` for ``pages >
 1``, and add the toctrees of ``children`` and ``parts``.
