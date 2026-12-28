@@ -30,3 +30,11 @@ The mean grade is the sum of the six question grades of a reader (right 1, parti
 - **Questions:** approved in the third round. The first approver refused Q1 (a), since `cli` passes `<program> unlisted-folders`, and Q6 (c), since a bad command line is argparse's and not `command.fail`'s. The second refused Q3 (c), since `backslashreplace` gives `\x`, `\u` or `\U`, and Q6 (a), since `command.counted` writes `1 folder`.
 - **Words** (`wc -w`): 1273 → 1757. Mean words read: open 620 → 643, sealed 580 → 693. Every answer was found on the page.
 - **Departures:** no outline stop and no stop at the end, as `spec-rewrite.md` says. The page was not looked at rendered on GitHub. It is longer: it has a worked example and a section on the lines.
+
+## Notes after the agent review
+
+The questions are frozen, so these notes stand beside them. From the contract pass of round 1 on PR 427, and the fixes of that round:
+
+- **Key point Q6 (c) is wrong in part.** An error is the line `<prog>: error: <message>`, with the message printed as it is, so it is not always one line: a `conf.py` that fails gives Sphinx's traceback over several lines. The page says so. An answer that gives what the page says is right on (c).
+- **Key point Q4 (c) is out of date.** Since 038ae5ec the command checks `matlab_src_search_path` itself, before `config.project_settings`, and its error is one line that says to set `matlab_src_search_path = []` and run the command again. It no longer passes on `config`'s error with the MATLAB code of the export.
+- **The sources of Q1 and Q4 name a test that was renamed.** `test_an_error_of_conf_py_is_one_line_and_exit_code_2` is `test_an_error_of_conf_py_is_an_error_line_and_exit_code_2` since 112ac147, in `tests/test_unlisted_folders.py`.
