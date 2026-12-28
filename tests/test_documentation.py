@@ -60,11 +60,19 @@ def test_the_export_of_the_docs_is_the_one_that_was_run():
     assert textwrap.indent(config.EXPORT, "   ") in page
 
 
-def test_the_docs_read_a_long_list_from_a_file(tmp_path):
+@pytest.mark.parametrize(
+    "encoding",
+    [
+        "utf-8",
+        # As Out-File -Encoding utf8 of Windows PowerShell 5.1 writes it.
+        pytest.param("utf-8-sig", id="byte-order-mark"),
+    ],
+)
+def test_the_docs_read_a_long_list_from_a_file(tmp_path, encoding):
     page = (ROOT / "docs/user-guide/search-path.rst").read_text("utf-8")
     code = textwrap.dedent(page.rpartition(".. code-block:: python\n")[2])
     printed = '    "/",\n    "/a, b/",\n\n    "/caf\u00e9/",\n'
-    (tmp_path / "search_path.txt").write_text(printed, "utf-8")
+    (tmp_path / "search_path.txt").write_text(printed, encoding)
     values = {"__file__": str(tmp_path / "conf.py")}
     exec(code, values)
     assert values["matlab_src_search_path"] == ["/", "/a, b/", "/caf\u00e9/"]

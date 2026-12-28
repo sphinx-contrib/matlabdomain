@@ -63,7 +63,9 @@ the lists are complete, the command prints nothing and exits with 0.
 The lines are those that the MATLAB code of :ref:`export-the-search-path`
 prints, so the two can be mixed, and a long list can be kept in a text file
 (:ref:`search-path-long-list`): ``scmd unlisted-folders docs > folders.txt``
-writes only the lines to the file. A name that the output's encoding cannot
+writes only the lines to the file. In Windows PowerShell 5.1, ``>`` writes
+UTF-16, which that recipe cannot read; let ``cmd`` write the file instead, with
+``cmd /c "scmd unlisted-folders docs > folders.txt"``. A name that the output's encoding cannot
 hold, such as a Chinese name written to a file or a pipe on Windows, is
 written with Python's escapes (``\u8cc7``), which read back as the name in a
 list of ``conf.py``. For a text file,
