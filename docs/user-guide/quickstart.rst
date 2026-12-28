@@ -115,7 +115,8 @@ The report ends with the next steps, after installing the dependencies.
    at first.
 
 The report prints each of these commands, and their form for ``cmd.exe`` and
-PowerShell.
+PowerShell. :doc:`publishing` says how to put the site on GitHub Pages or Read
+the Docs.
 
 The questions
 -------------
@@ -146,7 +147,8 @@ files, is asked after ``api_pages``.
      - ``namespace``
    * - ``theme``
      - The HTML theme.
-     - ``furo``; ``shibuya`` above 1,000 files.
+     - ``furo``; ``shibuya`` above 1,000 files, which :doc:`large-projects`
+       explains.
    * - ``exclude``
      - Folders and files not to document: patterns relative to the project
        root, separated by commas.

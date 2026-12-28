@@ -293,7 +293,9 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
   `<docs>/BUILDING_DOCS.md` also gives. Then, in `<docs>`,
   `make apidoc-check` (with committed pages) and
   `make clean html SPHINXOPTS="-n -W"`; the help-text audit with its
-  reports kept, if wanted; publishing from the default branch.
+  reports kept, if wanted; publishing from the default branch, which
+  "Publishing the site" in the docs describes for GitHub Pages and Read the
+  Docs.
 - On Windows, git's `core.autocrlf` checks the pages out with CRLF;
   `scmd apidoc --check` ignores line ends, so it still passes.
 
