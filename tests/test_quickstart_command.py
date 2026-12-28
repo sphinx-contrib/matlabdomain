@@ -1028,7 +1028,8 @@ def test_saving_over_an_answers_file(
     # Only a file with other content is asked for.
     assert (question in questions) is (before == "other")
     assert ("Saved the answers" in capsys.readouterr().out) is saved
-    written = file.read_text(encoding="utf-8", newline="")
+    # Path.read_text takes newline from Python 3.13 on.
+    written = file.read_bytes().decode("utf-8")
     assert written == (text if saved else content)
 
 

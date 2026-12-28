@@ -652,6 +652,8 @@ def test_the_plain_makefile_runs_with_gnu_make_and_no_uv(tmp_path):
         ("sphinx-build", scripts / "sphinx-build"),
         ("scmd", scripts / "scmd"),
         ("make", Path(shutil.which("make") or "make")),
+        # Sphinx of a git checkout, as in the job of Sphinx dev, asks git.
+        *((("git", Path(git)),) if (git := shutil.which("git")) else ()),
     ):
         (bin_ / name).symlink_to(found)
     path = str(bin_)
@@ -1140,7 +1142,7 @@ def test_what_cmd_exe_does_to_a_requirement(tmp_path, monkeypatch):
     """Why a batch-file uv is not run (F6): the requirement does not arrive.
 
     subprocess starts a batch file through cmd.exe, which reads ``>`` as a
-    redirection: the program gets ``sphinx``, and a file ``=8.0`` is made in
+    redirection: the program gets ``sphinx``, and a file of ``8.0`` is made in
     the working folder.
     """
     bin_ = tmp_path / "bin"
@@ -1156,7 +1158,10 @@ def test_what_cmd_exe_does_to_a_requirement(tmp_path, monkeypatch):
     arguments = recorded(log)[0][0]
     assert arguments != ["add", "sphinx>=8.0"]
     assert arguments == ["add", "sphinx"]
-    assert (root / "=8.0").exists()
+    # cmd.exe takes = as a delimiter too: the file may be 8.0 or =8.0.
+    made = [path.name for path in root.iterdir()]
+    assert len(made) == 1, made
+    assert made[0].endswith("8.0"), made
 
 
 def git_program(state: dict[str, tuple[int, str]]) -> str:

@@ -734,7 +734,8 @@ def batch_file(program: str) -> bool:
 
     Windows runs a batch file through ``cmd.exe``, which reads ``<``, ``>``,
     ``|`` and ``&`` in its arguments as its own: ``sphinx>=8.0`` would become
-    ``sphinx`` and a file named ``=8.0``. No quoting of ``subprocess`` keeps
+    ``sphinx``, with the output in a file of what follows ``>``. No quoting
+    of ``subprocess`` keeps
     them.
     """
     return PurePath(program).suffix.lower() in BATCH_SUFFIXES
