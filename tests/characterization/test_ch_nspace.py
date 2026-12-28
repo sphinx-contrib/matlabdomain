@@ -152,7 +152,7 @@ def test_ch_nspace_03_folder_listing(tmp_path, snapshot):
     intent="mat:folder of one folder of the namespace multi (x/+multi/, then "
     "again by mat:autofolder on the same page), of the only folder of solo, "
     "and of the name multi; an @ class folder given to mat:folder and "
-    "mat:autofolder, and arguments given to mat:autofolder and "
+    "mat:autofolder, arguments given to mat:autofolder and outputs to "
     "mat:autonamespace: their warnings, what still shows and what roles link",
     defects=("CHF-18", "CHF-36", "CHF-37"),
 )

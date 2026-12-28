@@ -19,7 +19,7 @@
 <dl>
 <dt>Constructor Summary</dt><dd><dl class="mat method">
 <dt class="sig sig-object mat" id="mat-/&#64;Box/Box.m.Box">
-<span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="mat/name/Box.Box.html" title="Link to this definition">¶</a></dt>
+<span class="pre">obj</span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="sig-name descname"><span class="pre">Box</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="mat/name/Box.Box.html" title="Link to this definition">¶</a></dt>
 <dd><p>BOX Make a box.</p>
 </dd></dl>
 </dd>

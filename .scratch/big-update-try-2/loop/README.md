@@ -5,7 +5,8 @@
 - [loop.py](loop.py) reads GitHub, says who acts next, and does every step that needs no agent. It is the only thing that posts for the reviewer.
 - [author.md](author.md) is what a session on the author's system does in one run.
 - [review-prompt.md](../review-prompt.md) is what a session on the reviewer's system does.
-- [config.example.json](config.example.json) is the settings file of one system.
+- [config.example.json](config.example.json) is the settings file of one system, with GitHub Copilot CLI as the reviewer. [config.example.claude.json](config.example.claude.json) is the same with Claude Code.
+- [setup-windows-claude.md](setup-windows-claude.md) sets up a new Windows computer as the reviewer, step by step, and [poll.cmd](poll.cmd) is what its schedule starts.
 - [test_loop.py](test_loop.py) tests what `loop.py` decides and refuses. Nothing in it reaches GitHub.
 
 ## The commands
@@ -80,22 +81,15 @@ Two accounts are at work there, and the loop keeps them apart:
 - **`loop.py` posts.** Its `gh` and `git` need the account that may write to the PR. Where that account is signed in through environment variables, name the file that holds them as `env_file`: lines of `NAME=VALUE`. Only `gh` and `git` get them.
 - **The agent reviews.** It is started without those variables, so the agent's CLI stays signed in to its own account, and the agent holds no token that can post. It needs none: `loop.py` hands it the PR and its threads as files.
 
-Set it up once:
+Set it up once. For Claude Code on Windows, follow [setup-windows-claude.md](setup-windows-claude.md) instead of this list:
 
-1. Write the settings from [config.example.json](config.example.json): `~/.config/matlabdomain-loop.json`.
+1. Write the settings from [config.example.json](config.example.json), or from [config.example.claude.json](config.example.claude.json) for [Claude Code](#claude-code-as-the-reviewer): `~/.config/matlabdomain-loop.json`.
    - `agent` is GitHub Copilot CLI without questions. Put the model's ID after `--model`. The model and effort that do the review are asked for in the first sentence of `-p`: `Use a Sol xHigh subagent for all of the work.`
    - The `--deny-tool` rules keep the agent from `gh`, from pushing and from committing.
    - The agent starts in the checkout of the head. Where its command limits the folders the agent may use, add the output folder and the checkout of the base: `--add-dir {output} --add-dir {base}`.
 2. `loop check-agent` shows that the command runs unattended and can write to the output folder.
 3. `loop status` shows that `gh` reaches GitHub with the variables of `env_file`.
-4. Let the system run this every ten minutes. On Windows, as a file `poll.cmd` that Task Scheduler starts:
-
-   ```bat
-   cd /d C:\src\matlabdomain-loop
-   git fetch origin 1.0-rc && git checkout --detach FETCH_HEAD
-   cd .scratch\big-update-try-2\loop
-   uv run --no-project python -I loop.py reviewer >> C:\rl\poll.log 2>&1
-   ```
+4. Let the system run this every ten minutes. On Windows, Task Scheduler starts a copy of [poll.cmd](poll.cmd) in `C:\rl`:
 
    ```bat
    schtasks /Create /TN "matlabdomain review loop" /SC MINUTE /MO 10 /TR C:\rl\poll.cmd
@@ -104,6 +98,28 @@ Set it up once:
 A run that finds a round in progress ends at once. Failures are in `reviewer.log`.
 
 To stop the loop: `schtasks /Change /TN "matlabdomain review loop" /DISABLE`. A PR that holds `review:running` is taken up again when the loop is back.
+
+### Claude Code as the reviewer
+
+[config.example.claude.json](config.example.claude.json) holds the command. What it settles:
+
+- **The model is not the author's.** The author's side runs on an Opus model, so the reviewer runs on a Fable model. Both are of one vendor, so they share more blind spots than two vendors do: [review.md](../review.md) says when that is accepted.
+- **The deny rules hold in `bypassPermissions` too.** On Windows with Git Bash, a `Bash(...)` deny rule also turns the PowerShell tool off, so no second shell goes around the rules. Do not set `CLAUDE_CODE_USE_POWERSHELL_TOOL`.
+- **Each session is fresh.** `autoMemoryEnabled` is off, so no round leaves notes for the next, and no settings, plugins or MCP servers of the user are loaded.
+- **Slow commands may finish.** A command may run for 10 minutes, and for an hour when the agent asks for it. The defaults are 2 and 10 minutes, too short for the test suite on an old computer.
+- `agent.log` holds the whole session, one JSON object a line.
+
+A usage limit of the plan makes the agent fail like any other fault. Two failures in a row give the PR `review:needs-maintainer`. Once the limit has reset, set `review:requested` again.
+
+### Moving the reviewer to another system
+
+Only one system may run `loop reviewer`. The lock is a file on one system, and a run also takes up a PR that holds `review:running`, so a second system would run the same round again.
+
+1. On the old system, stop the schedule: `schtasks /Change /TN "matlabdomain review loop" /DISABLE`.
+2. Wait until `loop status` shows no `review:running`.
+3. Set up the new system as above, and start its schedule last.
+
+Nothing else moves: the state of a review is on GitHub. The gauntlet is not part of the loop, and can stay on the old system.
 
 ## What a round leaves
 

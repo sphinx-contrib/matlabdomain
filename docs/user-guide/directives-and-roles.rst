@@ -51,7 +51,8 @@ warnings, in ``objects.inv`` and on the pages that ``scmd apidoc`` writes.
 
 A method in a file of its own in the class folder has two paths:
 ``/@Circle/area.m``, its file, and ``/@Circle/Circle.m.area``, the member of
-its class. Both name the method.
+its class. Both name the method, unless the class has a property of that name
+(:ref:`property-and-method-file`).
 
 A name may hold spaces, also at its start or several in a row, and
 parentheses. Write it as it is, without quotes:
@@ -73,8 +74,51 @@ On Windows a name that ends in ``.`` or a space cannot be opened by an
 ordinary path: the file or folder is left out with a ``mat.parse_error``
 warning.
 
+.. _describing-an-object:
+
 Describing an object
 --------------------
+
+Use an auto directive, such as ``mat:autofunction`` (:doc:`auto-directives`), for
+everything that has a ``.m`` file: it takes the signature and the help text from
+the file, so the page follows the code.
+
+A MEX file or a P-file holds no text to read. Put a **help-only file** beside it, a
+``.m`` file of the same name with help text and no code. This is ``fastflow.m``
+beside ``fastflow.mexa64``:
+
+.. code-block:: matlab
+
+   % FASTFLOW Adds up the flow, in compiled code.
+   %
+   % [total, count] = fastflow(x, y)
+
+MATLAB goes on running the compiled file, and its ``help`` shows this text. The
+auto directives and the generated API pages document it as a function. The help
+text has the syntax lines, as in MathWorks' own help, so they are on the page. The
+signature above them is ``fastflow()``, since the file has no ``function`` line. To
+show the inputs and outputs there too, write them in the directive, or start the
+file with a ``function`` line:
+
+.. code-block:: rst
+
+   .. mat:autofunction:: [total, count] = fastflow(x, y)
+
+Write a description by hand only for what cannot have such a file: a command-line
+tool, or compiled code in a folder that you cannot add a file to. Links find it as
+any function:
+
+.. code-block:: rst
+
+   .. mat:function:: [total, count] = fastflow(x, y)
+
+      Adds up the flow, in compiled code.
+
+      :param x: The flow in each pipe.
+      :param y: The length of each pipe.
+      :returns: The sum, and the number of pipes.
+
+   :mat:func:`fastflow` is the fast one.
 
 Each kind of object has its directive:
 
@@ -99,7 +143,7 @@ it adds.
 
 .. code-block:: rst
 
-   .. mat:function:: scale(x, [factor]) -> y
+   .. mat:function:: y = scale(x, [factor])
 
       Scales ``x``.
 
@@ -119,9 +163,34 @@ it adds.
 
          The radius.
 
-The signature is a name, then optionally the arguments in ``(...)``, where
-arguments in ``[...]`` are optional, then optionally ``->`` and what it
-returns. A member in the content of its class may be written with its key
+The signature is what the ``function`` line writes: optionally the outputs and
+``=``, the name, then optionally the arguments in ``(...)``:
+
+=========================================  =========================================
+Written                                    Shown
+=========================================  =========================================
+``r = f(x)``                               the same
+``[total, count] = f(x)``                  the same
+``[total count]=f(x)``                     ``[total, count] = f(x)``
+``f(x)``                                   the same, without outputs
+``f``                                      ``f()``
+``f(x[, y])``                              ``f(x[, y])``: ``y`` is optional
+``f(sep=",", x={1,2}, y='a[1]')``          the same: three arguments
+=========================================  =========================================
+
+A comma separates two arguments, and ``[...]`` marks what it holds as optional.
+In a MATLAB text and in the ``()``, ``{}`` or ``[]`` of a value they are part
+of the argument, which is shown as written.
+
+Only a function or a method has outputs. For a property, write the name alone
+and its value with ``:annotation: = 1``. Python's ``f(x) -> r`` is no MATLAB: the
+part after the name and the arguments is left out, and the warning
+``mat.directive`` says what to write. A signature that cannot be read, such as
+``[a, b] f(x)`` without its ``=``, gives the same warning and describes nothing,
+and so do outputs for another object, such as ``level = 1`` for a property.
+``[] = f(x)`` is a function without outputs.
+
+A member in the content of its class may be written with its key
 alone (``area``), with the class's name in front (``geom.Circle.area``) or by
 its path (``/+geom/Circle.m.area``).
 
@@ -143,8 +212,8 @@ The name is looked up in the project, as a role's text is (below):
   almost right, and the warning says what to write
   (:ref:`almost-right`).
 * A member that its file does not have, such as ``geom.Circle.volume``, is
-  refused the same way. With :confval:`matlab_inherited_members`, a member that
-  the class inherits from a class of the project is one it has.
+  refused the same way. A member that the class inherits from a class of the
+  project is one it has (:ref:`inherited-member-names`).
 * A function has no members, so ``parser.parse`` is refused too when
   ``parser`` is a function of the project, also when that function returns a
   structure with a field ``parse``. Give the name in ``:reference:`` to describe
@@ -282,8 +351,9 @@ Each kind of object has its role: ``:mat:func:``, ``:mat:class:``,
 ``:mat:meth:``, ``:mat:attr:``, ``:mat:event:``, ``:mat:scpt:``,
 ``:mat:data:``, ``:mat:app:``, ``:mat:folder:``, ``:mat:namespace:``, and
 ``:mat:sidecar:`` for a sidecar doc. ``:mat:obj:`` links to an object of
-any kind, as Sphinx's ``:any:`` does; ``:mat:const:`` and ``:mat:enum:``
-are kept for pages written for 0.x and link to whatever the name finds.
+any kind, as Sphinx's ``:any:`` does. ``:mat:const:`` links to a constant
+property, and ``:mat:enum:`` to an enumeration class (``:mat:enum:`Color```) or an
+enumeration member (``:mat:enum:`Color.Red```).
 
 A path names one object. A MATLAB name finds the object that MATLAB would find
 (:ref:`which-file-a-name-finds`). A role looks through every file of the project
@@ -396,7 +466,7 @@ a static method, a constant or an  ``Circle.util``
 enumeration member, when
 ``/+Circle/+util/`` is a
 namespace too
-that nested namespace              ``:mat:namespace:`Circle.util```
+that inner namespace               ``:mat:namespace:`Circle.util```
 a function in it                   ``Circle.util.f``
 =================================  ==========================================
 
@@ -404,10 +474,89 @@ The object type of a role or directive does not choose between a member and a
 function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and so would
 ``.. mat:method:: Circle.fit`` describe it. Write the path of the member, or
 ``fit`` in the content of the class. Only ``:mat:namespace:`` is different,
-because a namespace has no path to write instead.
+because a namespace has no path to write instead, and ``:mat:attr:`` and
+``:mat:const:`` for a property beside a method file of its name
+(:ref:`property-and-method-file`).
 
 The names mean the same after ``.. mat:namespace:: Circle``, where ``fit`` and
 ``area`` alone work too.
+
+.. _inherited-member-names:
+
+A member that a class inherits
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+When ``Boiler < Tank`` inherits the method ``drain``, ``Boiler.drain`` and
+``/Boiler.m.drain`` find it, and so does ``drain`` in the content of ``Boiler``. The
+link goes to the first of these that a page describes:
+
+#. the method under ``Boiler``, by a full description (:ref:`inherited-members`) or
+   by hand;
+#. the method under the class that declares it, ``Tank.drain``.
+
+When no page describes either, the text is no link, as for any object without a
+description. The path ``/Boiler.m.drain`` shows the name of what it links to, so
+``Tank.drain()`` in the second case.
+
+A name alone in a role that finds no members, such as ``:mat:class:`` and
+``:mat:func:``, never finds a member, inherited or the class's own. In MATLAB code a
+property is ``obj.Engine``, so ``Engine`` alone is never one. In the content of
+``Car``, which has a property ``Engine``, ``:mat:class:`Engine``` finds the class
+``Engine``, of this project or of another one (:ref:`links-into-other-projects`), or
+what else has the name. When nothing has it, the role is no link, as for any name
+that finds nothing. To link the property, write ``:mat:attr:`Engine``` or
+``:mat:class:`Car.Engine```: a name with its class finds the member. The type of a
+field that is a name alone follows the same rule: ``:type e: Engine`` finds the
+class.
+
+``.. mat:method:: Boiler.drain`` describes the method by hand under ``Boiler``, at
+the path ``/Boiler.m.drain``, and links to ``Boiler.drain`` go there. A member of a
+class outside the project, such as ``delete`` of ``handle``, is described in the
+content of the class only (:ref:`describing-an-object`).
+
+.. _property-and-method-file:
+
+A property and a method file of one name
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A class ``/@Tank/Tank.m`` can have the property ``level`` beside the method file
+``/@Tank/level.m``. MATLAB has both: ``t.level`` is the property and
+``level(t)`` calls the method. Both are described, each with its own
+description and address:
+
+=====================================  ==============================================
+Written                                Finds
+=====================================  ==============================================
+``:mat:attr:`Tank.level```             the property
+``:mat:const:`Tank.level```            the property, which a constant is
+``:mat:meth:`Tank.level```             the method
+``:mat:obj:`Tank.level```              the method, as ``help Tank.level`` does
+``/@Tank/Tank.m.level``                the property, in every role
+``/@Tank/level.m``                     the method, in every role
+=====================================  ==============================================
+
+A directive chooses in the same way: ``.. mat:attribute:: Tank.level`` describes
+the property, and ``.. mat:method:: Tank.level`` the method. When ``/+Tank/`` has
+a function ``level``, all of these names find that function
+(:ref:`class-and-namespace`), and the two paths find the members. So the paths
+always work.
+
+The build warns ``mat.property_and_method``, because ``Tank.level`` alone is easy
+to misread. Rename one of the two, or keep both and add
+``"mat.property_and_method"`` to ``suppress_warnings``. A private property gives
+no warning: outside the class, MATLAB finds the method alone.
+
+A class can also have both by inheritance: ``Boiler < Tank`` with the property
+``level`` in ``Boiler`` and the method ``level`` in ``Tank``, or both from its
+superclasses. MATLAB accepts it, and the build gives no warning. ``Boiler.level``
+finds the property for ``:mat:attr:`` and ``:mat:const:``, and the method for every
+other role.
+
+One path, ``/Boiler.m.level``, cannot name both. The class's own member has it, else
+the property, here the property in every role. The other one is always an inherited
+member. A link to it goes to the class that declares it: ``:mat:meth:`Boiler.level```
+links to ``Tank.level``, also when the page of ``Boiler`` describes the method. That
+description, by hand or a full one, has no anchor and no index entry.
 
 .. _almost-right:
 
@@ -491,16 +640,23 @@ reference or by MATLAB name. An object of the project always wins.
    :mat:func:`lib:/util/scale.m`
    :external:mat:class:`geom.Circle`, :external+lib:mat:func:`scale`
 
-In another project a lookup differs from one in this project in five ways:
+In another project a lookup differs from one in this project in six ways:
 
 * There is no current folder, namespace or class: write the MATLAB name or
   the path reference from the other project's root. A text with a leading
   dot, such as ``./f.m`` or ``.area``, is not looked up there.
 * The path of a method file (``/@Circle/area.m``) finds nothing there: write
-  the member (``/@Circle/Circle.m.area``) or the MATLAB name.
+  the member (``/@Circle/Circle.m.area``) or the MATLAB name. Beside a property
+  of its name the path finds the method. The name finds each of the two in the
+  same roles as here (:ref:`property-and-method-file`). When the other project
+  describes the property and not the method, only the path finds the property.
 * A name finds the file that the search path of the other project chooses. A
   file that this one shadows, a file off that search path and a private file
   are found by path reference only.
+* An inherited member is found by the name of the class that inherits it only
+  when a page there describes it under that class, by ``:inherited-members:`` or
+  by hand. Otherwise write ``Tank.drain``, the name in the class that declares
+  it.
 * ``lib:`` in front of the text looks in that inventory alone. The
   ``:external:`` roles of intersphinx look in other projects only, never in
   this one, and ``:external+lib:`` in one.
@@ -529,33 +685,10 @@ several projects have warns ``mat.ambiguous`` and lists them as
 
 The inventories of 0.x projects name their objects by MATLAB name, and
 roles find those names. A 0.x ``module`` stands for a folder or a namespace, and
-``:mat:folder:``, ``:mat:namespace:`` and ``:mat:obj:`` find it. ``:any:`` is left to intersphinx, which looks the
-text up as written: in a 1.0 inventory it finds a path reference, such as
+``:mat:folder:``, ``:mat:namespace:`` and ``:mat:obj:`` find it. ``:any:`` is
+left to intersphinx, which looks the text up as written: in a 1.0 inventory it
+finds a path reference, such as
 ``/util/scale.m``. Under ``-n`` a role that no inventory answers gives
 Sphinx's warning, or ``mat.not_found`` when it is almost the name of an object
 of this project. An ``:external:`` role that finds nothing gives the
 warning of intersphinx, also without ``-n``.
-
-What is read again
-------------------
-
-A build reads a page again when the page looked a name up (a hand-written
-signature, a folder argument) and a file, folder or sidecar doc was added,
-removed or became another kind of object. A description of a file written by
-hand shows nothing of the file, so an edit of the file alone does not read the
-page again. A page that describes a member by hand is read again when the
-file of its class changes, since the class may have gained or lost the member. An auto directive shows a file's help text, and its page is
-read again when the file changes; a class page also when a method file of
-its class folder, or a superclass whose members it lists, changes.
-
-The warnings of the MATLAB files, such as ``mat.parse_error``, and
-``mat.duplicate`` are given in every build, also for a page that was not
-read again. The warnings of a directive or a role, such as
-``mat.not_found`` and ``mat.undescribed``, are given when its page is read
-or written, as Sphinx gives its own: a second build that reads and writes
-no page gives none of them, also with ``-W``. A build with ``-E`` reads
-every page and gives them all.
-
-When a description moves to another page, or one is added or removed, the
-build writes again every page that links to a MATLAB object, so its links
-lead to the page the object is on now.

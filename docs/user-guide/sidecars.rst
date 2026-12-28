@@ -142,11 +142,5 @@ of them. One that
 renders itself, through a directive that comes round to it, is shown once
 and warns ``mat.directive``.
 
-What is read again
-------------------
-
-A page that renders a sidecar doc is read again when the sidecar doc
-changes, and when a file or a folder of the project is added or removed,
-since the argument might now name another file. A sidecar doc that cannot
-be read warns ``mat.parse_error``, and its page is read again in the next
-build.
+A page is read again when a sidecar doc it renders changes
+(:ref:`what-is-read-again`).

@@ -36,7 +36,7 @@
                         <desc_name classes="sig-name descname" xml:space="preserve">
                             thing
                         <desc_parameterlist xml:space="preserve">
-                            <desc_parameter xml:space="preserve">
+                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                 x
                     <desc_content>
                         <paragraph>

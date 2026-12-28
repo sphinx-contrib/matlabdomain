@@ -1,6 +1,6 @@
 # Real-project gauntlet
 
-Runs `scmd apidoc` and `sphinx-build` on 15 real MATLAB projects (about 24,000 `.m` files). It reports crashes, warnings by type, times, and differences between a serial and a `-j` build.
+Runs `scmd apidoc` and `sphinx-build` on 15 real MATLAB projects (about 24,000 `.m` files) and on one [generated project](#the-generated-project). It reports crashes, warnings by type, times, and differences between a serial and a `-j` build.
 
 ## When to run it
 
@@ -32,7 +32,7 @@ For each project, `gauntlet.py`:
 
 1. writes a `conf.py` into a new folder and generates the API pages there, 3 times (`--trials`). It lists every folder with MATLAB code: those of `genpath` as the search path, in its order, and the plain folders inside a namespace, class or private folder, which `genpath` leaves out, as off-path folders;
 2. generates them again with `-f`, which must succeed, and create and update nothing;
-3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, documents the inherited members of every class.
+3. builds them with the defaults (`conf`), with `matlab_auto_link = "all"` (`all`) and with `-b matlab-api-check` (`api`). `--variant` picks one of these. `--variant inherited`, which is not in the default set, gives every class full descriptions of its inherited members.
 
 It exits with 1 when it finds a problem, and lists each one at the end:
 
@@ -57,7 +57,17 @@ So a page that changes without changing its size is not seen, and a changed numb
 uv run python test_slow/gauntlet/gauntlet.py --quickstart --out test_slow/gauntlet/runs/quickstart
 ```
 
-This runs `scmd quickstart -q` in place of the steps above, on a temporary `git worktree` of each checkout, and then `sphinx-build -E -n` on what it wrote. The checkout must stay as it was. It has no baseline.
+This runs `scmd quickstart -q` in place of the steps above, on a temporary `git worktree` of each checkout (so not for the generated project), and then `sphinx-build -E -n` on what it wrote. The checkout must stay as it was. It has no baseline.
+
+### The generated project
+
+`synthetic` is for the cost of inherited members: 430 classes in chains up to 6 deep, with 1 to 4 of 30 mixins each, have 66,848 names in their inherited lists, against 17,234 in matpower. `synthetic.py` writes it into `test_slow/repos/synthetic` at the start of each run. It needs no download and has no commit. A test checks that the files are the same on every system. To run it alone:
+
+```bash
+uv run python test_slow/gauntlet/gauntlet.py synthetic --jobs
+```
+
+`--variant inherited` builds it too: the full descriptions take 164 s of CPU time and 144 MB, not much more than those of matpower.
 
 ### Coverage
 
@@ -72,6 +82,7 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 | `fetch.py`           | Clones a missing project into `test_slow/repos/<name>`, and moves an existing checkout to its commit.                                                   |
 | `projects.toml`      | The projects: name, Git URL, commit and options. Edit it to change what is tested.                                                                      |
 | `projects.lock.toml` | The commit of each checkout, written by `fetch.py`. Commit it, so that other systems and later runs use the same ones.                                  |
+| `synthetic.py`       | Writes the generated project.                                                                                                                           |
 | `projects.py`        | Reads the two lists, for the scripts.                                                                                                                   |
 | `summaries/`         | The baseline of each system: the `results.json` of a full run with `--jobs`. There is one for Linux, `linux.json`, and one for Windows, `windows.json`. |
 
@@ -82,26 +93,64 @@ This runs `scmd quickstart -q` in place of the steps above, on a temporary `git 
 - A checkout with local changes is not moved, and `fetch.py` says so. `fetch.py --reset` discards the changes (`git reset --hard`, `git clean -fd`).
 - New checkouts have no history (depth 1) and set `core.symlinks=true`. Without it, Git for Windows writes a symbolic link as a text file, and the pages differ from Linux.
 
+## The cost of inherited members
+
+The gauntlet compares no times, so these are compared by hand. They are the CPU time and the size of the site, without the doctrees, of the build `conf`, on 2026-12-26 on Linux with Python 3.15.2 and Sphinx 9.2.0. "None" is `1.0-rc` at `130f5ee4`, whose class pages do not show inherited members by default. The inherited list is the default of PR 30, and full descriptions are the variant `inherited`.
+
+| Project   | None            | Inherited list  | Full descriptions |
+| --------- | --------------- | --------------- | ----------------- |
+| synthetic | 12.8 s, 12.2 MB | 17.7 s, 18.7 MB | 164.4 s, 143.5 MB |
+| matpower  | 49.6 s, 26.9 MB | 48.9 s, 30.0 MB | 120.1 s, 92.0 MB  |
+| mtex      | 19.7 s, 12.7 MB | 17.4 s, 13.7 MB | 42.4 s, 29.3 MB   |
+
+Each time is the lower of two runs, but for the one run of the full descriptions of synthetic. Four builds ran at a time on a machine with other work, so a difference of a few seconds says nothing. Alone, synthetic takes 9.4 s without inherited members and 11.3 s with the list: about 0.03 ms and 100 bytes for each name.
+
 ## The baseline
 
-`summaries/linux.json` is a run with `--jobs` of 2026-12-25 at the commit `54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
+`summaries/linux.json` is a run with `--jobs` of 2026-12-26 at the commit `00bb8f7d`, the package code of PR 30 with tree-sitter-matlab 1.3.6 (#424). Its `environment` gives the date, the commit and the versions of Python, Sphinx and the parser; compare with the same versions, since another Sphinx can change the HTML and the warnings.
 
 Clone the projects into `test_slow/repos/` of the checkout that runs the gauntlet, as `fetch.py` does. When that folder is a symbolic link to another place, regularizeNd differs by some bytes of HTML: its pages hold the relative path of an image that Sphinx cannot read.
 
-What it holds, for all 15 projects:
+What it holds, for all 15 projects and the generated one:
 
 - 0 problems: every exit code is 0, but 1 for `api`, since every project has findings of severity `error`. The `-j` builds have the same exit codes. There is no traceback and no object described twice, and the second run of `scmd apidoc` changes nothing.
 - The `-j` builds are the same as the serial ones, except for matpower (`parallel_may_differ`): some HTML files differ, only in the numbers and the links of equations, and 36 warnings are missing. Its symbolic links make copies of files that define the same equation labels, and Sphinx merges the labels of the `-j` workers without a warning, in the order in which they finish. So which files differ changes from run to run: 2 to 8 with `conf`, often only `mp-3.html` and `mp-5.html`, and 2 to 9 with `all`, among them `global-<number>.html`.
 
-Against the baseline before it, a run at `e4efe871` with tree-sitter-matlab
-1.3.5, one thing changes: fieldtrip has 5 `mat.invalid_matlab` in each build, no
-longer 6. `test/test_convert_event.m` has a tab after the name of a command, which
-1.3.5 read as a syntax error. The numbers and bytes of the pages are the same.
+Against the baseline before it, a run at `54e33389` after PR 29 with the same
+versions, it holds the changes of PR 30:
+
+- Every project has more bytes of HTML: a signature shows the outputs, about
+  19,800 signatures in the 15 projects.
+- Psychtoolbox-3: three first help lines hold a value in brackets, such as
+  `[CLUTMapLength=[256, 2048]]`, which is one argument now.
+- chebfun has 3 and mtex 4 `mat.property_and_method`, in `conf`, `all` and `api`,
+  and as many more HTML files. The method files of these names were on no page,
+  and are described with their classes now. The API check counts them as methods,
+  no longer as functions, with 1 finding fewer in chebfun and 2 in mtex, since the
+  object of a method needs no description. The redirect files of the properties
+  show the MATLAB name, as those of the methods do.
+- A help text gives no signature, so its first line is help. About 60 functions
+  show the signature of their `function` line in its place, and about 140 show the
+  same signature and one help line more: 162 of the changes are in Psychtoolbox-3,
+  the others in YALMIP, vhlab-toolbox-matlab, mtex, fieldtrip and eeglab.
+- docutils has 4 warnings fewer in Psychtoolbox-3, for lines of `===` that stood
+  first in a help text and now are under a title, and 1 more in
+  vhlab-toolbox-matlab, in the help text of `kolmogorov_smirnov_cdf`.
+
+- A class lists its inherited members by name. Against a run before that, at
+  `f4ad51eb`, the pages of 8 projects are larger, by 1 kB in fieldtrip to 2.5 MB
+  in matpower, and no warning count changes. With `all`, some words in help text
+  link otherwise: a call of an inherited member goes to that member, no longer to
+  a function of its name, and its name alone is a word of the text, as for a
+  member of the class's own. In chebfun, mtex, matpower and spatialmath-matlab
+  together, 34 more links lead to a member, and 34 fewer to a function or a class.
+
+The variant `inherited` is not in the baseline.
 
 `summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
 `54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as
-for Linux. Each warning type has the same count as in `linux.json`, but for the
-`-j` builds of matpower. It holds:
+for Linux. Each warning type has the same count as in the Linux baseline of that commit, but
+for the `-j` builds of matpower. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run

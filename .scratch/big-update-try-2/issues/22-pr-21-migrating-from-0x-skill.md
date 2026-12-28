@@ -49,3 +49,7 @@ Status: ready-for-agent
   - [ ] `find_help_before_declaration.py` takes more than one root.
   - [ ] The duplicate warning after `:no-index:` that a trial migration reported (#357) is tried, and fixed or answered there.
 - The 577 lines are the skill's scripts and text on `big-update`. This PR has no module of the package.
+
+## Comments
+
+- 2026-12-26: `:inherited-members:`, which stopped every build in 0.x, works in 1.0 without a setting, and a class's page lists its inherited members by default. The skill's table of warnings has `mat.property_and_method`, for a property and a method file in one class folder only ([the design of inherited members](../../inherited-members/spec.md)).

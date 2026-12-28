@@ -620,6 +620,12 @@ class _Reader:
 
     # --- Functions ----------------------------------------------------------
 
+    @staticmethod
+    def _brackets(outputs: Node | None) -> bool:
+        """Whether the outputs of a declaration line stand in brackets."""
+        children = _named(outputs) if outputs is not None else []
+        return any(child.type == "multioutput_variable" for child in children)
+
     def _names(self, node: Node | None) -> list[str]:
         """Return the names of a list of inputs or outputs, ``~`` as written."""
         names = []
@@ -667,7 +673,11 @@ class _Reader:
             header.prefix + (self._text(name) if name is not None else ""),
             self._line(name),
             self._line(header.keyword),
-            Signature(_merged(inputs, filled_inputs), _merged(outputs, filled_outputs)),
+            Signature(
+                _merged(inputs, filled_inputs),
+                _merged(outputs, filled_outputs),
+                self._brackets(header.output),
+            ),
             help_text,
             help_line,
         )
@@ -718,7 +728,7 @@ class _Reader:
                 help_text=help_text,
                 help_line=help_line,
                 line=self._line(keyword),
-                members=self._once(members),
+                members=self._once(members, declarations),
                 attributes=attributes,
                 superclasses=superclasses,
                 declarations=tuple(declarations.values()),
@@ -856,12 +866,19 @@ class _Reader:
             signature=Signature(
                 tuple(Argument(argument) for argument in self._names(header.inputs)),
                 tuple(Argument(argument) for argument in self._names(header.output)),
+                self._brackets(header.output),
             ),
             attributes=attributes,
         )
 
-    def _once(self, members: list[Object]) -> tuple[Object, ...]:
-        """Keep the last declaration of each key, and warn about the others."""
+    def _once(
+        self, members: list[Object], declarations: dict[str, MethodDeclaration]
+    ) -> tuple[Object, ...]:
+        """Keep the last declaration of each key, and warn about the others.
+
+        A method that gives way to a property stays among ``declarations``: the
+        class declares it.
+        """
         last = {member.key: member for member in members}
         for member in members:
             kept = last[member.key]
@@ -872,6 +889,10 @@ class _Reader:
                     "documented.",
                     member.line,
                 )
+                if isinstance(member, Method) and isinstance(kept, Property):
+                    declarations.setdefault(
+                        member.key, MethodDeclaration(member.key, member.attributes)
+                    )
         return tuple(member for member in members if last[member.key] is member)
 
     # --- The file -----------------------------------------------------------

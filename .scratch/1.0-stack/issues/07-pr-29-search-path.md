@@ -6,7 +6,7 @@ Blocked by: 02 (PR 24): the run on Windows, for the order of `genpath` and lette
 
 In the stack it follows PR 28, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-29-search-path`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -168,6 +168,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-25: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/420.
 - 2026-12-24, decided by the maintainer: a plain folder below a private folder that the user lists on the search path counts as an ordinary folder. Its files, and those of its `+` and `@` folders, are found by name as those of any listed folder. Before, rule 6 allowed such a folder in the lists, while "What a folder has" left out every private file, so a listed `/private/x/` would have brought files that no name finds. MATLAB finds them once the folder is on the path ([matlab-checks-19.md](../../../tests/matlab_runs/matlab-checks-19.md), section 3b).
 - 2026-12-24: PR 26 adds the entry "An ordinary folder below a private folder is private too" to the page of deviations. It changes with this PR.
 - 2026-12-24, decided by the maintainer: `scmd apidoc` lists the files of a folder such as `/private/x/` that is on the search path without `matlab_apidoc_private`. The decision covers only a folder that is on the search path. Files directly in a private folder, and those of a folder below one that is not on the search path, still need the setting.
@@ -202,3 +203,4 @@ For every PR of the stack:
 - 2026-12-25: the full Windows gauntlet with `--jobs` ran from the `1.0-rc` head `0503548c`, deliberately before the PR 29 package changes. It reports 0 problems across all 15 projects; every repeated `scmd apidoc` changes nothing, every build has the expected exit code, and every serial and `-j auto` build is identical. Its `results.json` replaces `test_slow/gauntlet/summaries/windows.json` on this branch. All 15 projects differ from the old PR 26 baseline: PR 27 changes the bytes of every page and adds three matpower warnings; PR 29's link changes are still in the Linux baseline only.
 - 2026-12-25: the full Linux gauntlet with `--jobs` ran again at `e4efe871`, after the review's fixes: 0 problems, and all 15 projects are identical to the baseline of `68c0b0a1`. Its `results.json` is the new `linux.json`. The 21 `mat.off_path` of matnwb stay. With the entries that they advise, each name finds its script and the warning is gone, but the name becomes code text and no link: the four scripts are in a plain folder inside `/tutorials/private/`, which `scmd apidoc` leaves out, so no page describes them. With a page that describes them, all are links. The docs said that the entry makes the name a link. Decided on 2026-12-25: the warning stays, and the docs now say that the name finds the file and is a link when a page describes it. Checked with builds with and without that page, for "See also" and for a superclass.
 - 2026-12-25: the full Windows gauntlet with `--jobs` ran at `e4efe871`, after the review's fixes: 0 problems in all 15 projects, and every `-j` build is identical to the serial one. Its `results.json` is the new `windows.json` (`ba068701`). It differs from the run at `0503548c` in 14 projects, not in matlab2tikz, with the causes of the Linux run after the lookup: `mat.ambiguous` falls to 0 (with `all`, 3168 in matpower, 344 in fieldtrip, 22 in vhlab-toolbox-matlab, 4 in WEC-Sim and 1 in chebfun; with `conf`, 615 in matpower), matnwb has 21 `mat.off_path`, widgets-toolbox has 3 HTML files fewer, and the bytes of the HTML change. Each warning type has the same count as on Linux, but for the `-j` builds of matpower.
+- 2026-12-25: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/420.

@@ -28,7 +28,7 @@ Status: done
 **Acceptance criteria:**
 
 - [ ] A counting file type in the tests shows one parse per file, however the file is reached.
-- [ ] Inherited members are walked depth-first with an explicit stack, and the first owner wins.
+- [ ] Inherited members are walked depth-first with an explicit stack, and the first owner wins. (The owner is the class MATLAB takes the member from since PR 30: [spec](../../inherited-members/spec.md).)
 - [ ] Each module does what its spec says: the interface, the invariants, the errors and the warnings. Where the code shows a spec to be wrong, the spec is corrected in this PR and the PR says so.
 - [ ] The spec of each module this PR builds is rewritten for readers, as [spec-rewrite.md](../spec-rewrite.md) says, with nothing lost.
 - [ ] The PR description opens with the 20-minute path, and the agent review is done and its findings answered, as [review.md](../review.md) says.

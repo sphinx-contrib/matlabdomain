@@ -19,7 +19,7 @@ from sphinxcontrib.matlab.page_records import PageRecords
 
 # The data version these fields belong to. When a field changes, raise the
 # data version and write the new fields and version here.
-STORED_AT = 43
+STORED_AT = 46
 
 STORED_FIELDS = {
     "index.FileRecord": (
@@ -43,6 +43,7 @@ STORED_FIELDS = {
         "private",
         "reads_as_member",
         "name_warnings",
+        "properties",
     ),
     "index.FolderRecord": (
         "reference",
@@ -99,6 +100,8 @@ STORED_FIELDS = {
         "missing",
         "in_step",
         "output_pages",
+        # Emptied before the records are stored.
+        "_noted",
     ),
     "page_records.RenderedFile": ("stamp", "warnings"),
     "walk.MissingFolder": ("setting", "folder"),

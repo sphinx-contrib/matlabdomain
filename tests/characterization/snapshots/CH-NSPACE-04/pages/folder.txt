@@ -38,14 +38,6 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     /tools/
             <desc_content>
-        <index entries="('single',\ 'solo\ (namespace)',\ 'mat-/+solo',\ '',\ None)">
-        <desc classes="mat namespace" desctype="namespace" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="namespace">
-            <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+solo">
-                <desc_annotation xml:space="preserve">
-                    namespace
-                <desc_name classes="sig-name descname" xml:space="preserve">
-                    solo
-            <desc_content>
         <index entries="">
         <desc classes="mat folder" desctype="folder" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="folder">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat">
@@ -71,11 +63,11 @@
                 <literal classes="xref mat mat-folder">
                     /x/+multi/
             ,
-            <reference internal="1" refid="mat-/+solo" reftitle="solo">
+            <reference internal="1" refid="mat-/+solo/" reftitle="solo">
                 <literal classes="xref mat mat-folder">
                     solo
             ,
-            <reference internal="1" refid="mat-/+solo" reftitle="solo">
+            <reference internal="1" refid="mat-/+solo/" reftitle="solo">
                 <literal classes="xref mat mat-namespace">
                     solo
             ,

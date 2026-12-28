@@ -47,10 +47,18 @@
                                 <index entries="('single',\ 'EdgeCls()\ (EdgeCls\ method)',\ 'mat-/EdgeCls.m.EdgeCls',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/EdgeCls.m.EdgeCls">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             EdgeCls
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 width
                                     <desc_content>
                                         <paragraph>
@@ -78,10 +86,18 @@
                                 <index entries="('single',\ 'grow()\ (EdgeCls\ method)',\ 'mat-/EdgeCls.m.grow',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/EdgeCls.m.grow">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            area
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             grow
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 factor
                                     <desc_content>
                                         <paragraph>
@@ -89,12 +105,20 @@
         <index entries="('single',\ 'edge_func()\ (function\ in\ /)',\ 'mat-/edge_func.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/edge_func.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [total, count]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     edge_func
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         values
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         scale
             <desc_content>
                 <paragraph>
@@ -110,6 +134,14 @@
         <index entries="('single',\ '/slblocks.m()\ (function\ in\ /)',\ 'mat-/slblocks.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/slblocks.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    blkStruct
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     /
                 <desc_name classes="sig-name descname" xml:space="preserve">

@@ -10,9 +10,9 @@ It hides the order of the steps, which files a **current folder** has, which of 
 
 Layer 5.
 
-- Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `functools`, `itertools`, `unicodedata`).
+- Imports: `model`, `naming`; also only the standard library (`collections.abc`, `dataclasses`, `functools`, `itertools`, `typing`, `unicodedata`).
 - Imports no Sphinx and no docutils, and names no file type and no extension.
-- Called by: `index` (makes the table of the project in `names`), `objects` (`find_file`, for the superclasses), `page_records` (makes the table of the objects the pages describe), `domain` (roles, and the argument of every directive), `documenters`, `class_documenters` and `help_text` ("See also" and auto-link), `external` (makes one table for each inventory), `apidoc.pages` (`name_first`, for the directives it writes) and `quickstart.detect` (`folder_order`).
+- Called by: `index` (makes the table of the project in `names`), `objects` (`find_file`, for the superclasses, and `MemberKeys`), `page_records` (makes the table of the objects the pages describe), `domain` (roles, and the argument of every directive), `documenters`, `class_documenters` and `help_text` ("See also" and auto-link), `external` (makes one table for each inventory), `apidoc.pages` (`name_first`, for the directives it writes) and `quickstart.detect` (`folder_order`).
 - Calls at run time: `naming.is_path`, `naming.parse_reference`, `naming.resolve_relative`, `naming.placement`, `naming.bringing_folder` and `naming.is_member_key`.
 
 ## Public interface
@@ -59,6 +59,7 @@ class NameTable:
         syntax: ReferenceSyntax,
         methods: Mapping[PathReference, PathReference] | None = None,
         search_path: Sequence[PathReference] | None = None,
+        beside: Mapping[PathReference, PathReference] | None = None,
     ) -> None: ...
     @property
     def syntax(self) -> ReferenceSyntax: ...
@@ -66,6 +67,8 @@ class NameTable:
     def __len__(self) -> int: ...
     def by_reference(self, reference: PathReference) -> Entry | None: ...
     def meant(self, reference: PathReference) -> PathReference: ...
+    def method_beside(self, reference: PathReference) -> PathReference | None: ...
+    def as_member(self, reference: PathReference) -> PathReference: ...
     def by_text(self, text: str) -> tuple[Entry, ...]: ...
     def named(self, matlab_name: str) -> tuple[Entry, ...]: ...
     def folded(self, matlab_name: str) -> tuple[Entry, ...]: ...
@@ -74,6 +77,8 @@ class NameTable:
 ```
 
 The rows a lookup searches, in the order given, with the reference syntax of the project's file types. It is made once and never changed. `by_text` gives the rows whose reference has that text, and `named` the rows with that MATLAB name, both in table order; `folded` gives those with that MATLAB name in any letter case. `ending` gives the rows of files with that name or stem and of folders with that name, worked out at the first call. `methods` has, for each **method file**, the reference of its method, a member of the class's file; `meant` gives that method for the path of a method file, and any other reference as it is. A table of another project's inventory has none.
+
+`beside` has the method file beside each property of its name (`index.ProjectIndex.beside_properties`): MATLAB has both members, and such a method keeps the reference of its file, `/@C/area.m`, which `meant` leaves as it is. `method_beside` gives the method file of such a property. `as_member` gives the class's file and the key in one reference, `/@C/C.m.area`, for the path of any method file; for such a method that is the reference of the property.
 
 `search_path` has the folders of the search path in their order. `None` is for a table whose names are chosen already: there every file with a MATLAB name is found by it. `place` says where a name finds a row, and the smallest place comes first: the current folder, then `top`, the search path and `bottom`, each in its order. It is `None` for a row that none of these folders brings, and for one of a private folder.
 
@@ -98,7 +103,15 @@ def role_accepts(
 ) -> frozenset[ObjectType] | None: ...
 ```
 
-`role_accepts` gives the object types a role may find: those whose `role` is this name. `ANY_ROLE` gives `None`, which accepts everything. A role that no object type has (`const`, `enum`) gives the empty set.
+`role_accepts` gives the object types a role may find: those whose `role` is this name. `ANY_ROLE` gives `None`, which accepts everything. `const` gives those whose `role` is that of `ATTRIBUTE`: a constant is a property, so beside a method of its name the role finds the property. Any other role that no object type has (`enum`) gives the empty set.
+
+```python
+def takes_property(accepts: frozenset[ObjectType] | None) -> bool: ...
+def takes_no_member(accepts: frozenset[ObjectType] | None) -> bool: ...
+def names_owner(text: str, syntax: ReferenceSyntax) -> bool: ...
+```
+
+`takes_property` says whether a caller with this `Context.accepts` finds the property by a name that a property and a method have: when it takes `ATTRIBUTE` and not `METHOD`. `takes_no_member` says whether it takes object types and none of a member, as the roles of classes and functions do; not a role that takes everything, and not `enum`, which has no object type and is for a class and its members. `names_owner` says whether a text can name a member with its owner: a path, or a name with a member separator of the syntax, such as `Tank.level`. A member key may have any other character, a colon too.
 
 ```python
 @dataclass(frozen=True, kw_only=True)
@@ -110,6 +123,7 @@ class Context:
     namespace: str | None = None
     current_class: PathReference | None = None
     accepts: frozenset[ObjectType] | None = None
+    no_member: bool = False
 
     @property
     def folder(self) -> PathReference | None: ...
@@ -125,6 +139,7 @@ class Context:
 - `folder`: the folder that `./` and `../` are read from, and beside which the private folder is searched. `None` stands for the root.
 - `searched_folder`: the plain folder whose files the current folder has. For a `+` or `@` folder it is the plain folder above its run. It is `None` for a private folder, which has only the files in it.
 - `accepts`: the object types the caller takes. `None` takes every row. They do not choose between objects, with one exception: `model.NAMESPACE` alone finds the namespace object of a name first.
+- `no_member`: the caller finds no member, as a name alone in a role of classes does (`domain.md`, "Resolving"): step 8 passes by a `by_hand` row of a member, such as `.. mat:attribute:: Engine` in the content of `.. mat:class:: pkg`. The members themselves come from the caller.
 
 There is no lookup by the end of a name: a role's text with a leading dot that does not start with `./` or `../` (`.area`, `.`, `..`) is an error that `domain` reports (CHF-71, ready). `domain` does not pass it here.
 
@@ -137,6 +152,8 @@ class Found:
     member: str | None = None
 
     by_name: bool = False
+    placed: PathReference | None = None
+    inherited: InheritedMember | None = None
 
     @property
     def reference(self) -> PathReference: ...
@@ -148,13 +165,44 @@ class NotFound:
     lacking: Found | None = None
 
 
+class InheritedMember(NamedTuple):
+    declared: PathReference
+    beside: bool = False
+
+
+@dataclass(frozen=True)
+class MemberKeys(Collection[str]):
+    own: frozenset[str] = frozenset()
+    properties: Mapping[str, InheritedMember] = {}
+    others: Mapping[str, InheritedMember] = {}
+
+    @cached_property
+    def keys(self) -> frozenset[str]: ...
+
+    def inherited(self, key: str, *, method: bool) -> InheritedMember | None: ...
+
+
 Members = Callable[[PathReference], Collection[str] | None]
+
+
+def member_found(
+    table: NameTable,
+    entry: Entry,
+    key: str,
+    known: Collection[str] | None,
+    *,
+    method: bool,
+    by_name: bool = False,
+) -> Found: ...
 ```
 
-- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself. `reference` is then the member's reference, made with the row's separator. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder.
+- `Found`: one object. `member` is the member key when the object is a member of the row and no row itself, and `entry` is then the row of the class, for an inherited member too. `by_name` says that a folder which is searched for names gave the file, and not a path, the current class or a private folder. `placed` is the path of the method file beside a property of its name (`/@C/area.m`), and `inherited` says where the class gets a member that it does not declare. `reference` is the member's reference: `placed` when it is set; for an inherited member that is `beside` another, the one in the class that declares it (`/Tank.m.level`); else the row's with the key, made with the row's separator (`/Boiler.m.drain`).
 - `NotFound.other`: the object that the text means, of a type that `accepts` does not have. `None` when there is no object, or when `accepts` is `None`.
 - `NotFound.lacking`: when there is no object, the member that the text names of a chosen file that does not have it.
-- `Members`: gives the member keys of a file, or `None` when nobody knows them.
+- `Members`: gives the member keys of a file, or `None` when nobody knows them. `MemberKeys` also tell what a class inherits; the members of any other collection are taken to be the file's own.
+- `MemberKeys`: `own` has the keys of the members that the class declares itself, `properties` has the inherited properties, and `others` the inherited members of any other type. A key can be in two of them, for a property and a method. `keys` has every member key. `inherited` gives where the member that a key names comes from, and `None` for one that the class declares itself: of a property and a method of the key the method with `method`, else the property. `objects.ObjectStore.member_keys` makes it.
+- `InheritedMember`: `declared` is the path of the member in the class that declares it, `/Tank.m.drain`. `beside` says that another member has the path under the class: of a property and a method of one name the class's own has it, else the property.
+- `member_found`: the member that a key names in the class of a row, whether or not the class has it: of a property and a method of one key the method when `method` is true, else the property. The lookup, a directive in the content of a class and the lists of a help text all ask here.
 
 ```python
 def resolve(
@@ -215,14 +263,14 @@ A text that starts with `/`, `./` or `../` is a **path** (`naming.is_path`). It 
 
 Every other text is a **MATLAB name**. The steps:
 
-1. **The current class.** The member of `current_class` with the text as its key, made with the separator of the class's file type, or `.` for a class without a file. The class's own name is its constructor, but not for a caller whose `accepts` has `model.CLASS`: for it the name goes on to the class.
+1. **The current class.** The member of `current_class` with the text as its key, an inherited one too, so it comes before a function of the same name; its reference is made with the separator of the class's file type, or `.` for a class without a file. The class's own name is its constructor, but not for a caller whose `accepts` has `model.CLASS`: for it the name goes on to the class.
 2. **The current namespace.** The MATLAB name `<namespace>.<text>`, through steps 4 to 7. When the text and the namespace have the same first part (`in_full`), the MATLAB name `text` comes before it, through steps 4 to 8: MATLAB code in the namespace `Cls` writes `Cls.f` and never `f`. So with a class `/Cls.m` beside `/+Cls/`, `Cls` is the class there and not a class `/+Cls/Cls.m`. A whole name that a file or its member has is never read as `<namespace>.<text>`.
 3. **The private folder beside the text**: the `private/` of `Context.folder`, or that folder itself when it is a private folder.
 4. **The current folder** (`searched_folder`).
 5. **`top`**, in its order.
 6. **The search path**, in its order.
 7. **`bottom`**, in its order.
-8. **The namespace object** of that name, wherever its folders are. After it comes a `by_hand` row of that name.
+8. **The namespace object** of that name, wherever its folders are. After it comes a `by_hand` row of that name, but for a member with `no_member`.
 
 With `accepts` of `model.NAMESPACE` alone, as for `:mat:namespace:`, the namespace object comes before all of them: `Cls` is the class, and nothing else could write the namespace.
 
@@ -241,7 +289,7 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 | `Cls`                               | the class; the namespace object with `accepts` of `model.NAMESPACE` alone                                          |
 | `Cls.f`                             | the function or class `f` of the namespace, also when the class has a member `f`; the member is written `/Cls.m.f` |
 | `Cls.sub`, a member and a namespace | the member                                                                                                         |
-| `Cls.sub.x`                         | what is in the nested namespace                                                                                    |
+| `Cls.sub.x`                         | what is in the inner namespace                                                                                     |
 
 **A worked example.** The search path is `/`, `/tools/`, `/lib/`, and `/examples/` is off the path. The files are the class `/+geom/Circle.m` with the method `scale`, `/+geom/scale.m`, `/tools/scale.m`, `/lib/scale.m`, `/tools/private/fit.m`, `/examples/scale.m` and `/examples/demo.m`. On the project's table:
 
@@ -265,8 +313,8 @@ A plain folder has no MATLAB name, so `alpha` finds nothing and `/alpha/` finds 
 
 **"The row for" a path** is the first of these that exists:
 
-1. the row whose reference is `table.meant(naming.parse_reference(path, table.syntax))`. So `/@C/run.m` and `/@C/C.m.run` name the same method;
-2. when that is a member reference, the row of its file, if that row's `member_separator` is the reference's separator: `Found(row, member=key)`;
+1. the row whose reference is `table.meant(naming.parse_reference(path, table.syntax))`. So `/@C/run.m` and `/@C/C.m.run` name the same method. For a method file beside a property of its name it is the class's row with the key as `member` and the file as `placed`;
+2. when that is a member reference, the row of its file, if that row's `member_separator` is the reference's separator: `Found(row, member=key)`. A path of a member that the class inherits, `/Boiler.m.drain`, finds it like one of its own. No path names the class that declares it;
 3. the first row of `by_text(path)`. This finds a reference that was not made by parsing: a file of a file type that only the other project has, in the table of its inventory, or the file `/Odd.m.m` when no `/Odd.m` is in the table.
 
 A path that parses as a namespace (`/+geom`) has no row: a **namespace object** is written by its MATLAB name only, and `/+geom/` is the folder. The text `/+geom` stays its identity: `objects.inv`, its anchor and its address have it.
@@ -275,7 +323,9 @@ A path that parses as a namespace (`/+geom`) has no row: a **namespace object** 
 
 - A row whose object type is not in `accepts` is `other`. So with `/v1/thing.m` a class and `/v2/thing.m` a function, `thing` for the role `func` is `NotFound(other=/v1/thing.m)`.
 - A row without an object type is `Found` only with `accepts=None`.
+- For a caller that takes no members, such as a directive of classes, and a name alone, an inherited member that is `other` leaves the text to what it finds without the members that the class only inherits: in the text of `Car`, which inherits the property `Engine`, a directive that takes classes finds the class `Engine`. It is `other` when that finds nothing. When `Car` declares the property `Engine` itself, that one is `other`, also when `Car` inherits a method `Engine` too: for such a caller a class's own member hides the class as it does without a superclass. A name with its owner, such as `Boiler.level`, and a caller that takes members or nothing (`enum`) keep the member that the text finds. A role with a name alone finds no member at all (`domain.md`, "Resolving").
 - A member key is `Found` when `accepts` is `None` or holds an object type that is a member (`ObjectType.member`). The table does not know a member's object type, so the caller checks it when it has the parsed object.
+- Of a property and a method of one name in a class, a name or a key finds the method, as MATLAB's `help` does, whether the class declares or inherits them. It finds the property when `accepts` holds `ATTRIBUTE` and not `METHOD`: this one choice is by the object types, since the name means both. A function of the namespace with the same name comes before both. A path always finds the member that has it, whatever `accepts` holds: `/Boiler.m.level` is the class's own `level`, else the inherited property.
 - A parsed reference whose row, or whose file's row with its separator, exists ends "the row for" even when `accepts` rejects it, and the third way (`by_text`) is not tried. This keeps the text `/Odd.m.m` off the file `/Odd.m.m` (CHF-19).
 
 The caller decides what `other` is worth:

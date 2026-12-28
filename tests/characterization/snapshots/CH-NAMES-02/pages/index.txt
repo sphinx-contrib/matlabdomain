@@ -5,14 +5,22 @@
         <index entries="('single',\ 'nmpkg.sub.sub_fn()\ (function\ in\ /+nmpkg/+sub/)',\ 'mat-/+nmpkg/+sub/sub_fn.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/+sub/sub_fn.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    [out, extra]
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_addname classes="sig-prename descclassname" xml:space="preserve">
                     nmpkg.sub.
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     sub_fn
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         a
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         b
             <desc_content>
                 <paragraph>
@@ -25,7 +33,7 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     top_fn
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -52,6 +60,14 @@
                                 <index entries="('single',\ 'SubCls()\ (nmpkg.sub.SubCls\ method)',\ 'mat-/+nmpkg/+sub/SubCls.m.SubCls',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/+sub/SubCls.m.SubCls">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             SubCls
                                         <desc_parameterlist xml:space="preserve">
@@ -83,10 +99,18 @@
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/+sub/SubCls.m.make">
                                         <desc_annotation xml:space="preserve">
                                             static
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             make
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 n
                                     <desc_content>
                                         <paragraph>
@@ -97,7 +121,7 @@
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             run
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 n
                                     <desc_content>
                                         <paragraph>
@@ -126,7 +150,7 @@
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     written
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>

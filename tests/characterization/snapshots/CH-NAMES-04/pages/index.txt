@@ -50,6 +50,14 @@
                                 <index entries="('single',\ 'NmCls()\ (nmpkg.NmCls\ method)',\ 'mat-/+nmpkg/@NmCls/NmCls.m.NmCls',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/@NmCls/NmCls.m.NmCls">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            obj
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             NmCls
                                         <desc_parameterlist xml:space="preserve">
@@ -64,10 +72,18 @@
                                 <index entries="('single',\ 'nm_helper()\ (nmpkg.NmCls\ method)',\ 'mat-/+nmpkg/@NmCls/NmCls.m.nm_helper',\ '',\ None)">
                                 <desc classes="mat method" desctype="method" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="method">
                                     <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/+nmpkg/@NmCls/NmCls.m.nm_helper">
+                                        <desc_type support_smartquotes="0" xml:space="preserve">
+                                            y
+                                        <desc_sig_space classes="w">
+
+                                        <desc_sig_operator classes="o">
+                                            =
+                                        <desc_sig_space classes="w">
+
                                         <desc_name classes="sig-name descname" xml:space="preserve">
                                             nm_helper
                                         <desc_parameterlist xml:space="preserve">
-                                            <desc_parameter xml:space="preserve">
+                                            <desc_parameter support_smartquotes="0" xml:space="preserve">
                                                 x
                                     <desc_content>
                                         <paragraph>

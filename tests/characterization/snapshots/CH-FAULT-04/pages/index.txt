@@ -5,10 +5,18 @@
         <index entries="('single',\ 'ft_ok()\ (function\ in\ /)',\ 'mat-/ft_ok.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_ok.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_ok
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -16,10 +24,18 @@
         <index entries="('single',\ 'ft_latin1()\ (function\ in\ /)',\ 'mat-/ft_latin1.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_latin1.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_latin1
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -27,10 +43,18 @@
         <index entries="('single',\ 'ft_bom8()\ (function\ in\ /)',\ 'mat-/ft_bom8.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_bom8.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_bom8
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -38,10 +62,18 @@
         <index entries="('single',\ 'ft_utf16le()\ (function\ in\ /)',\ 'mat-/ft_utf16le.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_utf16le.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_utf16le
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -49,10 +81,18 @@
         <index entries="('single',\ 'ft_utf16be()\ (function\ in\ /)',\ 'mat-/ft_utf16be.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_utf16be.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_utf16be
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -60,10 +100,18 @@
         <index entries="('single',\ 'ft_mixed()\ (function\ in\ /)',\ 'mat-/ft_mixed.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_mixed.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_mixed
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>
@@ -71,10 +119,18 @@
         <index entries="('single',\ 'ft_bombad()\ (function\ in\ /)',\ 'mat-/ft_bombad.m',\ '',\ None)">
         <desc classes="mat function" desctype="function" domain="mat" no-contents-entry="0" no-index="0" no-index-entry="0" no-typesetting="0" nocontentsentry="0" noindex="0" noindexentry="0" objtype="function">
             <desc_signature _toc_name="" _toc_parts="()" classes="sig sig-object mat" ids="mat-/ft_bombad.m">
+                <desc_type support_smartquotes="0" xml:space="preserve">
+                    y
+                <desc_sig_space classes="w">
+
+                <desc_sig_operator classes="o">
+                    =
+                <desc_sig_space classes="w">
+
                 <desc_name classes="sig-name descname" xml:space="preserve">
                     ft_bombad
                 <desc_parameterlist xml:space="preserve">
-                    <desc_parameter xml:space="preserve">
+                    <desc_parameter support_smartquotes="0" xml:space="preserve">
                         x
             <desc_content>
                 <paragraph>

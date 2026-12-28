@@ -9,6 +9,7 @@
 # enabled: false keeps the entry but skips the project (default true).
 # parallel_may_differ: true when a serial vs -j difference is not a problem
 # (a -j build that fails still is).
+# generated: true for the project that synthetic.py writes: no url, no commit.
 #
 # The pins: the default branch HEADs on 2026-10-30; the projects added
 # before that date kept their earlier pins.
@@ -69,6 +70,10 @@ url = "https://github.com/jasonnicholson/regularizeNd.git"
 [projects.spatialmath-matlab]
 commit = "6eeff4a79f14286705560b84f1fe72e0b7e0e7f7"
 url = "https://github.com/petercorke/spatialmath-matlab.git"
+
+# 430 classes with many superclasses, for the cost of inherited members.
+[projects.synthetic]
+generated = true
 
 [projects.vhlab-toolbox-matlab]
 commit = "ac85cf5cb233561ebaa9f581edc1625f36b27c78"

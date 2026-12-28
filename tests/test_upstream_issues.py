@@ -228,17 +228,16 @@ def test_issue_149_apidoc_documents_a_folder_recursively(
 
 
 def test_issue_180_and_pr_346_inherited_members(make_app, tmp_path):
-    # #180 and PR #346: :inherited-members: of mat:autoclass. With
-    # matlab_inherited_members, the members a class inherits from the classes
-    # of the project are listed, each with the class it comes from.
+    # #180 and PR #346: :inherited-members: of mat:autoclass describes the
+    # members a class inherits from the classes of the project, each with the
+    # class it comes from.
     files = {
         "Base.m": "classdef Base < handle\n% Base help\nmethods\n"
         "    function hello(obj)\n    % HELLO help\n    end\nend\nend\n",
         "Sub.m": "classdef Sub < Base\n% Sub help\nend\n",
     }
     rst = ".. mat:autoclass:: Sub\n   :members:\n   :inherited-members:\n"
-    conf = "matlab_inherited_members = True\n"
-    warnings, text, page = build(make_app, tmp_path / "docs", files, rst, conf)
+    warnings, text, page = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
     assert "Method Summary hello ( ) ¶ Inherited from Base . HELLO help" in text
     assert 'id="mat-/Sub.m.hello"' in page
@@ -271,8 +270,8 @@ def test_issue_222_abstract_methods_are_documented(make_app, tmp_path):
     rst = ".. mat:autoclass:: C\n   :members:\n   :undoc-members:\n"
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert "abstract abs1 ( arg ) ¶ Doc above" in text
-    assert "abstract abs2 ( arg1 , arg2 )" in text
+    assert "abstract val = abs1 ( arg ) ¶ Doc above" in text
+    assert "abstract [v1, v2] = abs2 ( arg1 , arg2 )" in text
 
 
 def test_issue_243_function_named_like_its_folder_links(make_app, tmp_path):
@@ -341,7 +340,7 @@ def test_issue_269_help_above_the_function_line(make_app, tmp_path):
     rst = ".. mat:autofunction:: f\n"
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert "f ( x ) ¶ F header help line one second line" in text
+    assert "out = f ( x ) ¶ f F header help line one second line" in text
 
 
 def test_issue_271_excluded_files_are_left_out(make_app, tmp_path):
@@ -409,7 +408,7 @@ def test_issue_274_and_pr_248_static_method_in_a_namespace_class(make_app, tmp_p
     rst = ".. mat:autoclass:: nla.net.Test\n   :members:\n"
     warnings, text, _ = build(make_app, tmp_path / "docs", files, rst)
     assert warnings == ""
-    assert "static requiredInputs ( ) ¶ Defines inputs" in text
+    assert "static inputs = requiredInputs ( ) ¶ Defines inputs" in text
 
 
 def test_issue_275_method_with_a_nested_function(make_app, tmp_path):

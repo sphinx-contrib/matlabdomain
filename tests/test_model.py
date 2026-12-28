@@ -301,6 +301,7 @@ def test_an_object_of_its_types_class_is_made(object_class, object_type):
 
 A_PROPERTY = Property(object_type=ATTRIBUTE, key="x")
 AN_EVENT = Event(object_type=EVENT, key="Changed")
+A_METHOD_FILE = Method(object_type=METHOD, key="x", file=ROOT.with_file("x.m"))
 
 # The errors of the spec's table: how the object is made, and the message.
 ERRORS = [
@@ -369,6 +370,13 @@ ERRORS = [
         id="two-members-one-key",
     ),
     pytest.param(
+        lambda: ClassObject(
+            object_type=CLASS, members=(A_PROPERTY, A_METHOD_FILE, A_METHOD_FILE)
+        ),
+        "Two members have the key 'x'.",
+        id="a-property-and-two-method-files",
+    ),
+    pytest.param(
         lambda: Argument(
             "opts", fields=(Argument("opts.Size", fields=(Argument("opts.Size.x"),)),)
         ),
@@ -389,6 +397,11 @@ def test_a_wrong_object_is_refused(make, message):
 )
 def test_a_key_of_one_line_is_kept_as_written(key):
     assert Method(object_type=METHOD, key=key).key == key
+
+
+def test_a_property_and_the_method_of_a_method_file_may_share_a_key():
+    members = (A_PROPERTY, AN_EVENT, A_METHOD_FILE)
+    assert ClassObject(object_type=CLASS, members=members).members == members
 
 
 def test_keys_differing_in_case_are_two_members_in_source_order():

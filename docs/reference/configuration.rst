@@ -183,8 +183,7 @@ too.
    :default: ``False``
 
    Show the constructor's arguments in the signature of a class: the names
-   of its inputs, or the arguments of the first line of its help text when
-   that line is a signature. Off, a class shows no arguments unless the
+   of its inputs. Off, a class shows no arguments unless the
    directive gives them.
 
 .. confval:: matlab_add_namespace_names
@@ -198,11 +197,13 @@ too.
    :type: ``bool``
    :default: ``False``
 
-   Let the ``:inherited-members:`` option document the members a class
-   inherits from the classes of the project. Off, the option is left out
-   with a ``mat.directive`` warning. On, a directive written by hand may also
-   name such a member outside the content of its class, as in
-   ``.. mat:method:: Sub.area``.
+   Describe the members that a class inherits from the classes of the project
+   with their help text, as ``:inherited-members:`` does, for every
+   ``mat:autoclass`` and every class in a listing, those of the API pages too.
+   Off, the page of a class lists their names, each a link.
+   ``:inherited-members:`` and ``:no-inherited-members:`` choose for one class,
+   whatever this value is. It can triple the size of the HTML output, so leave it
+   off for a large project. See :ref:`inherited-members`.
 
 .. confval:: matlab_external_names
    :type: ``list`` of ``str``
@@ -278,10 +279,9 @@ relative to the folder of ``conf.py``.
    ``sphinx-build -c`` names another one. A value that is not a ``str`` or
    ``None`` stops an HTML build at the start, with a ``ConfigError``.
 
-   The removal works from the pages that an earlier build has seen. When you
-   set the value for the first time, run one full build (``sphinx-build -E``)
-   before you delete any API page; a build that only finds the setting
-   changed reads no page, and so removes no HTML.
+   A build compares with the API pages that the build before it into the same
+   output folder has seen, so an API page deleted before the first build with
+   the value set keeps its HTML.
 
 .. confval:: matlab_apidoc_separate
    :type: ``bool``

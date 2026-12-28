@@ -13,7 +13,7 @@ import re
 import zlib
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from types import SimpleNamespace
+from types import MappingProxyType, SimpleNamespace
 from typing import Any
 
 import pytest
@@ -63,6 +63,20 @@ LIB = (
     ("/a/+q/", "mat:folder", "mat/ref/a/%2Bq/index.html", "q"),
     # A file of a folder mat/name/ of the project.
     ("/mat/name/f.m", "mat:function", "mat/ref/mat/name/f.m.html", "f"),
+    # A property and a method of one name have it both.
+    ("/@Tank/Tank.m", "mat:class", "mat/ref/%40Tank/Tank.m.html", "Tank"),
+    (
+        "/@Tank/Tank.m.level",
+        "mat:attribute",
+        "mat/ref/%40Tank/Tank.m.level.html",
+        "Tank.level",
+    ),
+    ("/@Tank/level.m", "mat:method", "mat/ref/%40Tank/level.m.html", "Tank.level"),
+    # A class that inherits both: the property has the path.
+    ("/Urn.m.level", "mat:attribute", "mat/ref/Urn.m.level.html", "Urn.level"),
+    # A constant beside a namespace of its name.
+    ("/Vat.m.util", "mat:attribute", "mat/ref/Vat.m.util.html", "Vat.util"),
+    ("/+Vat/+util", "mat:namespace", "mat/ref/%2BVat/%2Butil.html", "-"),
     # Found by its text, were the suffix form looked up.
     (".area", "mat:method", "api.html#.area", "-"),
     ("/private/secret.m", "mat:function", "mat/ref/private/secret.m.html", "-"),
@@ -300,6 +314,29 @@ def built(make_app, tmp_path):
         pytest.param(
             "func", "inner()", "mat/name/inner.html", "inner()", id="beside-a-private"
         ),
+        *(
+            pytest.param(role, text, f"mat/ref/{path}.html", shown, id=f"{role}-{text}")
+            for role, text, path, shown in (
+                ("attr", "Tank.level", "%40Tank/Tank.m.level", "Tank.level"),
+                ("const", "Tank.level", "%40Tank/Tank.m.level", "Tank.level"),
+                ("meth", "Tank.level", "%40Tank/level.m", "Tank.level()"),
+                ("obj", "Tank.level", "%40Tank/level.m", "Tank.level"),
+                ("meth", "/@Tank/level.m", "%40Tank/level.m", "Tank.level()"),
+                (
+                    "attr",
+                    "/@Tank/Tank.m.level",
+                    "%40Tank/Tank.m.level",
+                    "Tank.level",
+                ),
+                ("meth", "Urn.level", "Urn.m.level", "Urn.level"),
+                ("attr", "/Urn.m.level", "Urn.m.level", "Urn.level"),
+                ("const", "Urn.level", "Urn.m.level", "Urn.level"),
+                ("attr", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("obj", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("meth", "Vat.util", "Vat.m.util", "Vat.util"),
+                ("namespace", "Vat.util", "%2BVat/%2Butil", "Vat.util"),
+            )
+        ),
         # A row of a type this project does not have.
         pytest.param(
             "obj",
@@ -504,6 +541,19 @@ def test_a_quiet_lookup_in_two_projects_gives_no_warning(built, rows, role, link
     assert lookups.warnings() == []
 
 
+def test_a_name_alone_finds_no_member_of_another_project(built):
+    """In a role that takes no members; another type there, as a function, may come."""
+    member = inventory([("struct", "mat:attribute", "mat/name/struct.html", "-")])
+    function = [("/struct.m", "mat:function", "struct.html", "struct")]
+    assert built(lib=member).missing("class", "struct") is None
+    # The name of an inventory may have a dot.
+    assert built(**{"my.lib": member}).missing("class", "my.lib:struct") is None
+    lookups = built(lib=member, tools=inventory(function, site=TOOLS))
+    assert link(lookups.missing("class", "struct"))[0] == TOOLS + "struct.html"
+    assert lookups.warnings() == []
+
+
+TOOLS = "https://tools.example.org/"
 ONLY_Q = [r for r in LIB if r[0] == "/a/+q/"]
 
 
@@ -532,6 +582,21 @@ def test_a_namespace_without_a_namespace_object_finds_its_only_folder(
     text = spelling.format(name)
     made = lookups.missing("namespace", text)
     assert (None if made is None else link(made)[0]) == found
+
+
+@pytest.mark.parametrize(
+    ("kind", "found"),
+    [
+        ("mat:function", SITE + "mat/ref/a/%2Bq/index.html"),
+        ("mat:namespace", "https://tools.example.org/q.html"),
+    ],
+)
+def test_the_only_folder_counts_as_the_namespace_between_projects(built, kind, found):
+    name = "/+q" if kind == "mat:namespace" else "/q.m"
+    tools = inventory([(name, kind, "q.html", "q")], site="https://tools.example.org/")
+    lookups = built(lib=inventory(ONLY_Q), tools=tools)
+    assert link(lookups.missing("namespace", "q"))[0] == found
+    assert lookups.warnings() == []
 
 
 # --- Which inventories ----------------------------------------------------------
@@ -583,6 +648,18 @@ PLAIN = ("func", "obj")
         pytest.param(["mat:module"], ("obj",), "pkg", False, id="unknown-named"),
         pytest.param(["mat:function"], ("obj",), "/app/Viewer.xyz", True, id="xyz"),
         pytest.param(["mat:widget"], ("obj",), "/app/Viewer.xyz", False, id="widget"),
+        # A property does not get the name of a method that is left out.
+        pytest.param(
+            ["mat:method"], ("meth", "obj"), "Tank.level", False, id="its-method"
+        ),
+        pytest.param(["mat:method"], ("attr",), "Tank.level", True, id="its-property"),
+        # Nor a method that of a property that is left out.
+        pytest.param(
+            ["mat:attribute"], ("attr", "const"), "Tank.level", False, id="no-property"
+        ),
+        pytest.param(
+            ["mat:attribute"], ("meth", "obj"), "Tank.level", True, id="its-namesake"
+        ),
     ],
 )
 def test_a_plain_role_keeps_the_opt_out_of_intersphinx(
@@ -780,19 +857,35 @@ Page
 """
 
 
+#: A property that another project describes without a class, a class there that has
+#: the name of a member here, and a function with the name of a class of MATLAB.
+MORE = (
+    ("Gauge", "mat:attribute", "mat/name/Gauge.html", "-"),
+    ("Sub.Tank", "mat:class", "mat/name/Sub.Tank.html", "-"),
+    ("struct", "mat:function", "mat/name/struct.html", "-"),
+    ("handle", "mat:attribute", "mat/name/handle.html", "-"),
+)
+MEMBERS = (
+    "properties\nTank % TANK The tank.\nValve % VALVE The valve.\n"
+    "scale % SCALE The scale.\nhandle % HANDLE The handle.\n"
+    "struct % STRUCT The data.\nq % Q The heat.\nend\n"
+)
+LOCAL = {"src/local.m": "function local\n% LOCAL A function.\nend\n"}
+
+
 def build_with_inventory(
-    make_app: Any, source: Path, parallel: int = 0, extra: str = ""
+    make_app: Any,
+    source: Path,
+    parallel: int = 0,
+    extra: str = "",
+    files: Mapping[str, str] = MappingProxyType({"index.rst": PAGE, **LOCAL}),
 ) -> Any:
     source.mkdir(parents=True)
-    write_inventory(source / "lib.inv", LIB)
-    files = {
-        "conf.py": CONF.format(
-            extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}\n{extra}"
-        ),
-        "index.rst": PAGE,
-        "src/local.m": "function local\n% LOCAL A function.\nend\n",
-    }
-    for path, text in files.items():
+    write_inventory(source / "lib.inv", (*LIB, *MORE))
+    conf = CONF.format(
+        extra=f"intersphinx_mapping = {{'lib': ({SITE!r}, 'lib.inv')}}\n{extra}"
+    )
+    for path, text in {"conf.py": conf, **files}.items():
         (source / path).parent.mkdir(parents=True, exist_ok=True)
         (source / path).write_text(text, encoding="utf-8")
     app = make_app(
@@ -842,6 +935,60 @@ def test_a_build_links_by_role_and_external_role(make_app, tmp_path, extra, link
     assert "handle" not in warnings
     assert "double" not in warnings
     assert "nowhere_type" not in warnings
+
+
+@pytest.mark.parametrize(
+    ("body", "options", "member"),
+    [
+        ("", "", "mat-/Base.m"),
+        ("", "   :members:\n   :inherited-members:\n", "mat-/Sub.m"),
+        (MEMBERS, "   :members:\n", "mat-/Sub.m"),
+    ],
+    ids=["inherited", "in-full", "own"],
+)
+def test_a_member_does_not_hide_a_class_of_another_project(
+    make_app, tmp_path, body, options, member
+):
+    files = {
+        "src/Base.m": f"classdef Base\n{MEMBERS}end\n",
+        "src/Hue.m": "classdef Hue\nenumeration\nTank % TANK One hue.\nend\nend\n",
+        "src/Sub.m": f"classdef Sub < Base\n{body}end\n",
+        "index.rst": "T\n=\n\n.. mat:autoclass:: Base\n   :members:\n\n"
+        f".. mat:autoclass:: Sub\n{options}\n"
+        "   * :mat:class:`Tank`\n   * :mat:class:`Valve`\n   * :mat:class:`scale`\n"
+        "   * :mat:class:`handle`\n   * :external:mat:class:`handle`\n"
+        "   * :mat:class:`struct`\n"
+        "   * :mat:namespace:`q`\n   * :mat:class:`Sub.Tank`\n\n"
+        "   :param g: One.\n   :type g: Gauge\n\n"
+        ".. mat:autoclass:: Hue\n   :members:\n\n   * :mat:enum:`Tank`\n",
+    }
+    app = build_with_inventory(make_app, tmp_path / "docs", files=files)
+    page = app.env.get_and_resolve_doctree("index", app.builder)
+    links = [item.next_node(nodes.reference) for item in page.findall(nodes.list_item)]
+    # A name alone is never the member: `Valve` is no link, and `scale` is the
+    # function there. A name with its class is, and a role that takes members finds
+    # them. `handle` is text by `matlab_external_names`, and `struct` the function
+    # there. The only folder of a namespace there is the namespace.
+    assert [link and (link.get("refuri") or link.get("refid")) for link in links] == [
+        SITE + "mat/ref/%40Tank/Tank.m.html",
+        None,
+        SITE + "mat/ref/util/scale.m.html",
+        None,
+        None,
+        SITE + "mat/name/struct.html",
+        SITE + "mat/ref/a/%2Bq/index.html",
+        f"{member}.Tank",
+        "mat-/Hue.m.Tank",
+    ]
+    # A type is a class, there too.
+    (field,) = page.findall(nodes.field_body)
+    assert field.next_node(nodes.reference) is None
+    # The :external: role leaves the member there to intersphinx, which finds no class.
+    warnings = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue()).splitlines()
+    assert {line.partition("WARNING: ")[2] for line in warnings} == {
+        "mat:class reference target not found: Valve [ref.class]",
+        "external mat:class reference target not found: handle [ref.class]",
+    }
 
 
 def test_a_parallel_build_links_as_a_serial_one(make_app, tmp_path):

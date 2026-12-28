@@ -381,6 +381,8 @@ PARSE = [
     ("/App.mlapp.m", ((), "App.mlapp", "m", ".")),
     ("/Cls.m.md", ((), "Cls.m", "md", ".")),
     ("/F.m.x/y", None),
+    # An ``@`` is a character of the key.
+    ("/Sub.m.level@Base", ((), "Sub.m", "level@Base", ".")),
     ("/lib.slx/Group/Gain", ((), "lib.slx", "Group/Gain", "/")),
     ("/x/lib.slx/a.m", (("x",), "lib.slx", "a.m", "/")),
     ("/lib.slx", ((), "lib.slx", None, "")),

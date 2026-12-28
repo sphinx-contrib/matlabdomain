@@ -11,7 +11,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 REPOS = HERE.parent / "repos"
 LIST = HERE / "projects.toml"
-_KEYS = {"url", "commit", "root", "submodules", "enabled", "parallel_may_differ"}
+_KEYS = {
+    *("url", "commit", "root", "submodules", "enabled", "parallel_may_differ"),
+    "generated",
+}
 # names are folder names and bare TOML keys; refs and URLs must not look like options
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
 _REF = re.compile(r"[A-Za-z0-9][\w./-]*")
@@ -20,12 +23,13 @@ _REF = re.compile(r"[A-Za-z0-9][\w./-]*")
 @dataclass(frozen=True)
 class Project:
     name: str
-    url: str
+    url: str = ""
     commit: str | None = None
     root: str = ""
     submodules: bool = False
     enabled: bool = True
     parallel_may_differ: bool = False
+    generated: bool = False
 
     @property
     def checkout(self) -> Path:
@@ -48,7 +52,10 @@ def load(path=LIST):
             raise ValueError(f"{where}: use letters, digits, - and _ in the name")
         if set(entry) - _KEYS:
             raise ValueError(f"{where}: unknown keys {sorted(set(entry) - _KEYS)}")
-        if not entry.get("url") or entry["url"].startswith("-"):
+        if entry.get("generated"):
+            if set(entry) - {"generated", "enabled"}:
+                raise ValueError(f"{where}: a generated project has no checkout")
+        elif not entry.get("url") or entry["url"].startswith("-"):
             raise ValueError(f"{where}: needs a url")
         entry = {**entry, "commit": entry.get("commit") or None}
         if entry["commit"] and not _REF.fullmatch(entry["commit"]):

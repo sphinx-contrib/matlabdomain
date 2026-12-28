@@ -7,7 +7,7 @@ For each enabled project in the list (NAME arguments keep the projects whose
 name contains one of them), the target commit is the list's ``commit``, else
 the lock file's, else the checkout's HEAD, else (a new checkout) the default
 branch HEAD. ``--update`` moves the projects without a ``commit`` to the
-newest default branch HEAD.
+newest default branch HEAD. The generated project is left out.
 
 - A missing checkout is fetched at the target (depth 1, no history).
 - An existing checkout with a clean tree is moved to the target. With local
@@ -139,6 +139,9 @@ def main():
     lock = P.load_lock(args.projects)
     failed = 0
     for project in P.select(listed, args.names):
+        if project.generated:
+            print(f"{project.name}: gauntlet.py writes it", flush=True)
+            continue
         try:
             commit, note = sync(
                 project, project.commit or P.locked_commit(project, lock), args

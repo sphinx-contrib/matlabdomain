@@ -501,11 +501,11 @@ NO_FOLDER = (
             id="no-namespace",
         ),
         pytest.param(
-            ".. mat:autofolder:: /tools/(a) -> b\n",
+            ".. mat:autofolder:: /tools/(a)\n",
             ["folder folder /tools/"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
-                "return annotation given for autofolder /tools/ [mat.directive]"
+                "a '->' given for autofolder /tools/ [mat.directive]"
             ],
             id="folder-arguments",
         ),
@@ -514,9 +514,39 @@ NO_FOLDER = (
             ["namespace namespace solo"],
             [
                 "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
-                "return annotation given for autonamespace solo [mat.directive]"
+                "a '->' given for autonamespace solo [mat.directive]"
             ],
             id="namespace-arguments",
+        ),
+        pytest.param(
+            ".. mat:autofolder:: /tools/ -> r\n",
+            ["folder folder /tools/"],
+            [
+                "4: WARNING: [sphinxcontrib-matlabdomain] signature arguments or "
+                "a '->' given for autofolder /tools/ [mat.directive]"
+            ],
+            id="folder-arrow",
+        ),
+        # What follows the = is no name, also when a folder or a namespace has it.
+        *(
+            pytest.param(
+                f".. mat:{auto}:: {written}\n   :members:\n",
+                [],
+                [
+                    f"4: WARNING: [sphinxcontrib-matlabdomain] '{written}': only a "
+                    "function or a method has outputs; write the name alone "
+                    "[mat.directive]"
+                ],
+                id=f"outputs-{auto}-{case}",
+            )
+            for auto, case, written in (
+                ("autofolder", "a-folder", "a = /tools/"),
+                ("autofolder", "no-folder", "a = b"),
+                ("autofolder", "and-arguments", "a = /tools/(x)"),
+                ("autonamespace", "a-namespace", "pkg = solo"),
+                ("autonamespace", "no-namespace", "solo = 1"),
+                ("autonamespace", "empty", "[] = solo"),
+            )
         ),
         pytest.param(
             ".. mat:autofolder:: /tools/\n   :nosuch:\n",
@@ -659,21 +689,6 @@ def test_without_a_project_root_the_warning_says_so(make_app, tmp_path):
         "4: WARNING: [sphinxcontrib-matlabdomain] '/tools/' finds nothing: "
         "matlab_src_code_project_root is not set, so the project has no files "
         "[mat.not_found]"
-    ]
-
-
-def test_inherited_members_written_while_the_setting_is_off_warns_once(
-    make_app, tmp_path
-):
-    page = build(
-        make_app,
-        tmp_path,
-        ".. mat:autonamespace:: pkg\n   :members:\n   :inherited-members:\n",
-    )
-    assert [line for line in page.lines() if "inherited" in line] == [
-        "4: WARNING: [sphinxcontrib-matlabdomain] :inherited-members: needs "
-        "matlab_inherited_members = True in conf.py; the inherited members are "
-        "left out [mat.directive]"
     ]
 
 
