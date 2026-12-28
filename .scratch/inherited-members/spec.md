@@ -38,7 +38,7 @@ A **full description** is the one of PR 30: in the section of its kind, under th
 ### Addresses
 
 1. A full description of `drain` has the path `/Boiler.m.drain`, its anchor, its index entry and its stable addresses, as in PR 30.
-2. Where the class has a property and a method of one name and at least one is inherited, the class's own has the path, else the property has it. The other is shown without an address, an index entry or an entry in `objects.inv`.
+2. Where the class has a property and a method of one name and at least one is inherited, the class's own has the path, else the property has it. The other is shown without an address, an index entry or an entry in `objects.inv`. So in another project the name `Sub.level` finds the one with the path, whatever the role: `` :mat:meth:`Sub.level` `` finds the property there, where this project finds the method. This is accepted for 1.0.0 (the maintainer's decision of 2026-12-27); an entry for the other one could be added later.
 3. No path has an `@` for a declaring class. `/Boiler.m.level@Tank` is a path that finds nothing.
 4. The inherited list makes no address, no index entry and no entry in `objects.inv`.
 5. A property and a method file in one class folder keep what PR 30 gives them: `/@Tank/Tank.m.level` and `/@Tank/level.m`.
