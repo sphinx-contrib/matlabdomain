@@ -18,6 +18,10 @@ build:
             - UV_PROJECT_ENVIRONMENT=$READTHEDOCS_VIRTUALENV_PATH uv sync --no-default-groups --group docs
         install:
             - 'true'
+        # A trial for docs/user-guide/publishing.rst; the next commit removes it.
+        pre_build:
+            - $READTHEDOCS_VIRTUALENV_PATH/bin/scmd apidoc -h
+            - command -v scmd || echo "scmd is not on PATH"
 
 sphinx:
     configuration: docs/conf.py
