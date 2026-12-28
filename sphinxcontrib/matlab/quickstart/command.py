@@ -203,15 +203,29 @@ def _read_answers(file: str) -> dict[str, object]:
     return answers
 
 
-def _toml(value: object, inline: bool = False) -> str:
+def _scalar(value: object) -> str:
+    """Return a TOML text or boolean."""
     if isinstance(value, bool):
         return "true" if value else "false"
+    # JSON leaves DEL as it is, which TOML does not take.
+    return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
+def _item(value: object) -> str:
+    """Return an item of a list: a text, or a pair of napoleon_custom_sections."""
     if isinstance(value, str):
-        # JSON leaves DEL as it is, which TOML does not take.
-        return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
-    items = [_toml(item, inline=True) for item in cast("Sequence[object]", value)]
-    if inline or not items:
-        return f"[{', '.join(items)}]"
+        return _scalar(value)
+    pair = ", ".join(_scalar(part) for part in cast("Sequence[object]", value))
+    return f"[{pair}]"
+
+
+def _toml(value: object) -> str:
+    """Return an answer as TOML: a value one level deep, without recursion."""
+    if isinstance(value, bool | str):
+        return _scalar(value)
+    items = [_item(item) for item in cast("Sequence[object]", value)]
+    if not items:
+        return "[]"
     return "[\n" + "".join(f"    {item},\n" for item in items) + "]"
 
 
