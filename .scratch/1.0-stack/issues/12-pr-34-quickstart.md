@@ -52,3 +52,8 @@ For every PR of the stack:
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-28: branch `1.0-pr-34-quickstart`, from PR 33 (#427), which waits for its agent review. No PR merged since PR 33 started, so no ticket changes its status. PRs 31 and 33 had no thread, so `lessons.md` gets only a note.
+- E74 was done in PR 29 (commit `68c0b0a1`): ADR 0006 names no file of `.scratch/1.0-open-issues/`, and `git grep -n "1.0-open-issues"` finds nothing in `.agents/`, the package, the tests and the docs.

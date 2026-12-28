@@ -250,3 +250,7 @@ PR 31 (#423) had no finding when PR 33 started; these come from the review of PR
 - A form that the shared splitter accepts (`[] =`, `x =` before a name) is tried in every directive that splits its argument, hand-written, auto and listing, and refused before anything is looked up.
 - The interface block of a spec is compared with the dataclasses and signatures of the code before the push; a field the code reads and the block lacks is a finding.
 - After a round of fixes to one function, every paragraph of every spec that names it (`external.md`, `domain.md`, the invariants included) is read again: most minor findings of the later rounds were such leftovers.
+
+## From PR 33 (#427)
+
+PR 33 had no review when PR 34 started: its label was `review:requested`. PR 31 (#423) and PR 32 (#425) had no thread either; nothing new is learned here.
