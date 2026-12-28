@@ -791,7 +791,9 @@ def test_an_install_from_a_place_a_shell_would_change(
         repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
     log = made_up_uv(tmp_path, monkeypatch)
     installed(monkeypatch, *install)
-    # As in test_uv_add: no < or > for the made-up uv of Windows.
+    # As in test_uv_add: the made-up uv of Windows is a batch file, which a
+    # run does not start, and gets no < or >.
+    monkeypatch.setattr(command.write, "batch_file", lambda _program: False)
     monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
     assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
     out = capsys.readouterr().out
@@ -984,6 +986,8 @@ def _saved_text(root, monkeypatch):
     [
         (False, None, "", True),
         (False, "same", "", True),
+        # As a Windows checkout gives a committed file: the same answers.
+        (False, "crlf", "", True),
         (False, "other", "", False),
         (False, "other", "n", False),
         (False, "other", "y", True),
@@ -994,6 +998,7 @@ def _saved_text(root, monkeypatch):
     ids=[
         "new",
         "same",
+        "same-with-crlf",
         "other-default-no",
         "other-no",
         "other-yes",
@@ -1008,9 +1013,14 @@ def test_saving_over_an_answers_file(
     text = _saved_text(root, monkeypatch)
     # The file of --answers holds every answer, so only the saving is asked.
     file = root / ("a.toml" if given else "scmd-quickstart.toml")
-    content = {None: None, "same": text, "other": text + "# mine\n"}[before]
+    content = {
+        None: None,
+        "same": text,
+        "crlf": text.replace("\n", "\r\n"),
+        "other": text + "# mine\n",
+    }[before]
     if content is not None:
-        file.write_text(content, encoding="utf-8")
+        file.write_text(content, encoding="utf-8", newline="")
     questions = replies(monkeypatch, *[""] * (0 if given else 11), "y", "", reply)
     capsys.readouterr()
     assert run("-n", *(["-a", "a.toml"] if given else [])) == EXIT_OK
@@ -1018,7 +1028,8 @@ def test_saving_over_an_answers_file(
     # Only a file with other content is asked for.
     assert (question in questions) is (before == "other")
     assert ("Saved the answers" in capsys.readouterr().out) is saved
-    assert file.read_text(encoding="utf-8") == (text if saved else content)
+    written = file.read_text(encoding="utf-8", newline="")
+    assert written == (text if saved else content)
 
 
 @pytest.mark.parametrize(
@@ -1037,8 +1048,8 @@ def test_a_file_that_cannot_be_written(root, capsys, name, argv):
 
 @pytest.mark.parametrize(
     ("name", "more"),
-    [("no/such.toml", ()), ("folder", ("y",))],
-    ids=["missing", "a-folder"],
+    [("no/such.toml", ()), ("f.m/a.toml", ()), ("folder", ("y",))],
+    ids=["missing", "below-a-file", "a-folder"],
 )
 def test_an_answers_file_that_cannot_be_written(root, monkeypatch, capsys, name, more):
     # A folder cannot be read either: it is asked for, as a file with other content.

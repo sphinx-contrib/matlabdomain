@@ -758,14 +758,17 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
 
 
 def _differs(file: str, text: str) -> bool:
-    """Return whether a file exists and holds something else than the text."""
+    """Return whether a file exists and holds something else than the text.
+
+    CRLF counts as LF: a Windows checkout may give a committed file CRLF.
+    """
     try:
-        return Path(file).read_bytes() != text.encode("utf-8")
-    except FileNotFoundError:
-        return False
+        held = Path(file).read_bytes()
     except OSError:
-        # It is there and cannot be read: it is not known to hold the text.
-        return True
+        # One that is there and cannot be read is not known to hold the text;
+        # a path below a file is none.
+        return os.path.lexists(file)
+    return held.replace(b"\r\n", b"\n") != text.encode("utf-8")
 
 
 def _save(run: _Run) -> None:

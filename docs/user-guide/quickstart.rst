@@ -55,8 +55,10 @@ commits. It stops before writing anything when ``pyproject.toml`` has
 uncommitted changes, so that ``git status`` shows exactly its edits: the docs
 folder, and ``pyproject.toml`` after ``uv add``. It also stops when the docs
 folder already has a ``conf.py``. To undo a run, ``git restore
-pyproject.toml`` and delete the docs folder. A docs folder that has files but
-no ``conf.py`` is not used: the command asks for another one.
+pyproject.toml``, and delete the docs folder and an answers file that you
+saved; after ``-f``, ``git restore`` the files of the docs folder instead. A
+docs folder that has files but no ``conf.py`` is not used: the command asks
+for another one.
 
 The search path
 ---------------
