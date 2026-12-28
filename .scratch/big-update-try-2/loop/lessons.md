@@ -240,3 +240,13 @@ One finding took five rounds: each fix gave a warning advice that did not work i
 - A match that is ambiguous is no "nothing found": the steps that follow a miss must not run for it. When one such place is fixed, look for every other caller of the same step in that round.
 - A sentence of the docs that says what a setting does for the user ("makes it a link") is tried on a real project of the gauntlet: there the file was on no page.
 - A lookup of several steps tells "two of them, so none" apart from "nothing": a table gives each step two candidates that differ only in case, beside a later step that would find something (a member, a file on the search path).
+
+## From PR 30 (#421), all rounds
+
+PR 31 (#423) had no finding when PR 33 started; these come from the review of PR 30, whose 35 threads were answered before its merge.
+
+- A setting that changes what a name finds (inherited members) is tried with every role, split into those that take members and those that take none, each with a same-named object of another type in the class, a superclass, a namespace beside the class, and another project's inventory; one table runs them all with the setting on and off.
+- An option that stops a walk (`:inherited-members: Base`) is followed into every helper that reads the walk: each one takes the stopped walk or the whole one on purpose, and a table has multiple inheritance with a same-named member in the stopped class and in another.
+- A form that the shared splitter accepts (`[] =`, `x =` before a name) is tried in every directive that splits its argument, hand-written, auto and listing, and refused before anything is looked up.
+- The interface block of a spec is compared with the dataclasses and signatures of the code before the push; a field the code reads and the block lacks is a finding.
+- After a round of fixes to one function, every paragraph of every spec that names it (`external.md`, `domain.md`, the invariants included) is read again: most minor findings of the later rounds were such leftovers.
