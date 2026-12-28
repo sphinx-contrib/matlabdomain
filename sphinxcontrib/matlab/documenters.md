@@ -144,13 +144,13 @@ class Subject:
 def find_object(
     directive: SphinxDirective, name: str, auto: Auto
 ) -> Subject | None: ...
-def not_found(directive: SphinxDirective, name: str) -> None: ...
+def not_found(directive: SphinxDirective, name: str, auto: Auto) -> None: ...
 ```
 
 - `Subject`: what one documenter documents. `reference` is the **path reference** of the object where it is defined: a file's, or a member's. `object` is the parsed object. `record` is the index record of the file its lines are in: for a method with `Method.file`, that method file. `owner` is the reference of the object it is a member of; `None` for what a file defines. `described` is the reference it is described under when that is not `reference`: an inherited member is described under the class that inherits it. `addressed` is `False` for the inherited one of a property and a method of one name when the other has the path: its description has no address.
 - `names`: the texts that name it in `:members:`, `:exclude-members:` and the access options. A member has one, its key. A file has two: its name without the extension, then its name. `names[0]` is the name `autodoc-skip-member` gets and the name it is sorted by.
 - `find_object`: the object an auto directive's argument names, or `None` after a warning. `name` is the argument without a signature.
-- `not_found`: the `mat.not_found` warning of step 6 at an auto directive: the message of `domain.hint` when there is one, a **near miss**, or a file that the patterns leave out or that no listed folder brings; else one of the two texts of "Errors and warnings", by whether `settings.root` is set.
+- `not_found`: the `mat.not_found` warning of step 6 at an auto directive: the message of `domain.hint` when there is one, a **near miss**, or a file that the patterns leave out or that no listed folder brings; else one of the two texts of "Errors and warnings", by whether `settings.root` is set. The hint is looked up with the object types that `auto` accepts. So of a property and a method of one name it writes the MATLAB name for the one that this directive finds by it, and the path for the other.
 
 `find_object` looks the name up as a role does, and the object types that the directive accepts do not choose: the name finds the object that MATLAB finds, and one of another type is refused. The path reference names another file of that MATLAB name. In order:
 

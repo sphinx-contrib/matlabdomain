@@ -221,7 +221,7 @@ def _warn_at(directive: SphinxDirective, subtype: str, message: str) -> None:
     warn(domain.warning_at(subtype, message, *directive.get_source_info()))
 
 
-def not_found(directive: SphinxDirective, name: str) -> None:
+def not_found(directive: SphinxDirective, name: str, auto: Auto) -> None:
     """Warn ``mat.not_found`` at an auto directive whose argument names nothing.
 
     The warning has the hint of `domain.hint` when there is one.
@@ -232,10 +232,13 @@ def not_found(directive: SphinxDirective, name: str) -> None:
         The auto directive a person wrote.
     name : str
         Its argument without a signature.
+    auto : Auto
+        What the directive documents: the hint is for one that takes this.
     """
     env = directive.env
     text = unicodedata.normalize("NFC", name)
-    message = domain.hint(env, text, domain.context(env)[0], declared=True)
+    here = replace(domain.context(env)[0], accepts=frozenset(auto.accepts))
+    message = domain.hint(env, text, here, declared=True)
     if message is None:
         root = domain.of(env).settings.root
         message = _NOT_FOUND if root is not None else _NOT_FOUND_NO_ROOT
@@ -303,7 +306,7 @@ def _member_subject(
     reference = found.reference
     member = project.objects.member(reference)
     if member is None:
-        not_found(directive, name)
+        not_found(directive, name, auto)
         return None
     if not _is_accepted(directive, auto, reference, member):
         return None
@@ -322,7 +325,7 @@ def _unclassified(
     written = auto.writes or auto.accepts[0]
     if entry.object_type is None and other.member is None:
         if written.member:
-            not_found(directive, name)
+            not_found(directive, name, auto)
             return None
         domain.load(env, entry.reference)
         record = _record(project, entry.reference)
@@ -372,7 +375,7 @@ def find_object(directive: SphinxDirective, name: str, auto: Auto) -> Subject | 
         if not domain.is_readable(name, project.file_types.syntax()):
             _warn_at(directive, "directive", domain.no_path(name, auto.accepts))
         else:
-            not_found(directive, name)
+            not_found(directive, name, auto)
         return None
     if result.member is not None:
         return _member_subject(directive, name, auto, result)

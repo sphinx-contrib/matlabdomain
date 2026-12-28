@@ -1149,9 +1149,14 @@ def name_of_declared(env: BuildEnvironment, found: Found, here: Context) -> str:
     owner = index.files[file]
     # A superclass is found by its MATLAB name, so it has one.
     name = member_name(cast(str, owner.matlab_name), key, owner.member_separator)
-    result = look_up(env, name, here)
-    finds = isinstance(result, Found) and result.reference == declared
+    by_name = _object_of(look_up(env, name, here))
+    finds = by_name is not None and by_name.reference == declared
     return name if finds else str(declared)
+
+
+def _object_of(result: Found | NotFound) -> Found | None:
+    """Return the object that a text finds, also one of a type not accepted."""
+    return result.other if isinstance(result, NotFound) else result
 
 
 def _near_message(
@@ -1176,9 +1181,11 @@ def _near_message(
     members = members_of(env)
     instead = tuple(
         name_of_declared(env, found, here)
-        if declared and isinstance(found, Found) and found.inherited is not None
+        if declared
+        and (found := _object_of(result)) is not None
+        and found.inherited is not None
         else name_first(table, each, here, members)
-        for each, found in finds.items()
+        for each, result in finds.items()
         if each not in lacking
     )
     if instead:
