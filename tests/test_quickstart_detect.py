@@ -813,7 +813,7 @@ def test_the_survey_reads_only_classified_text_files_once(tmp_path, monkeypatch)
     files = {
         "f.m": function("f", "% Inputs:", "% Copyright 2026"),
         "+pkg/g.m": function("g", "% Inputs:"),
-        "nul.m": function("nul", "% Inputs:\0"),
+        "nulbyte.m": function("nulbyte", "% Inputs:\0"),
         # Text that is no app: left out, never read.
         "Bad.mlapp": help_text,
         "App.mlapp": app(),
@@ -835,7 +835,7 @@ def test_the_survey_reads_only_classified_text_files_once(tmp_path, monkeypatch)
     monkeypatch.setattr(Path, "read_bytes", read_bytes)
     found = survey(index)
     assert found == Survey((("Inputs", 3),), ("/f.m:3",))
-    assert sorted(read) == ["+pkg/g.m", "App.mlapp", "f.m", "gadget.toy", "nul.m"]
+    assert sorted(read) == ["+pkg/g.m", "App.mlapp", "f.m", "gadget.toy", "nulbyte.m"]
 
 
 def test_a_file_gone_since_the_index_is_skipped(tmp_path):

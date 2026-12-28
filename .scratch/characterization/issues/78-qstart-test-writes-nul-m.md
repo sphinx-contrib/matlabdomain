@@ -19,3 +19,5 @@ Give the file another name, such as `nulbyte.m`, in the table of files, in its `
 PR 34 changes this test file too, so do it once PR 34 is merged, or on its branch.
 
 ## Comments
+
+- 2026-12-28: done on the branch of PR 34 (#428): the file is `nulbyte.m`.
