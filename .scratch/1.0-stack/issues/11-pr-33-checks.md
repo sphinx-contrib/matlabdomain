@@ -49,3 +49,9 @@ For every PR of the stack:
 
 - 2026-12-27: branch `1.0-pr-33-checks`, from PR 31 (#423), which is in its agent review. PRs 30 (#421) and 32 (#425) are merged, and their tickets are set to `done`. PR 31 had no finding yet, so the lessons added to `lessons.md` are those of the review of PR 30.
 - 2026-12-27: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/427, from `1.0-pr-33-checks` into `1.0-pr-31-api-pages`.
+- 2026-12-27, built. What came out differently than the ticket says, or what it left open, for the maintainer to check:
+  - **The ignore patterns come first of all reasons but "not selected"**, so also before the hidden test: an ignored `Contents.m` counts as ignored now, no longer as hidden. The ticket asks only for "before the unreadable and not parsed tests"; any order that does that and keeps "unreadable" before "hidden" moves this case.
+  - **"The report names it"** is read as `api-check.txt`: one line for each file or folder that fails the check without a finding, `<path>: error: <reference>: is not parsed, so it is not checked [not_parsed]`. `api-check.json` counts them under `not_checked` and names none; no key is added to what freezes.
+  - **The lines of `scmd unlisted-folders`** have the form of the MATLAB export, `    "/tools/",`, so the two can be mixed and the reader of a long list in `search-path.rst` takes both.
+  - **Left out of its lines:** a folder that `config.folder_list` refuses (`resources`, a name with a backslash), and, from R2026a, a folder below a class folder, whose files MATLAB cannot call; pasting it would only give `mat.not_callable`. The review of the diff found the second.
+  - **The gauntlet's baseline is not replaced:** the run used `test_slow/repos` as a link, which changes the bytes of regularizeNd. Against the baseline every project differs only in the key `attribute`, with the same counts.
