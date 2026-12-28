@@ -185,7 +185,9 @@ def test_the_warnings_of_the_walk_and_the_config_are_printed(tmp_path, capsys):
         ),
         pytest.param(
             'matlab_src_code_project_root = "../code"\n',
-            "matlab_src_search_path is required with matlab_src_code_project_root",
+            "matlab_src_search_path is required with matlab_src_code_project_root. "
+            "For the first lists, set matlab_src_search_path = [] in docs/conf.py "
+            "and run the command again.\n",
             id="no-search-path",
         ),
         pytest.param(

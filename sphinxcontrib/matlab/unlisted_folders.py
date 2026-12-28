@@ -69,9 +69,12 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
 
 def _settings(
-    conf: Config, source: Path, file_types: FileTypes
+    conf: Config, folder: Path, file_types: FileTypes
 ) -> tuple[tuple[ProjectWarning, ...], ProjectSettings]:
-    """Check what the command uses; return its settings, or raise ConfigError."""
+    """Check what the command uses; return its settings, or raise ConfigError.
+
+    ``folder`` is the folder of ``conf.py`` as given.
+    """
     rows = matlab_config.table(file_types)
     warnings = (
         *matlab_config.check_start(conf, rows, _RUNS),
@@ -79,6 +82,14 @@ def _settings(
     )
     if conf.matlab_src_code_project_root is None:
         raise ConfigError("matlab_src_code_project_root is required in conf.py.")
+    if conf[SEARCH_PATH_SETTING] is None:
+        # Not config's error, whose MATLAB code this command does not need.
+        raise ConfigError(
+            f"{SEARCH_PATH_SETTING} is required with matlab_src_code_project_root. "
+            f"For the first lists, set {SEARCH_PATH_SETTING} = [] in "
+            f"{(folder / 'conf.py').as_posix()} and run the command again."
+        )
+    source = Path(os.path.abspath(folder))
     return warnings, matlab_config.project_settings(conf, source, file_types)
 
 
@@ -130,7 +141,7 @@ def main(
             raise ConfigError(f"'{folder.as_posix()}' has no conf.py.")
         with count_warnings():
             conf = read_conf(folder, file_types)
-        found, settings = _settings(conf, source, file_types)
+        found, settings = _settings(conf, folder, file_types)
     except (ConfigError, FileTypeError) as error:
         return fail(prog, str(error))
     with count_warnings(conf.suppress_warnings):
