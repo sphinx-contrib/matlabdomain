@@ -133,9 +133,9 @@ def _docs(root, prefix="files/docs/", names=None):
     fixture="roots/test_quickstart",
     intent="-q -a answers outside git: the report (detected releases, "
     "submodules, project path, inventory, help headings, copyright blocks, next "
-    "steps), the .gitignore and .gitattributes lines only printed, and the "
-    "docs folder it writes (conf.py, index.rst, Makefile, make.bat, "
-    "BUILDING_DOCS.md, API pages)",
+    "steps, with their Windows form), and the docs folder it writes (conf.py, "
+    "index.rst, Makefile, make.bat, BUILDING_DOCS.md, API pages, and a "
+    ".gitignore and a .gitattributes of its own, also outside git)",
     note="make.bat is written with CRLF, shown as LF",
 )
 def test_ch_qstart_01_answers_no_git(tmp_path, snapshot):

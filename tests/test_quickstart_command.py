@@ -424,13 +424,18 @@ def test_the_search_path_of_conf_py(root, files, path, off_path, guess):
 
 
 def test_the_saved_answers_keep_the_lists_of_the_answers_file(root, monkeypatch):
-    put(root, {"src/g.m": FUNCTION, "a.toml": 'search_path = ["/src/"]\n'})
+    # A pair of napoleon_custom_sections is a list in the list.
+    sections = '["Notes", ["Outputs", "params_style"]]'
+    answers = f'search_path = ["/src/"]\nnapoleon_custom_sections = {sections}\n'
+    put(root, {"src/g.m": FUNCTION, "a.toml": answers})
     replies(monkeypatch, *[""] * 11, "y", "b.toml")
     assert run("-a", "a.toml") == EXIT_OK
     with (root / "b.toml").open("rb") as stream:
         saved = tomllib.load(stream)
     assert saved["search_path"] == ["/src/"]
     assert "off_path_folders" not in saved
+    assert saved["napoleon_custom_sections"] == ["Notes", ["Outputs", "params_style"]]
+    assert '    ["Outputs", "params_style"],\n' in (root / "b.toml").read_text("utf-8")
 
 
 def test_an_answers_file_with_a_byte_order_mark(root):
