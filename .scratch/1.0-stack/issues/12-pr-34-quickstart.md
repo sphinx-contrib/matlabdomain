@@ -57,3 +57,4 @@ For every PR of the stack:
 
 - 2026-12-28: branch `1.0-pr-34-quickstart`, from PR 33 (#427), which waits for its agent review. No PR merged since PR 33 started, so no ticket changes its status. PRs 31 and 33 had no thread, so `lessons.md` gets only a note.
 - E74 was done in PR 29 (commit `68c0b0a1`): ADR 0006 names no file of `.scratch/1.0-open-issues/`, and `git grep -n "1.0-open-issues"` finds nothing in `.agents/`, the package, the tests and the docs.
+- 2026-12-28: draft PR: https://github.com/sphinx-contrib/matlabdomain/pull/428, from `1.0-pr-34-quickstart` into `1.0-pr-33-checks`.
