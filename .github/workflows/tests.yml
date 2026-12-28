@@ -99,9 +99,16 @@ jobs:
     # coverage of that report.
     name: Combined coverage
     needs: test
-    if: success() || failure()
+    # Also when a test job was cancelled: one that timed out or never got a
+    # runner (macOS's are scarce) is "cancelled", and this job would be
+    # skipped. The run of the caller then counts a skipped job as passed, so
+    # "PR checks" would pass without the report.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
+    - name: Every test job ran
+      if: needs.test.result != 'success' && needs.test.result != 'failure'
+      run: exit 1
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
