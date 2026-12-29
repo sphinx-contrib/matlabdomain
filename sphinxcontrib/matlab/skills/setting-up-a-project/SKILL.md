@@ -149,7 +149,8 @@ scmd quickstart -q -a scmd-quickstart.toml
 The command writes `<docs>/conf.py`, `index.rst`, `_static/`, `Makefile`,
 `make.bat`, `BUILDING_DOCS.md` (unless `guide = false`) and the API pages in
 `<docs>/API`, and `<docs>/.gitignore` (`/_build/`, and `/API/` with
-`api_pages = "generate"`) and `<docs>/.gitattributes`
+`api_pages = "generate"`; with `-f` and committed pages it takes `/API/`
+out) and `<docs>/.gitattributes`
 (`/make.bat text eol=crlf`). Outside `<docs>` it changes only
 `pyproject.toml`, through `uv add` in a uv project, and the answers file;
 `git status` then shows those alone. It stops with exit code 2 and writes

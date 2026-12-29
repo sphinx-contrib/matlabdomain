@@ -705,6 +705,23 @@ def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs):
     replies(monkeypatch, *[""] * 9, "generate")
     assert run("-o", docs, "-f", "-n") == EXIT_OK
     assert ("add to " in capsys.readouterr().out) is dry_run
+    # With the pages committed, -f takes out the line that ignored them; once
+    # it is out, or where a dry run wrote none, nothing is said.
+    steps = [(True, None)]
+    if not dry_run:
+        steps = [(True, "Would remove from"), (False, "Removing from"), (True, None)]
+    for dry, verb in steps:
+        replies(monkeypatch, *[""] * 9, "commit")
+        assert run("-o", docs, "-f", *(["-n"] if dry else [])) == EXIT_OK
+        out = capsys.readouterr().out
+        said = [line for line in out.splitlines() if "/.gitignore: /API/" in line]
+        assert said == (
+            []
+            if verb is None
+            else [f"{verb} {docs}/.gitignore: /API/ (the API pages are committed)"]
+        )
+    expected = set() if dry_run else {built}
+    assert ignored(root, pages, built) == expected
 
 
 def made_up_uv(tmp_path, monkeypatch, status=0):

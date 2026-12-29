@@ -661,11 +661,15 @@ def _git_lines(run: _Run) -> None:
     They go into the docs folder, so that they cover no file of the project
     and need no change of the root's ``.gitignore`` and ``.gitattributes``.
     Being files of the docs folder, they are written outside a git work tree
-    too.
+    too. With committed API pages, the line that ignores them goes: an
+    earlier run with generated pages wrote it.
     """
     ignored = ["/_build/"]
+    api_line = f"/{write.API_DIR}/"
     if run.answers.text("api_pages") == "generate":
-        ignored.append(f"/{write.API_DIR}/")
+        ignored.append(api_line)
+    else:
+        _drop_api_line(run, api_line)
     wanted = {".gitignore": ignored, ".gitattributes": [write.GITATTRIBUTES_LINE]}
     for git_file, lines in wanted.items():
         file = Path(run.docs, git_file)
@@ -680,6 +684,24 @@ def _git_lines(run: _Run) -> None:
             write.append_lines(file, missing)
         for line in missing:
             _say(f"{verb} {name}: {line}")
+
+
+def _drop_api_line(run: _Run, line: str) -> None:
+    """Take the line that ignores the API pages out of ``<docs>/.gitignore``.
+
+    Then git sees the committed pages. A dry run only says so.
+    """
+    file = Path(run.docs, ".gitignore")
+    name = f"{run.docs_rel}/.gitignore"
+    if run.args.dry_run:
+        if write.missing_lines(file, [line]):
+            return
+        verb = "Would remove from"
+    else:
+        if not write.remove_lines(file, [line]):
+            return
+        verb = "Removing from"
+    _say(f"{verb} {name}: {line} (the API pages are committed)")
 
 
 def _write(

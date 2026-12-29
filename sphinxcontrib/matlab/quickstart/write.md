@@ -28,7 +28,7 @@ Layer 16, in the package `quickstart`, above `quickstart.detect` and beside `qui
 2. `render`, of a `Context` made from the answers, the facts and the defaults.
 3. The docs dependencies: in a uv project, in a git work tree, with a `uv_path` that is no `batch_file` and not in a dry run, each command of `uv_commands` with `run_uv`; a status other than 0 ends the run. Otherwise the commands, or the lines of `install_lines`, are only printed.
 4. `write_files`, with `dry_run` in a dry run.
-5. The lines for git, in the docs folder: `/_build/` for `<docs>/.gitignore`, also `/API/` when the API pages are generated, and `GITATTRIBUTES_LINE` for `<docs>/.gitattributes`, each as far as `missing_lines` gives it. `append_lines` adds them, in a git work tree or not; a dry run only prints them.
+5. The lines for git, in the docs folder: `/_build/` for `<docs>/.gitignore`, also `/API/` when the API pages are generated, and `GITATTRIBUTES_LINE` for `<docs>/.gitattributes`, each as far as `missing_lines` gives it. `append_lines` adds them, in a git work tree or not; a dry run only prints them. With committed API pages, `remove_lines` first takes `/API/` out of `<docs>/.gitignore`.
 
 ### The files of the docs folder
 
@@ -143,11 +143,13 @@ GITATTRIBUTES_LINE = "/make.bat text eol=crlf"
 
 def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]: ...
 def append_lines(path: Path, lines: Sequence[str]) -> None: ...
+def remove_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]: ...
 ```
 
 - `OUTSIDE_FILES`: the file outside the docs folder that a run may change, `pyproject.toml`, through `uv add`. The root's `.gitignore` and `.gitattributes` are none: the lines for git go into the docs folder, where `/_build/` matches beside its `.gitignore` alone and `GITATTRIBUTES_LINE` names the `make.bat` beside its `.gitattributes` alone (a pattern without a `/` would match a `make.bat` in every folder below it), so a committed `build.bat` of the project with CRLF is not shown as changed.
 - `missing_lines`: those of `lines` that `path` does not hold yet as a whole line, as git reads the file. A line ends at LF, and a CR before it does not count. In `.gitignore` spaces at the end of a line do not count, but spaces before it do: git reads ` docs/_build/` there as another pattern, which ignores nothing of `docs/_build/`. In `.gitattributes` the words of a line are compared, parted by spaces, tabs and CRs, as git parts them, so `/make.bat  text eol=crlf` holds `GITATTRIBUTES_LINE`; other white space, such as a vertical tab or a no-break space, is part of a word. A byte-order mark at the start of the file does not count. All of them for a file that does not exist.
 - `append_lines`: adds the lines to the end of `path`, each with the file's line end: CRLF when the file has one, else LF. A last line without a line end gets one first. A file that does not exist is made. Nothing else in the file changes.
+- `remove_lines`: removes each whole line of `path` that is one of `lines`, compared as `missing_lines` compares them, every copy of it, and returns those of `lines` it found, in their order. The file is written only when it held one, and its other bytes stay as they were: line ends, a byte-order mark, a last line without a line end. A file that does not exist holds none.
 
 ### The docs dependencies
 
@@ -229,7 +231,7 @@ Every program is run with `subprocess.run`, by the path that `shutil.which` give
 - `subprocess` is imported here and in no other module of the package. The programs are the five command lines of the table. Their arguments are fixed but for the requirements of `uv add`: the theme the user answered and the requirement of the package's own install.
 - `git_state`, `uv_path`, `batch_file`, `render`, `missing_lines`, the functions of the docs dependencies and `write_files` with `dry_run` change nothing on disk.
 - No function writes a CI workflow file, a file of the project's code or `uv.lock`, and none runs `git` with a command that changes the repository.
-- `write_files` writes only below `docs`, and only the names it is given. `append_lines` changes only `path`. `run_uv` changes only what `uv add --frozen` changes.
+- `write_files` writes only below `docs`, and only the names it is given. `append_lines` and `remove_lines` change only `path`. `run_uv` changes only what `uv add --frozen` changes.
 - `render` reads only the templates of the package. The same context gives the same texts, and no text depends on the system: every path in a text has `/`.
 - A second `write_files` with the same files returns every name in `unchanged` and leaves every time stamp.
 - With `dry_run`, `write_files` returns what it would return without it.
@@ -240,10 +242,10 @@ Every program is run with `subprocess.run`, by the path that `shutil.which` give
 
 ## Errors and warnings
 
-| Condition                                                   | Type                   | Message                                                                                             |
-| ----------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `write_files` or `append_lines` cannot read or write a file | `OSError`              | the system's; it passes through, and `quickstart.command` prints one error line                     |
-| a template fails to render                                  | `jinja2.TemplateError` | jinja2's; the templates are the package's own, so this is a defect of the package and is not caught |
+| Condition                                                                   | Type                   | Message                                                                                             |
+| --------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------- |
+| `write_files`, `append_lines` or `remove_lines` cannot read or write a file | `OSError`              | the system's; it passes through, and `quickstart.command` prints one error line                     |
+| a template fails to render                                                  | `jinja2.TemplateError` | jinja2's; the templates are the package's own, so this is a defect of the package and is not caught |
 
 A program that is missing or fails is not an error here: it is a `GitState()` or a `Ran`. `quickstart.command` turns a `Ran` with a status other than 0 into its error line and the exit code 1.
 

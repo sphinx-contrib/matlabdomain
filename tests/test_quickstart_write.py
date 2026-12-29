@@ -58,6 +58,7 @@ from sphinxcontrib.matlab.quickstart.write import (
     missing_lines,
     pip_lines,
     printable,
+    remove_lines,
     render,
     requirements,
     run_uv,
@@ -838,11 +839,52 @@ def test_missing_and_appended_lines(tmp_path, name, before, lines, missing, afte
     assert missing_lines(path, lines) == ()
 
 
+@pytest.mark.parametrize(
+    ("name", "before", "lines", "removed", "after"),
+    [
+        pytest.param(".gitignore", None, ["a"], (), None, id="no-file"),
+        pytest.param(".gitignore", b"x\n", ["a"], (), b"x\n", id="not-there"),
+        pytest.param(".gitignore", b"x\na\ny\n", ["a"], ("a",), b"x\ny\n", id="lf"),
+        pytest.param(
+            ".gitignore", b"x\r\na\r\ny\r\n", ["a"], ("a",), b"x\r\ny\r\n", id="crlf"
+        ),
+        pytest.param(".gitignore", b"x\na", ["a"], ("a",), b"x\n", id="no-last-end"),
+        # Each copy goes; a line that is only the same as git reads it too.
+        pytest.param(
+            ".gitignore", b"a\nx\na  \n", ["a", "b"], ("a",), b"x\n", id="twice"
+        ),
+        # A space before a pattern is part of it.
+        pytest.param(".gitignore", b" a\n", ["a"], (), b" a\n", id="space-before"),
+        pytest.param(
+            ".gitignore",
+            b"\xef\xbb\xbfa\nx\n",
+            ["a"],
+            ("a",),
+            b"\xef\xbb\xbfx\n",
+            id="bom",
+        ),
+        # Git ends a line at LF alone.
+        pytest.param(".gitignore", b"x\ra\n", ["a"], (), b"x\ra\n", id="lone-cr"),
+        pytest.param(
+            ".gitattributes", b"a   b\nx\n", ["a b"], ("a b",), b"x\n", id="attributes"
+        ),
+    ],
+)
+def test_removed_lines(tmp_path, name, before, lines, removed, after):
+    path = tmp_path / name
+    if before is not None:
+        path.write_bytes(before)
+    assert remove_lines(path, lines) == removed
+    assert (path.read_bytes() if path.exists() else None) == after
+
+
 def test_a_file_that_cannot_be_read_or_written_raises_oserror(tmp_path):
     with pytest.raises(OSError):
         missing_lines(tmp_path, ["a"])
     with pytest.raises(OSError):
         append_lines(tmp_path, ["a"])
+    with pytest.raises(OSError):
+        remove_lines(tmp_path, ["a"])
 
 
 def test_the_files_outside_and_the_line_of_gitattributes():
