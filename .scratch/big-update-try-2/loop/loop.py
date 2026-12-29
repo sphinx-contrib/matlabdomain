@@ -37,6 +37,23 @@ ROUND_DIR_RE = re.compile(r"^pr(\d+)-r\d+-\d{8}-\d{6}$")
 # Seconds to wait before each new try at removing a folder: a process that the
 # agent started can hold a file in it for a while after the agent ends.
 REMOVE_WAITS = (1, 2, 4, 8, 16)
+# Seconds to wait before each new try of a call to GitHub that failed for a
+# reason that passes.
+GITHUB_WAITS = (5, 20, 60)
+# What gh and git print when a call never reached GitHub: nothing can have come
+# of it. "dial" is Go's word for opening the connection.
+NOT_SENT_RE = re.compile(
+    r"\bdial tcp\b|error connecting to|could not resolve host|failed to connect to",
+    re.IGNORECASE,
+)
+# What they print when the connection broke or GitHub had a fault. GitHub may
+# have done what the call asked for all the same.
+BROKEN_RE = re.compile(
+    r"\bHTTP 5\d\d\b|returned error: 5\d\d|\bEOF\b|time(d )?[ -]?out"
+    r"|connection (was )?(reset|aborted)|forcibly closed|deadline exceeded"
+    r"|stream error|something went wrong while executing your query",
+    re.IGNORECASE,
+)
 
 REQUESTED = "review:requested"
 RUNNING = "review:running"
@@ -63,7 +80,7 @@ STATUS_WORDS = {"closed": "closed", "open": "still open", "disputed": "disputed"
 # Hours after which a label that waits for the reviewer is reported, and after
 # which a claim of the author's side is offered again. A step that brings a
 # head up to date is short; a claim on it holds only as long as its head.
-STALE_HOURS = {REQUESTED: 2, RUNNING: 8}
+STALE_HOURS = {REQUESTED: 6, RUNNING: 8}
 CLAIM_HOURS = {"start": 24, "merge-base": 2, "retarget": 2}
 DEFAULT_CLAIM_HOURS = 6
 
@@ -549,30 +566,65 @@ def parse_env(text: str) -> dict[str, str]:
     return found
 
 
-def run(*argv: str, cwd: Path | None = None, stdin: str | None = None) -> str:
-    """Run a command and return what it printed, or raise LoopError."""
-    done = subprocess.run(
-        argv,
-        cwd=cwd,
-        input=stdin,
-        capture_output=True,
-        env=TOOL_ENV,
-        text=True,
-        encoding="utf-8",
-        check=False,
-    )
-    if done.returncode != 0:
-        shown = " ".join(argv[:4])
-        raise LoopError(f"`{shown} ...` failed: {done.stderr.strip()}")
-    return done.stdout
+def calls_github(argv: tuple[str, ...]) -> bool:
+    """Whether a command talks to GitHub: gh does, and git's two that read
+    from a remote.
+    """
+    return argv[0] == "gh" or argv[:2] in {("git", "fetch"), ("git", "ls-remote")}
 
 
-def graphql(query: str, **variables: str | int) -> dict[str, Any]:
-    """Run a GraphQL query or mutation with gh and return its data."""
+def passes(error: str, *, posts: bool) -> bool:
+    """Whether to try a failed call to GitHub again, by what it printed. A
+    call that posts is tried again only when it never reached GitHub: after a
+    lost answer, a second try could post the same text twice.
+    """
+    if NOT_SENT_RE.search(error):
+        return True
+    return not posts and bool(BROKEN_RE.search(error))
+
+
+def run(
+    *argv: str,
+    cwd: Path | None = None,
+    stdin: str | None = None,
+    posts: bool = False,
+) -> str:
+    """Run a command and return what it printed, or raise LoopError. A call to
+    GitHub that fails for a reason that passes is tried again after each of
+    GITHUB_WAITS. `posts` says that the call adds a text to a pull request.
+    """
+    waits = list(GITHUB_WAITS) if calls_github(argv) else []
+    while True:
+        done = subprocess.run(
+            argv,
+            cwd=cwd,
+            input=stdin,
+            capture_output=True,
+            env=TOOL_ENV,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        if done.returncode == 0:
+            return done.stdout
+        why = f"`{' '.join(argv[:4])} ...` failed: {done.stderr.strip()}"
+        if not waits or not passes(done.stderr, posts=posts):
+            raise LoopError(why)
+        wait = waits.pop(0)
+        print(f"{why}\ntrying again in {wait} seconds", file=sys.stderr)
+        time.sleep(wait)
+
+
+def graphql(
+    query: str, *, posts: bool = False, **variables: str | int
+) -> dict[str, Any]:
+    """Run a GraphQL query or mutation with gh and return its data. `posts` is
+    as for `run`.
+    """
     argv = ["gh", "api", "graphql", "-f", f"query={query}"]
     for name, value in variables.items():
         argv += ["-F" if isinstance(value, int) else "-f", f"{name}={value}"]
-    return json.loads(run(*argv))["data"]
+    return json.loads(run(*argv, posts=posts))["data"]
 
 
 def load_pull(number: int) -> Pull:
@@ -655,7 +707,10 @@ def set_label(pull: Pull, label: str) -> None:
 
 def post_comment(number: int, text: str) -> None:
     """Post a comment on the pull request."""
-    run("gh", "pr", "comment", str(number), "-R", REPO, "--body-file", "-", stdin=text)
+    run(
+        "gh", "pr", "comment", str(number), "-R", REPO, "--body-file", "-",
+        stdin=text, posts=True,
+    )  # fmt: skip
 
 
 def post_reply(thread: str, body: str, *, resolve: bool = False) -> None:
@@ -664,6 +719,7 @@ def post_reply(thread: str, body: str, *, resolve: bool = False) -> None:
         "mutation($thread: ID!, $body: String!) { addPullRequestReviewThreadReply("
         "input: {pullRequestReviewThreadId: $thread, body: $body}) "
         "{ comment { id } } }",
+        posts=True,
         thread=thread,
         body=body,
     )
@@ -798,7 +854,7 @@ def post_folder(config: Config, number: int, folder: Path, *, dry: bool) -> list
         if not dry:
             run(
                 "gh", "api", f"repos/{REPO}/pulls/{number}/reviews", "--input", "-",
-                stdin=json.dumps(review),
+                stdin=json.dumps(review), posts=True,
             )  # fmt: skip
         done.append(f"review with {len(review['comments'])} finding(s)")
     for reply in replies:
@@ -1101,6 +1157,10 @@ def cmd_reviewer(config: Config, _args: argparse.Namespace) -> None:
         todo = jobs(pull)
         key = f"{pull.number}:r{todo[0][1]}"
         state = read_state(config)
+        # That many failures gave the PR to the maintainer. It waits for the
+        # reviewer again, so it was asked for anew, and the count starts over.
+        if state["failures"].get(key, 0) >= MAX_FAILURES:
+            del state["failures"][key]
         try:
             if pull.pending:
                 guard(pull, [], config)

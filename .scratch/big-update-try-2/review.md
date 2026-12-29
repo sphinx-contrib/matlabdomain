@@ -70,7 +70,7 @@ Either side sets `review:needs-maintainer`, with one comment that says what to d
 - a thread is disputed;
 - a finding can only be settled by changing a decision, an ADR, or a name that users will type;
 - eight rounds have not ended it;
-- a round did not start within two hours, or did not finish.
+- a round did not start within six hours, or did not finish.
 
 The loop stops on that PR until the maintainer has decided. The PRs above it in the series go on.
 

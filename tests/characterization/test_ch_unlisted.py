@@ -30,16 +30,18 @@ def _run(tmp_path, case, *lines):
     fixture=FIXTURE,
     intent="the folders with MATLAB code in no list, as lines to paste: with an "
     "empty search path (the namespace, class and private folders of /tools/ are "
-    "not named, nor node_modules and a folder without code; exit 1), with some "
-    "listed, with the lines pasted (nothing printed, exit 0), and a conf.py "
-    "without matlab_src_search_path (exit 2)",
-    note="each case folder is one run: empty, some, pasted, no-search-path",
+    "not named, nor node_modules, a folder without code and one of sidecar docs "
+    "only; exit 1), with some listed, with the lines pasted (nothing printed, "
+    "exit 0), with the sidecar suffix .md set (the folder of the sidecar doc), "
+    "and a conf.py without matlab_src_search_path (exit 2)",
+    note="each case folder is one run: empty, some, pasted, sidecar-docs, "
+    "no-search-path",
 )
 def test_ch_unlisted_01_lines_to_paste(tmp_path, snapshot):
     """The fixture has code at the root and in four folders.
 
     /tools/ has +geom, @Shape and private; then /examples/basic/, /legacy/
-    and node_modules; /notes/ has text only.
+    and node_modules; /notes/ has text only, and /guides/ a sidecar doc only.
     """
     pasted = (
         "matlab_src_search_path = ['/', '/tools/']",
@@ -50,6 +52,12 @@ def test_ch_unlisted_01_lines_to_paste(tmp_path, snapshot):
             **_run(tmp_path, "empty"),
             **_run(tmp_path, "some", "matlab_src_search_path = ['/', '/tools/']"),
             **_run(tmp_path, "pasted", *pasted),
+            **_run(
+                tmp_path,
+                "sidecar-docs",
+                *pasted,
+                "matlab_src_sidecar_suffixes = ['.md']",
+            ),
             **_run(tmp_path, "no-search-path", "del matlab_src_search_path"),
         }
     )

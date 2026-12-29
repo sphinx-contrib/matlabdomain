@@ -73,18 +73,34 @@ def pasted(lines: list[str]) -> list[str]:
             ['    "/",'],
             id="excluded",
         ),
+        # A folder of sidecar docs only, printed when their suffix is set.
+        pytest.param(
+            "matlab_src_search_path = ['/', '/tools/', '/extra/x/']\n",
+            [],
+            id="sidecar-docs-without-suffix",
+        ),
+        pytest.param(
+            "matlab_src_search_path = ['/', '/tools/', '/extra/x/']\n"
+            "matlab_src_sidecar_suffixes = ['.md']\n",
+            ['    "/guides/",'],
+            id="sidecar-docs",
+        ),
     ],
 )
 def test_the_folders_in_no_list_are_printed_to_paste(tmp_path, capsys, lists, printed):
     conf = 'matlab_src_code_project_root = "../code"\n' + lists
     project(tmp_path, conf)
+    (tmp_path / "code" / "guides").mkdir()
+    (tmp_path / "code" / "guides" / "intro.md").write_text(
+        "# Intro\n", encoding="utf-8"
+    )
     code, out, err = run(capsys, "docs")
     assert out == printed
     if printed:
         assert code == EXIT_PROBLEMS
         assert err == (
             f"scmd unlisted-folders: {len(printed)} "
-            f"folder{'s' if len(printed) > 1 else ''} with MATLAB code in no list; "
+            f"folder{'s' if len(printed) > 1 else ''} in no list; "
             "paste the lines into matlab_src_search_path or "
             "matlab_src_off_path_folders in docs/conf.py.\n"
         )
@@ -92,10 +108,44 @@ def test_the_folders_in_no_list_are_printed_to_paste(tmp_path, capsys, lists, pr
         assert (code, err) == (EXIT_OK, "")
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32" or os.geteuid() == 0,
+    reason="needs a mode that denies access: not Windows, not root",
+)
+def test_a_folder_that_cannot_be_read_fails_the_run_until_it_is_excluded(
+    tmp_path, capsys
+):
+    conf = CONF.replace("[]", "['/', '/tools/', '/extra/x/']")
+    docs = project(tmp_path, conf, files=(*CODE, "code/closed/c.m"))
+    closed = tmp_path / "code" / "closed"
+    closed.chmod(0)
+    try:
+        code, out, err = run(capsys, "docs")
+        (docs / "conf.py").write_text(
+            conf + "matlab_src_exclude_patterns = ['closed']\n", encoding="utf-8"
+        )
+        excluded = run(capsys, "docs")
+    finally:
+        closed.chmod(0o755)
+    assert (code, out) == (EXIT_PROBLEMS, [])
+    assert err.splitlines()[-1] == (
+        "scmd unlisted-folders: /closed/ cannot be read, so the folders below it "
+        "are not known; make it readable, or exclude it in "
+        "matlab_src_exclude_patterns."
+    )
+    assert excluded == (EXIT_OK, [], "")
+
+
 @pytest.mark.parametrize("setting", ["search_path", "off_path_folders"])
 def test_pasting_the_lines_makes_the_next_run_print_nothing(tmp_path, capsys, setting):
-    # The subfolder of a class folder holds no file that R2026b can call.
-    odd = ["code/api-\u8cc7/f.m", "code/it's/f.m", "code/tools/@C/sub/f.m"]
+    # The subfolder of a class folder holds no file that R2026b can call, and
+    # no name is given to the code of a namespace folder in it (CHF-72).
+    odd = [
+        "code/api-\u8cc7/f.m",
+        "code/it's/f.m",
+        "code/tools/@C/sub/f.m",
+        "code/tools/@C/sub/+n/g.m",
+    ]
     if os.name != "nt":  # Windows refuses a quote in a name
         odd.append('code/say "hi"/f.m')
     docs = project(tmp_path, files=(*CODE, *odd))
@@ -123,7 +173,7 @@ def test_pasting_the_lines_makes_the_next_run_print_nothing(tmp_path, capsys, se
     settings = config.project_settings(conf, docs.resolve(), file_types())
     index = build(settings, file_types())
     assert {w.subtype for w in index.warnings()} == set()
-    assert len(index.files) == len(CODE) + len(odd) - 1
+    assert len(index.files) == len(CODE) + len(odd) - 2
 
 
 @pytest.mark.parametrize("encoding", ["cp1252", "ascii", "utf-8"])
@@ -185,7 +235,9 @@ def test_the_warnings_of_the_walk_and_the_config_are_printed(tmp_path, capsys):
         ),
         pytest.param(
             'matlab_src_code_project_root = "../code"\n',
-            "matlab_src_search_path is required with matlab_src_code_project_root",
+            "matlab_src_search_path is required with matlab_src_code_project_root. "
+            "For the first lists, set matlab_src_search_path = [] in docs/conf.py "
+            "and run the command again.\n",
             id="no-search-path",
         ),
         pytest.param(

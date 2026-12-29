@@ -1,15 +1,1 @@
-scmd unlisted-folders: error: matlab_src_search_path is required with matlab_src_code_project_root: the folders of MATLAB's search path below the root, in MATLAB's order, such as matlab_src_search_path = ['/', '/tools/']. This MATLAB code prints them; run it with the project open and its start-up code run:
-
-root = "<cwd>/code";
-here = cd(root); root = string(pwd); cd(here);
-folders = split(string(path), pathsep);
-inside = startsWith(folders + filesep, root + filesep, IgnoreCase=ispc);
-below = extractAfter(folders(inside), strlength(root));
-for folder = below(~contains(below, filesep + "."))' + filesep
-    names = string({dir(root + folder).name});
-    if any(endsWith(names, [".m" ".mlapp"]) | startsWith(names, ["+" "@"]) ...
-            | names == "private")
-        fprintf('    "%s",\n', strrep(folder, filesep, "/"))
-    end
-end
-
+scmd unlisted-folders: error: matlab_src_search_path is required with matlab_src_code_project_root. For the first lists, set matlab_src_search_path = [] in docs/conf.py and run the command again.

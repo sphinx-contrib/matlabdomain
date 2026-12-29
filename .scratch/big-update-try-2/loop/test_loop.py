@@ -306,13 +306,13 @@ def test_last_pass_names_the_pass_of_the_last_round(reviews, threads, found):
 
 
 def test_pull_step_reports_a_round_that_did_not_start():
-    fresh = {loop.REQUESTED: "2026-12-20T11:00:00Z"}
+    fresh = {loop.REQUESTED: "2026-12-20T07:00:00Z"}
     assert step(labels=[loop.REQUESTED], labeled=fresh)["wait"] == "reviewer"
-    old = {loop.REQUESTED: "2026-12-20T09:00:00Z"}
+    old = {loop.REQUESTED: "2026-12-20T05:00:00Z"}
     late = step(labels=[loop.REQUESTED], labeled=old)
     assert late["do"] == "tell-maintainer"
-    assert "3 hours" in late["why"]
-    running = {loop.RUNNING: "2026-12-20T09:00:00Z"}
+    assert "7 hours" in late["why"]
+    running = {loop.RUNNING: "2026-12-20T05:00:00Z"}
     assert step(labels=[loop.RUNNING], labeled=running)["wait"] == "reviewer"
 
 
@@ -601,16 +601,101 @@ class FakeGitHub:
     def resolve(self, thread_id: str) -> None:
         next(t for t in self.pull.threads if t.id == thread_id).resolved = True
 
-    def run(self, *argv: str, cwd: Path | None = None, stdin: str | None = None) -> str:
+    def run(
+        self,
+        *argv: str,
+        cwd: Path | None = None,
+        stdin: str | None = None,
+        posts: bool = False,
+    ) -> str:
         if argv[0] == "git" and self.real_git:
             return self.real_run(*argv, cwd=cwd, stdin=stdin)
         if "reviews" in argv[2]:
+            assert posts
             review = json.loads(stdin or "")
             self.pull.reviews.append((review["body"], review["commit_id"]))
             for number, item in enumerate(review["comments"]):
                 self.pull.threads.append(thread(item["body"], name=f"N{number}"))
             self.posted.append(f"review {review['body'].splitlines()[0]}")
         return ""
+
+
+LOST = 'Post "https://api.github.com/graphql": read tcp: connection reset by peer'
+UNREACHED = 'Post "https://api.github.com/graphql": dial tcp: connection refused'
+
+
+@pytest.mark.parametrize(
+    ("argv", "error", "posts", "tries"),
+    [
+        (("gh", "api", "x"), "gh: Bad Gateway (HTTP 502)", False, 4),
+        (("gh", "api", "x"), "unexpected EOF", False, 4),
+        (("gh", "api", "x"), "net/http: TLS handshake timeout", False, 4),
+        (("gh", "api", "x"), "wsarecv: An existing connection was forcibly closed "
+         "by the remote host.", False, 4),
+        (("gh", "api", "x"), LOST, False, 4),
+        (("gh", "api", "x"), LOST, True, 1),
+        (("gh", "api", "x"), "gh: Bad Gateway (HTTP 502)", True, 1),
+        (("gh", "api", "x"), UNREACHED, True, 4),
+        (("gh", "api", "x"), "error connecting to api.github.com", True, 4),
+        (("gh", "api", "x"), "gh: Not Found (HTTP 404)", False, 1),
+        (("gh", "api", "x"), "gh: Bad credentials (HTTP 401)", False, 1),
+        (("git", "fetch", "up"), "Could not resolve host: github.com", False, 4),
+        (("git", "fetch", "up"), "The requested URL returned error: 503", False, 4),
+        (("git", "fetch", "up"), "The requested URL returned error: 403", False, 1),
+        (("git", "worktree", "add"), "connection timed out", False, 1),
+    ],
+)  # fmt: skip
+def test_run_tries_github_again_when_the_failure_passes(
+    monkeypatch, capsys, argv, error, posts, tries
+):
+    calls, slept = [], []
+
+    def fails(*args: object, **_options: object) -> subprocess.CompletedProcess:
+        calls.append(args)
+        return subprocess.CompletedProcess(argv, 1, "", error)
+
+    monkeypatch.setattr(loop.subprocess, "run", fails)
+    monkeypatch.setattr(loop.time, "sleep", slept.append)
+    with pytest.raises(loop.LoopError, match="failed: "):
+        loop.run(*argv, posts=posts)
+    assert len(calls) == tries
+    assert slept == list(loop.GITHUB_WAITS[: tries - 1])
+    assert capsys.readouterr().err.count("trying again") == tries - 1
+
+
+def test_run_returns_what_a_later_try_printed(monkeypatch):
+    results = [(1, "", "gh: Bad Gateway (HTTP 502)"), (0, "ok", "")]
+    sent = []
+
+    def run(argv: tuple[str, ...], **options: object) -> subprocess.CompletedProcess:
+        sent.append(options["input"])
+        return subprocess.CompletedProcess(argv, *results.pop(0))
+
+    monkeypatch.setattr(loop.subprocess, "run", run)
+    monkeypatch.setattr(loop.time, "sleep", lambda _seconds: None)
+    assert loop.run("gh", "api", "x", stdin="body") == "ok"
+    assert sent == ["body", "body"]
+
+
+def test_only_what_adds_a_text_is_sent_as_a_post(monkeypatch):
+    sent = []
+
+    def run(*argv: str, posts: bool = False, **_options: object) -> str:
+        sent.append((argv[1:3], posts))
+        return '{"data": {}}'
+
+    monkeypatch.setattr(loop, "run", run)
+    loop.set_label(pull(), loop.CLEAN)
+    loop.resolve_thread("T1")
+    loop.post_comment(381, "text")
+    loop.post_reply("T1", "text", resolve=True)
+    assert sent == [
+        (("api", "-X"), False),
+        (("api", "graphql"), False),
+        (("pr", "comment"), True),
+        (("api", "graphql"), True),
+        (("api", "graphql"), False),
+    ]
 
 
 def agent_that_writes(files: dict[str, object]) -> list[str]:
@@ -684,6 +769,21 @@ def test_a_round_that_fails_twice_goes_to_the_maintainer(tmp_path, monkeypatch):
     assert "did not finish" in github.posted[-1]
     assert "exit code 1" in (tmp_path / "reviewer.log").read_text()
     assert "exit code" not in github.posted[-1]
+
+
+@pytest.mark.parametrize("failed", [2, 3])
+def test_a_new_request_after_two_failures_gets_two_tries(tmp_path, monkeypatch, failed):
+    """The maintainer asks again: the failures before that do not count."""
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"claims": {}, "failures": {"381:r1": failed}}))
+    github = FakeGitHub(monkeypatch, pull(labels=[loop.REQUESTED]))
+    settings = config(
+        tmp_path, agent=[*AGENT, "raise SystemExit(1)"], repo_dir=tmp_path
+    )
+    loop.cmd_reviewer(settings, None)
+    assert github.pull.label == loop.REQUESTED
+    loop.cmd_reviewer(settings, None)
+    assert github.pull.label == loop.MAINTAINER
 
 
 def test_private_text_is_not_posted(tmp_path, monkeypatch):

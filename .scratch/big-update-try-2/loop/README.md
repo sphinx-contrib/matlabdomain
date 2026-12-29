@@ -97,6 +97,8 @@ Set it up once. For Claude Code on Windows, follow [setup-windows-claude.md](set
 
 A run that finds a round in progress ends at once. Failures are in `reviewer.log`.
 
+A call to GitHub that fails for a reason that passes, such as a lost connection or a fault on GitHub's side, is tried again after 5, 20 and 60 seconds, on both systems. A review, a reply or a comment is tried again only when the call never reached GitHub, so that none is posted twice.
+
 To stop the loop: `schtasks /Change /TN "matlabdomain review loop" /DISABLE`. A PR that holds `review:running` is taken up again when the loop is back.
 
 ### Claude Code as the reviewer
@@ -109,7 +111,7 @@ To stop the loop: `schtasks /Change /TN "matlabdomain review loop" /DISABLE`. A 
 - **Slow commands may finish.** A command may run for 10 minutes, and for an hour when the agent asks for it. The defaults are 2 and 10 minutes, too short for the test suite on an old computer.
 - `agent.log` holds the whole session, one JSON object a line.
 
-A usage limit of the plan makes the agent fail like any other fault. Two failures in a row give the PR `review:needs-maintainer`. Once the limit has reset, set `review:requested` again.
+A usage limit of the plan makes the agent fail like any other fault. Two failures in a row give the PR `review:needs-maintainer`. Once the limit has reset, set `review:requested` again: the count of failures then starts over.
 
 ### Moving the reviewer to another system
 

@@ -330,12 +330,15 @@ one before set. After ``.. mat:currentfolder:: /alpha/``, the text ``f`` finds
 ``/alpha/f.m`` before any other ``f.m``, and ``./f.m`` is ``/alpha/f.m``.
 After ``.. mat:namespace:: geom``, ``Circle`` finds ``geom.Circle``.
 
-A folder or namespace that a sidecar doc, help text or the content of a
-description makes the current one is so only to the end of that text.
+Set in a sidecar doc, or in the content of the description of anything but a
+folder or namespace, the current folder or namespace lasts only to the end of
+that text.
 
-The content of a description stands in the file of its object, and finds what
-the code of that file would find. The content of a class stands in the class
-too: there ``area`` finds the class's member.
+The help text of a file and the content of its description stand in the file,
+and find what the code of that file would find. The current folder and namespace
+play no part there, also when one of the three directives stands in that text:
+write a MATLAB name in full, or a path from the project root. The content of a
+class stands in the class too: there ``area`` finds the class's member.
 
 The folder index
 ~~~~~~~~~~~~~~~~

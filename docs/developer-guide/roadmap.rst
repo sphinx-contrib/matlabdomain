@@ -17,9 +17,11 @@ comes as a new file type beside those of ``.m`` and ``.mlapp`` files (:doc:`arch
 MATLAB markup in help text
 --------------------------
 
-Reading help text as MATLAB's own markup, the one that MATLAB's ``doc`` shows,
-in place of reStructuredText: `#140`_. A project could then write one help
-text for both. It needs someone who will use it to build it.
+Reading help text as MATLAB's publishing markup, the one that ``publish``
+renders, in place of reStructuredText: `#140`_. ``help`` and ``doc`` show that
+markup as it was typed, and it reads well as plain text. A project could then
+write one help text that reads well in ``help`` and ``doc`` and that Sphinx
+renders. It needs someone who will use it to build it.
 
 The help text of ``arguments`` blocks
 -------------------------------------

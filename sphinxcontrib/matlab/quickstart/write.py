@@ -285,9 +285,10 @@ def write_files(
 OUTSIDE_FILES = ("pyproject.toml",)
 """The file outside the docs folder that a run may change, through ``uv add``."""
 
-GITATTRIBUTES_LINE = "make.bat text eol=crlf"
+GITATTRIBUTES_LINE = "/make.bat text eol=crlf"
 """The line of the docs folder's ``.gitattributes`` that keeps ``make.bat``
-with CRLF, and no other file of the project."""
+with CRLF, and no other file of the project: with its ``/`` it matches beside
+the ``.gitattributes`` alone, not in a folder below it."""
 
 
 def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:

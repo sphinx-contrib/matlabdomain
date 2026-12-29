@@ -102,7 +102,9 @@ machine of 20 cores, so take a time as a rough one.
    html_theme = "shibuya"
    html_theme_options = {"toctree_collapse": True, "toctree_maxdepth": 8}
 
-With depth 8 the tree opens the chain of pages above the page and marks it.
+With depth 8 the tree opens the chain of pages above the page and marks it,
+down to the files of a namespace six levels deep with
+:confval:`matlab_apidoc_separate` (below).
 Without ``toctree_collapse``, shibuya shows the whole tree: with
 ``toctree_maxdepth`` 2 the build of fieldtrip's 3,872 pages took 1,012 s and
 48 MB, and with shibuya's defaults it was not done after 30 minutes.
@@ -139,14 +141,17 @@ alabaster, the default theme of Sphinx, in ``conf.py``:
 .. code-block:: python
 
    html_theme = "alabaster"
+   html_theme_options = {}
    html_sidebars = {
        "**": ["localtoc.html", "relations.html", "sourcelink.html", "searchbox.html"],
    }
 
 ``localtoc.html`` is the page's own contents, ``relations.html`` the line of
 parent links with the previous and next page, and ``searchbox.html`` the
-search field. A build then costs about the same for each page, however large
-the site.
+search field. ``html_theme_options = {}`` takes away the options of shibuya
+that ``scmd quickstart`` writes for more than 1,000 files: alabaster warns of
+each one, and a build with ``-W`` fails. A build then costs about the same for
+each page, however large the site.
 
 In the tables above it is the fastest layout, and its HTML folder the
 smallest.
@@ -177,6 +182,24 @@ hierarchies that repeats the same help on many pages. Keep the inherited list
 for a large project, and give ``:inherited-members:`` to the few classes that
 need full descriptions.
 
+On the API pages, give it in a template of your own (:ref:`apidoc-templates`):
+an option written on a page that ``scmd apidoc`` writes is taken away at its
+next run, and ``scmd apidoc --check`` fails until then. In a copy of the
+package's ``namespace.rst.jinja``, in the folder of
+:confval:`matlab_apidoc_templatedir`, these lines before the ``endmacro`` of
+its ``autodoc`` macro give the option to the classes named in the list:
+
+.. code-block:: jinja
+
+   {%- if entry.ref in ["Boiler", "plant.Pump"] %}
+      :inherited-members:
+   {%- endif %}
+
+``folder.rst.jinja`` has the same macro. With
+:confval:`matlab_apidoc_separate`, the page of each file comes from
+``object.rst.jinja``, where the same lines go after the loop over ``options``,
+with ``ref`` in place of ``entry.ref``.
+
 With mtex's 18 pages by namespace, the setting took the build from 16 s
 to 34 s in shibuya and from 17 s to 35 s in furo, and the HTML folder from
 14 MB to 30 MB: every inherited member also gets its stable addresses.
@@ -186,9 +209,14 @@ A deep namespace
 
 A namespace six or seven levels deep is six or seven pages below the root
 page. A collapsed tree opens the chain of pages above the page, and the line
-of parent links shows the whole path. To reach such a page without walking
-down, use the MATLAB Folder Index, which lists every folder and namespace that
-a page describes, at any depth. The root page of the API pages links to it.
+of parent links shows the whole path. In shibuya, ``toctree_maxdepth`` 8
+reaches the files of a namespace six levels deep, each on a page of its own
+with :confval:`matlab_apidoc_separate`. For a namespace seven levels deep,
+give 9, and one more for each level below: else the tree stops at the
+namespace and marks no entry on the pages of its files. To reach such a page
+without walking down, use the MATLAB Folder Index, which lists every folder
+and namespace that a page describes, at any depth. The root page of the API
+pages links to it.
 
 A wide level
 ------------

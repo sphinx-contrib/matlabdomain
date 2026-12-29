@@ -96,9 +96,32 @@ build on each warning, as ``-W`` does. Read the Docs gives Sphinx no ``-n``: for
 a warning on each link that does not resolve there too, set ``nitpicky = True``
 in ``conf.py``.
 
+For a project without uv, write the docs dependencies into a file of
+requirements, ``docs/requirements.txt``, one on each line: the packages of the
+``pip install`` line that ``scmd quickstart`` printed. Read the Docs installs
+them in its step ``install``:
+
+.. code-block:: yaml
+
+   version: 2
+
+   build:
+     os: ubuntu-24.04
+     tools:
+       python: "3.13"
+
+   python:
+     install:
+       - requirements: docs/requirements.txt
+
+   sphinx:
+     configuration: docs/conf.py
+     fail_on_warning: true
+
 When the API pages are written in each build and not committed, write them
-before the build. The environment that uv synced is on the ``PATH`` of the
-steps that follow, so ``scmd`` is found:
+before the build. The step ``install`` comes before ``pre_build``, and the
+environment of the build is on the ``PATH`` of the steps that follow, so
+``scmd`` is found:
 
 .. code-block:: yaml
 
@@ -107,7 +130,8 @@ steps that follow, so ``scmd`` is found:
        pre_build:
          - scmd apidoc --conf-dir docs --quiet
 
-These lines go into the ``build`` of the file above, beside
-``create_environment`` and ``install``. :doc:`apidoc` describes the command.
+These lines go into the ``build`` of the file above: with uv beside
+``create_environment`` and ``install``, without uv beside ``os`` and
+``tools``. :doc:`apidoc` describes the command.
 
 .. _ghp-import: https://github.com/c-w/ghp-import

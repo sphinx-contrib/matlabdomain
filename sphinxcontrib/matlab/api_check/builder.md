@@ -25,7 +25,7 @@ A run of `sphinx-build -b matlab-api-check` has four steps:
 
 1. **`check_config`, at `builder-inited`.** It runs in every build. A wrong value of the check stops an API check build with `ConfigError`, and is one `mat.config` warning in any other build. Only an API check build reads the selection of files.
 2. **The pages are read**, as in any build: those that are new or changed, and those `domain` names at `env-get-outdated`. No page is written.
-3. **`finish`, the check.** It gives `rules` every file and sidecar doc of the index, and one outcome for each folder that could not be read. It writes `api-check.txt` and `api-check.json`, then logs the parse-stage warnings of the files no page renders, the unmatched entries and the findings, in that order.
+3. **`finish`, the check.** It gives `rules` every file and sidecar doc of the index, and one outcome for each folder that could not be read. It writes `api-check.txt` and `api-check.json`, then logs the parse-stage warnings of the files no page renders, the files and folders that fail the check without a finding, the unmatched entries and the findings, in that order.
 4. **`set_status`, at `build-finished`.** It sets the exit status to 1 when the report failed and the build raised nothing. Sphinx then prints its last lines, and the epilog when the status is 0.
 
 ```python
@@ -110,6 +110,7 @@ The `make.bat` that `sphinx-quickstart` writes passes only its first argument an
 9. **The two files.** `report.text()` is written to `<outdir>/<rules.REPORT_TXT>` and `report.json()` to `<outdir>/<rules.REPORT_JSON>`, as UTF-8 with `\n` line ends on every system; the output folder is made when it does not exist. They are written before anything of step 10, so no warning can keep them from being written.
 10. **The log**, in this order:
     - The parse-stage warnings of each file given to `check_file`: those of `loaded.warnings` whose `path` is the file's own, unless a page holds the file as rendered. `domain` reports those of rendered files at `env-updated`; so each is reported once, and none of a file that is not selected.
+    - Each of `report.unchecked`, the files and folders that fail the check without a finding: `reporting.warn(u.warning(), error=True)`. So the log names each reason the check failed, as the text report does.
     - Each of `report.unmatched`. With `matlab_api_check_ignore_unmatched` false: `reporting.warn(ProjectWarning(rules.SUBTYPE, u.message()), error=True)`. With it true: one line at info level, `<reporting.PREFIX> <u.message()> (ignored)`, which is no warning.
     - Each of `report.findings`, in that order: `reporting.warn(f.warning(), error=f.severity == "error")`.
 
@@ -138,7 +139,8 @@ Sphinx counts a record of error level among its warnings. `-W` never changes `fa
 - `rules.report` gets exactly one outcome for each file of the index, one for each sidecar doc and one for each folder that could not be read.
 - `ObjectStore.get` is called only for a file for which `before_parse` returned `None`, and for the class file of such a method file. A file that is not selected is parsed only as part of a selected file's class folder, or by the index for a class's properties, and none of its warnings is reported by this module.
 - The exit status is set to 1 by this module exactly when `Report.failed` is true and the build ended without an exception. It is never set to 0.
-- `suppress_warnings = ["mat.api_check"]` hides the records of the findings and of the unmatched entries. The reports and the status that `set_status` sets are the same with it. Sphinx's `-W` counts only the records that are logged, so with it a check with only warning findings exits with status 0 under `-W`.
+- `suppress_warnings = ["mat.api_check"]` hides the records of the findings, of the files and folders not checked, and of the unmatched entries. The reports and the status that `set_status` sets are the same with it. Sphinx's `-W` counts only the records that are logged, so with it a check with only warning findings exits with status 0 under `-W`.
+- The log holds one record at error level for each file or folder of `report.unchecked`, so a check that fails with no finding still names its reason in the log.
 - The log holds one record for each finding of the report, in the report's order, and a finding's record is at error level exactly when its severity is `error`.
 - A serial and a `-j` build, and a clean build and one that reads no page, write equal reports.
 - In a build of another builder the module reads no file, raises nothing and logs nothing but the `mat.config` warnings of the config messages.
@@ -157,13 +159,14 @@ Exceptions. Each is raised in an API check build only, at `builder-inited`: the 
 
 What is logged. The texts are `rules`' and `config`'s; this module words only ` (ignored)`.
 
-| Condition                                                            | Subtype                                                   | Message                                                                                                               | Location                                                   |
-| -------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| a config message, in a build of another builder (CH-CONFIG-10)       | `mat.config`                                              | as `config.bad_value` returns it: `<message> It is used only by the matlab-api-check builder; this build ignores it.` | none                                                       |
-| an unmatched entry, not ignored                                      | `mat.api_check`, as an error                              | `Unmatched.message()`                                                                                                 | none                                                       |
-| an unmatched entry, ignored                                          | none: an info line                                        | `[sphinxcontrib-matlabdomain] <Unmatched.message()> (ignored)`                                                        | none                                                       |
-| a finding                                                            | `mat.api_check`, as an error or a warning by its severity | `Finding.text()`                                                                                                      | `<path>:<line>`; `<path>:1` without a line (CHF-22, ready) |
-| a parse-stage warning of a file the check parsed and no page renders | its own                                                   | unchanged                                                                                                             | its own                                                    |
+| Condition                                                            | Subtype                                                   | Message                                                                                                                        | Location                                                   |
+| -------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- |
+| a config message, in a build of another builder (CH-CONFIG-10)       | `mat.config`                                              | as `config.bad_value` returns it: `<message> It is used only by the matlab-api-check builder; this build ignores it.`          | none                                                       |
+| a file or folder that fails the check without a finding              | `mat.api_check`, as an error                              | `Unchecked.message()`: `<reference>: is not parsed, so it is not checked [not_parsed]`, or `cannot be read` and `[unreadable]` | `<path>:1`                                                 |
+| an unmatched entry, not ignored                                      | `mat.api_check`, as an error                              | `Unmatched.message()`                                                                                                          | none                                                       |
+| an unmatched entry, ignored                                          | none: an info line                                        | `[sphinxcontrib-matlabdomain] <Unmatched.message()> (ignored)`                                                                 | none                                                       |
+| a finding                                                            | `mat.api_check`, as an error or a warning by its severity | `Finding.text()`                                                                                                               | `<path>:<line>`; `<path>:1` without a line (CHF-22, ready) |
+| a parse-stage warning of a file the check parsed and no page renders | its own                                                   | unchanged                                                                                                                      | its own                                                    |
 
 The warnings of the index stage are `domain`'s, at `builder-inited`; those of the pages are Sphinx's, as in any build.
 

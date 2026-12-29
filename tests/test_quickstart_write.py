@@ -847,8 +847,9 @@ def test_a_file_that_cannot_be_read_or_written_raises_oserror(tmp_path):
 
 def test_the_files_outside_and_the_line_of_gitattributes():
     assert OUTSIDE_FILES == ("pyproject.toml",)
-    # It covers make.bat alone: a .bat file of the project stays as it is.
-    assert GITATTRIBUTES_LINE == "make.bat text eol=crlf"
+    # It covers the make.bat beside it alone: a .bat file of the project, and
+    # a make.bat below the docs folder, stay as they are.
+    assert GITATTRIBUTES_LINE == "/make.bat text eol=crlf"
 
 
 # --- The docs dependencies ----------------------------------------------------------

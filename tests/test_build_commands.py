@@ -62,8 +62,13 @@ DOCTREE = frozenset({"-d", "--doctree-dir"})
 END = re.compile(r"^(?:\d?>|<|\||&&|;|#)")
 
 
-# ghp-import as a command, as COMMAND finds sphinx-build.
-GHP_IMPORT = re.compile(r"(?<![\w'`=/.-])ghp-import[ \t]+(.*)$", re.MULTILINE)
+# ghp-import as a command: on a line of its own, or as an inline literal
+# with arguments (``ghp-import -n ...``), which ends at the backtick. It may
+# be run by uvx (ghp-import@latest), from an environment (.venv/bin/ghp-import)
+# or as python -m ghp_import. A mention has no arguments: ``ghp-import``.
+GHP_IMPORT = re.compile(
+    r"(?<![\w'=.-])(?:ghp-import(?:@\S+)?|-m[ \t]+ghp_import)[ \t]+([^`\n]*)"
+)
 # The options of ghp-import that take a value.
 GHP_WITH_VALUE = frozenset(
     {
@@ -273,6 +278,14 @@ def test_the_publishing_page_has_a_ghp_import_command():
         pytest.param("ghp-import -n docs/_build/html # publish", id="comment"),
         pytest.param("ghp-import -n -p docs\\_build\\html", id="windows"),
         pytest.param("the `ghp-import` command", id="inline-literal"),
+        pytest.param("``ghp-import`` copies the folder", id="mention"),
+        pytest.param("`ghp-import`_ publishes it", id="link"),
+        pytest.param("https://github.com/c-w/ghp-import\n", id="url"),
+        pytest.param(
+            "On Windows: ``ghp-import -n -p docs\\_build\\html``.", id="inline-command"
+        ),
+        pytest.param("uvx ghp-import@latest -n docs/_build/html", id="uvx-version"),
+        pytest.param("python -m ghp_import -n docs/_build/html", id="module"),
     ],
 )
 def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
@@ -291,6 +304,26 @@ def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
         pytest.param("ghp-import -n -b _build/html", "HTML folder", id="value"),
         pytest.param("ghp-import -p -f docs/_build/html", "give -n", id="no-n"),
         pytest.param("ghp-import -c x.org docs/_build/html", "give -n", id="cname"),
+        pytest.param(
+            "On Windows: ``ghp-import -p -f docs\\_build``.",
+            "HTML folder",
+            id="inline-literal",
+        ),
+        pytest.param(
+            "Run `ghp-import -p -f docs/_build`.", "HTML folder", id="inline-markdown"
+        ),
+        pytest.param(
+            "uvx ghp-import@latest -p -f docs/_build", "HTML folder", id="uvx-version"
+        ),
+        pytest.param(
+            ".venv/bin/ghp-import -p -f docs/_build", "HTML folder", id="environment"
+        ),
+        pytest.param(
+            ".venv\\Scripts\\ghp-import -n docs\\_build", "HTML folder", id="scripts"
+        ),
+        pytest.param(
+            "python -m ghp_import -p -f docs/_build", "HTML folder", id="module"
+        ),
     ],
 )
 def test_a_ghp_import_command_that_breaks_the_rule_fails(text, message):

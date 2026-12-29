@@ -204,7 +204,12 @@ The steps:
 
        uv venv /tmp/rc
        uv pip install --python /tmp/rc "sphinxcontrib-matlabdomain==1.0.0rc1"
-       /tmp/rc/bin/python -c "import sphinxcontrib.matlab"
+       uv run --no-project --python /tmp/rc python -I -c "import sphinxcontrib.matlab"
+
+   The third line runs the environment's Python on every system, where Windows
+   has ``Scripts`` in place of ``bin``. ``-I`` keeps the working folder off
+   ``sys.path``: without it, in the repository root, the line imports the
+   checkout and not the release.
 
    GitHub shows the release, as a pre-release for a candidate. In Zenodo, check
    that the release arrived as a new version of the record. After the release,

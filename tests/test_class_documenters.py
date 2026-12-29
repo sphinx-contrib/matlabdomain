@@ -1035,6 +1035,14 @@ def _only_inherited(auto: str, path: str) -> str:
             "finds nothing: a MATLAB name holds no / and no file extension, and a path "
             "starts with /, ./ or ../; write C.other [mat.not_found]",
         ),
+        # Also in a directive that takes no member.
+        (
+            {},
+            ".. mat:autofunction:: {}(k)\n",
+            "D.m.other",
+            "finds nothing: a MATLAB name holds no / and no file extension, and a path "
+            "starts with /, ./ or ../; write C.other [mat.not_found]",
+        ),
         # Of a property and a method, the name in a hint is the one's that the
         # directive takes by it; the other has its path.
         *(
