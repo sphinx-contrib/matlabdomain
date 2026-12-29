@@ -58,6 +58,7 @@ from sphinxcontrib.matlab.quickstart.write import (
     missing_lines,
     pip_lines,
     printable,
+    remove_lines,
     render,
     requirements,
     run_uv,
@@ -679,9 +680,21 @@ def test_the_plain_makefile_runs_with_gnu_make_and_no_uv(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
-def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
-    """The ``SPHINXOPTS`` form of the API check guide, through this make.bat."""
-    docs = comma_project(tmp_path)
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "project",
+        # As a OneDrive folder named after an organization: cmd.exe reads an &
+        # outside quotes as the start of another command.
+        "OneDrive - A & B & C",
+    ],
+)
+def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path, folder):
+    """The ``SPHINXOPTS`` form of the API check guide, through this make.bat.
+
+    It is called from another folder, and changes to its own first.
+    """
+    docs = comma_project(tmp_path / folder)
     context = replace(
         CONTEXT,
         root="../src",
@@ -694,13 +707,14 @@ def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
     put(docs, render(context))
     set_options = guide_commands("make.bat, from cmd.exe")[0]
     assert set_options.startswith("set SPHINXOPTS=")
-    (docs / "run.bat").write_text(
-        f"@{set_options}\n@.\\make.bat matlab-api-check\n", encoding="ascii"
+    (tmp_path / "run.bat").write_text(
+        f'@{set_options}\n@call "{docs}\\make.bat" matlab-api-check\n',
+        encoding="ascii",
     )
     env = {**shell_env(), "NoDefaultCurrentDirectoryInExePath": "1"}
     done = subprocess.run(
         ["cmd", "/d", "/c", ".\\run.bat"],
-        cwd=docs,
+        cwd=tmp_path,
         env=env,
         capture_output=True,
         text=True,
@@ -838,11 +852,52 @@ def test_missing_and_appended_lines(tmp_path, name, before, lines, missing, afte
     assert missing_lines(path, lines) == ()
 
 
+@pytest.mark.parametrize(
+    ("name", "before", "lines", "removed", "after"),
+    [
+        pytest.param(".gitignore", None, ["a"], (), None, id="no-file"),
+        pytest.param(".gitignore", b"x\n", ["a"], (), b"x\n", id="not-there"),
+        pytest.param(".gitignore", b"x\na\ny\n", ["a"], ("a",), b"x\ny\n", id="lf"),
+        pytest.param(
+            ".gitignore", b"x\r\na\r\ny\r\n", ["a"], ("a",), b"x\r\ny\r\n", id="crlf"
+        ),
+        pytest.param(".gitignore", b"x\na", ["a"], ("a",), b"x\n", id="no-last-end"),
+        # Each copy goes; a line that is only the same as git reads it too.
+        pytest.param(
+            ".gitignore", b"a\nx\na  \n", ["a", "b"], ("a",), b"x\n", id="twice"
+        ),
+        # A space before a pattern is part of it.
+        pytest.param(".gitignore", b" a\n", ["a"], (), b" a\n", id="space-before"),
+        pytest.param(
+            ".gitignore",
+            b"\xef\xbb\xbfa\nx\n",
+            ["a"],
+            ("a",),
+            b"\xef\xbb\xbfx\n",
+            id="bom",
+        ),
+        # Git ends a line at LF alone.
+        pytest.param(".gitignore", b"x\ra\n", ["a"], (), b"x\ra\n", id="lone-cr"),
+        pytest.param(
+            ".gitattributes", b"a   b\nx\n", ["a b"], ("a b",), b"x\n", id="attributes"
+        ),
+    ],
+)
+def test_removed_lines(tmp_path, name, before, lines, removed, after):
+    path = tmp_path / name
+    if before is not None:
+        path.write_bytes(before)
+    assert remove_lines(path, lines) == removed
+    assert (path.read_bytes() if path.exists() else None) == after
+
+
 def test_a_file_that_cannot_be_read_or_written_raises_oserror(tmp_path):
     with pytest.raises(OSError):
         missing_lines(tmp_path, ["a"])
     with pytest.raises(OSError):
         append_lines(tmp_path, ["a"])
+    with pytest.raises(OSError):
+        remove_lines(tmp_path, ["a"])
 
 
 def test_the_files_outside_and_the_line_of_gitattributes():

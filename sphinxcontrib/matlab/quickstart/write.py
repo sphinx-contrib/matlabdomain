@@ -10,10 +10,11 @@ nothing and prints nothing: ``quickstart.command`` says what to write, whether
 this is a dry run and which commands to run.
 """
 
+import codecs
 import json
 import shutil
 import subprocess
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 from types import MappingProxyType
@@ -317,15 +318,67 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     except FileNotFoundError:
         data = b""
     text = data.decode("utf-8-sig", errors="surrogateescape")
-    # As git reads it: lines end at LF, a CR before it dropped. In .gitignore
-    # spaces at the end do not count, and a space before a pattern is part of
-    # it; in .gitattributes, spaces, tabs and CRs part the words of a line.
-    found = [line.removesuffix("\r") for line in text.split("\n")]
+    # As git reads it: lines end at LF, a CR before it dropped.
+    key = _line_key(path)
+    have = {key(line.removesuffix("\r")) for line in text.split("\n")}
+    return tuple(line for line in lines if key(line) not in have)
+
+
+def remove_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
+    """Remove the whole lines of a file that are one of ``lines``.
+
+    Parameters
+    ----------
+    path : Path
+        The file; one that does not exist holds no line.
+    lines : Sequence of str
+        The lines to remove, compared as `missing_lines` compares them.
+
+    Returns
+    -------
+    tuple of str
+        Those of ``lines`` that the file held, in their order. The file is
+        written only when it held one; its other bytes stay as they were.
+
+    Raises
+    ------
+    OSError
+        When the file exists and cannot be read or written.
+    """
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return ()
+    key = _line_key(path)
+    wanted = {key(line) for line in lines}
+    bom = codecs.BOM_UTF8 if data.startswith(codecs.BOM_UTF8) else b""
+    # As git reads it: lines end at LF, and only there.
+    raws = [part + b"\n" for part in data.removeprefix(bom).split(b"\n")]
+    raws[-1] = raws[-1].removesuffix(b"\n")
+    kept: list[bytes] = []
+    found: set[tuple[str, ...] | str] = set()
+    for raw in raws:
+        line = raw.removesuffix(b"\n").removesuffix(b"\r")
+        line_key = key(line.decode("utf-8", errors="surrogateescape"))
+        if raw and line_key in wanted:
+            found.add(line_key)
+        else:
+            kept.append(raw)
+    if found:
+        path.write_bytes(bom + b"".join(kept))
+    return tuple(line for line in lines if key(line) in found)
+
+
+def _line_key(path: Path) -> Callable[[str], tuple[str, ...] | str]:
+    """Return what makes two lines of a git file the same line, as git reads it.
+
+    In ``.gitignore`` spaces at the end do not count, and a space before a
+    pattern is part of it; in ``.gitattributes``, spaces, tabs and CRs part
+    the words of a line.
+    """
     if path.name == ".gitignore":
-        have = {line.rstrip(" ") for line in found}
-        return tuple(line for line in lines if line not in have)
-    have = {_words(line) for line in found}
-    return tuple(line for line in lines if _words(line) not in have)
+        return lambda line: line.rstrip(" ")
+    return _words
 
 
 def _words(line: str) -> tuple[str, ...]:
