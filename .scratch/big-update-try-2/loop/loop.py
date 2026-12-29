@@ -63,7 +63,7 @@ STATUS_WORDS = {"closed": "closed", "open": "still open", "disputed": "disputed"
 # Hours after which a label that waits for the reviewer is reported, and after
 # which a claim of the author's side is offered again. A step that brings a
 # head up to date is short; a claim on it holds only as long as its head.
-STALE_HOURS = {REQUESTED: 2, RUNNING: 8}
+STALE_HOURS = {REQUESTED: 6, RUNNING: 8}
 CLAIM_HOURS = {"start": 24, "merge-base": 2, "retarget": 2}
 DEFAULT_CLAIM_HOURS = 6
 

@@ -306,13 +306,13 @@ def test_last_pass_names_the_pass_of_the_last_round(reviews, threads, found):
 
 
 def test_pull_step_reports_a_round_that_did_not_start():
-    fresh = {loop.REQUESTED: "2026-12-20T11:00:00Z"}
+    fresh = {loop.REQUESTED: "2026-12-20T07:00:00Z"}
     assert step(labels=[loop.REQUESTED], labeled=fresh)["wait"] == "reviewer"
-    old = {loop.REQUESTED: "2026-12-20T09:00:00Z"}
+    old = {loop.REQUESTED: "2026-12-20T05:00:00Z"}
     late = step(labels=[loop.REQUESTED], labeled=old)
     assert late["do"] == "tell-maintainer"
-    assert "3 hours" in late["why"]
-    running = {loop.RUNNING: "2026-12-20T09:00:00Z"}
+    assert "7 hours" in late["why"]
+    running = {loop.RUNNING: "2026-12-20T05:00:00Z"}
     assert step(labels=[loop.RUNNING], labeled=running)["wait"] == "reviewer"
 
 
