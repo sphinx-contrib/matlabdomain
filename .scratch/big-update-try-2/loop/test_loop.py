@@ -601,16 +601,101 @@ class FakeGitHub:
     def resolve(self, thread_id: str) -> None:
         next(t for t in self.pull.threads if t.id == thread_id).resolved = True
 
-    def run(self, *argv: str, cwd: Path | None = None, stdin: str | None = None) -> str:
+    def run(
+        self,
+        *argv: str,
+        cwd: Path | None = None,
+        stdin: str | None = None,
+        posts: bool = False,
+    ) -> str:
         if argv[0] == "git" and self.real_git:
             return self.real_run(*argv, cwd=cwd, stdin=stdin)
         if "reviews" in argv[2]:
+            assert posts
             review = json.loads(stdin or "")
             self.pull.reviews.append((review["body"], review["commit_id"]))
             for number, item in enumerate(review["comments"]):
                 self.pull.threads.append(thread(item["body"], name=f"N{number}"))
             self.posted.append(f"review {review['body'].splitlines()[0]}")
         return ""
+
+
+LOST = 'Post "https://api.github.com/graphql": read tcp: connection reset by peer'
+UNREACHED = 'Post "https://api.github.com/graphql": dial tcp: connection refused'
+
+
+@pytest.mark.parametrize(
+    ("argv", "error", "posts", "tries"),
+    [
+        (("gh", "api", "x"), "gh: Bad Gateway (HTTP 502)", False, 4),
+        (("gh", "api", "x"), "unexpected EOF", False, 4),
+        (("gh", "api", "x"), "net/http: TLS handshake timeout", False, 4),
+        (("gh", "api", "x"), "wsarecv: An existing connection was forcibly closed "
+         "by the remote host.", False, 4),
+        (("gh", "api", "x"), LOST, False, 4),
+        (("gh", "api", "x"), LOST, True, 1),
+        (("gh", "api", "x"), "gh: Bad Gateway (HTTP 502)", True, 1),
+        (("gh", "api", "x"), UNREACHED, True, 4),
+        (("gh", "api", "x"), "error connecting to api.github.com", True, 4),
+        (("gh", "api", "x"), "gh: Not Found (HTTP 404)", False, 1),
+        (("gh", "api", "x"), "gh: Bad credentials (HTTP 401)", False, 1),
+        (("git", "fetch", "up"), "Could not resolve host: github.com", False, 4),
+        (("git", "fetch", "up"), "The requested URL returned error: 503", False, 4),
+        (("git", "fetch", "up"), "The requested URL returned error: 403", False, 1),
+        (("git", "worktree", "add"), "connection timed out", False, 1),
+    ],
+)  # fmt: skip
+def test_run_tries_github_again_when_the_failure_passes(
+    monkeypatch, capsys, argv, error, posts, tries
+):
+    calls, slept = [], []
+
+    def fails(*args: object, **_options: object) -> subprocess.CompletedProcess:
+        calls.append(args)
+        return subprocess.CompletedProcess(argv, 1, "", error)
+
+    monkeypatch.setattr(loop.subprocess, "run", fails)
+    monkeypatch.setattr(loop.time, "sleep", slept.append)
+    with pytest.raises(loop.LoopError, match="failed: "):
+        loop.run(*argv, posts=posts)
+    assert len(calls) == tries
+    assert slept == list(loop.GITHUB_WAITS[: tries - 1])
+    assert capsys.readouterr().err.count("trying again") == tries - 1
+
+
+def test_run_returns_what_a_later_try_printed(monkeypatch):
+    results = [(1, "", "gh: Bad Gateway (HTTP 502)"), (0, "ok", "")]
+    sent = []
+
+    def run(argv: tuple[str, ...], **options: object) -> subprocess.CompletedProcess:
+        sent.append(options["input"])
+        return subprocess.CompletedProcess(argv, *results.pop(0))
+
+    monkeypatch.setattr(loop.subprocess, "run", run)
+    monkeypatch.setattr(loop.time, "sleep", lambda _seconds: None)
+    assert loop.run("gh", "api", "x", stdin="body") == "ok"
+    assert sent == ["body", "body"]
+
+
+def test_only_what_adds_a_text_is_sent_as_a_post(monkeypatch):
+    sent = []
+
+    def run(*argv: str, posts: bool = False, **_options: object) -> str:
+        sent.append((argv[1:3], posts))
+        return '{"data": {}}'
+
+    monkeypatch.setattr(loop, "run", run)
+    loop.set_label(pull(), loop.CLEAN)
+    loop.resolve_thread("T1")
+    loop.post_comment(381, "text")
+    loop.post_reply("T1", "text", resolve=True)
+    assert sent == [
+        (("api", "-X"), False),
+        (("api", "graphql"), False),
+        (("pr", "comment"), True),
+        (("api", "graphql"), True),
+        (("api", "graphql"), False),
+    ]
 
 
 def agent_that_writes(files: dict[str, object]) -> list[str]:

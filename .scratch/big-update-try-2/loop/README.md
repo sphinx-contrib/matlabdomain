@@ -97,6 +97,8 @@ Set it up once. For Claude Code on Windows, follow [setup-windows-claude.md](set
 
 A run that finds a round in progress ends at once. Failures are in `reviewer.log`.
 
+A call to GitHub that fails for a reason that passes, such as a lost connection or a fault on GitHub's side, is tried again after 5, 20 and 60 seconds, on both systems. A review, a reply or a comment is tried again only when the call never reached GitHub, so that none is posted twice.
+
 To stop the loop: `schtasks /Change /TN "matlabdomain review loop" /DISABLE`. A PR that holds `review:running` is taken up again when the loop is back.
 
 ### Claude Code as the reviewer
