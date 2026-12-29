@@ -537,6 +537,11 @@ def test_make_bat_checks_its_program():
     assert "The 'uv' command was not found" in uv
     assert "exit /b 1" in plain and "exit /b 1" in uv
     assert "call " not in plain
+    # call only where a command follows: it would expand a % of SPHINXOPTS again.
+    assert "call %" not in uv
+    generate = text(render(replace(CONTEXT, uv=True, generate=True)), "make.bat")
+    assert generate.count("call %") == 1
+    assert "call %APIDOC% --conf-dir %SOURCEDIR% --quiet" in generate
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
@@ -545,7 +550,9 @@ def test_make_bat_of_uv_runs_a_uv_that_is_a_batch_file(tmp_path, found):
     """A batch file gives control back only to ``call``; ``program`` writes one.
 
     With the API pages written first, both commands run, and the batch file
-    that called make.bat goes on after it, with its exit code.
+    that called make.bat goes on after it, with its exit code. A ``%`` and a
+    ``^`` in quotes of ``SPHINXOPTS`` reach Sphinx as they are: a ``call`` on
+    the build would read them a second time.
     """
     bin_, log, docs = tmp_path / "bin", tmp_path / "log.txt", tmp_path / "docs"
     if found:
@@ -557,7 +564,12 @@ def test_make_bat_of_uv_runs_a_uv_that_is_a_batch_file(tmp_path, found):
         f'@call "{docs}\\make.bat" html\n@echo rc=%ERRORLEVEL%\n', encoding="ascii"
     )
     system = os.path.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32")
-    env = {**shell_env(), "PATH": f"{bin_}{os.pathsep}{system}"}
+    options = '-D "html_title=x^2 tools 100% MATLAB" -D html_last_updated_fmt=%Y-%m-%d'
+    env = {
+        **shell_env(),
+        "PATH": f"{bin_}{os.pathsep}{system}",
+        "SPHINXOPTS": options,
+    }
     done = subprocess.run(
         ["cmd", "/d", "/c", ".\\run.bat"],
         cwd=tmp_path,
@@ -575,7 +587,15 @@ def test_make_bat_of_uv_runs_a_uv_that_is_a_batch_file(tmp_path, found):
     run = ["run", "--frozen", "--group", "docs"]
     assert recorded(log) == [
         [[*run, "scmd", "apidoc", "--conf-dir", ".", "--quiet"], str(docs)],
-        [[*run, "sphinx-build", "-M", "html", ".", "_build"], str(docs)],
+        [
+            [
+                *run,
+                *("sphinx-build", "-M", "html", ".", "_build"),
+                *("-D", "html_title=x^2 tools 100% MATLAB"),
+                *("-D", "html_last_updated_fmt=%Y-%m-%d"),
+            ],
+            str(docs),
+        ],
     ]
 
 

@@ -41,26 +41,25 @@ if "%1" == "apidoc" goto apidoc
 if "%1" == "apidoc-check" goto apidoc_check
 if "%1" == "livehtml" goto livehtml
 
-REM call: uv may be a batch file, which gives control back only to a call.
-REM Not on livehtml, the last command: call would expand the % of its folder
-REM a second time.
-
 REM The API pages are not committed: write them first.
+REM call: uv may be a batch file, which gives control back only to a call.
+REM Only here, where a command follows: call reads the line a second time,
+REM so it would expand each % of SPHINXOPTS and O again.
 call %APIDOC% --conf-dir %SOURCEDIR% --quiet
 if errorlevel 1 goto end
-call %SPHINXBUILD% -M %1 %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
+%SPHINXBUILD% -M %1 %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
 goto end
 
 :help
-call %SPHINXBUILD% -M help %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
+%SPHINXBUILD% -M help %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
 goto end
 
 :apidoc
-call %APIDOC% --conf-dir %SOURCEDIR%
+%APIDOC% --conf-dir %SOURCEDIR%
 goto end
 
 :apidoc_check
-call %APIDOC% --conf-dir %SOURCEDIR% --check
+%APIDOC% --conf-dir %SOURCEDIR% --check
 goto end
 
 :livehtml
