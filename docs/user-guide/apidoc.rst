@@ -117,6 +117,9 @@ A directive names its file by the MATLAB name where the search path finds the
 file by it: ``.. mat:autofunction:: geom.scale``. It has the path of a file that
 another one shadows, of one in a folder off the path, and of one in a
 ``private`` folder: ``.. mat:autofunction:: /old/scale.m``. With
+``matlab_apidoc_group = "folder"`` so has a file with a file of its name in the
+``private`` folder beside it, since in that folder the name finds the private
+file. With
 :confval:`matlab_warn_shadowed` on, the name of a file that shadows another one
 gives a ``mat.shadowed`` warning on its API page too, until one of the two is
 renamed, excluded or off the search path. Do not set a current
@@ -365,7 +368,8 @@ title of your own:
 
 Every page must be in a toctree, or a build warns: a template for a namespace or
 a folder lists ``children``, ``parts`` where ``part`` is ``None``, and with
-``separate`` the ``docname`` of each file. A template written for a development
+``separate`` the ``docname`` of each file. One for a folder also lists the
+``docname`` of each of ``sidecars``. A template written for a development
 version of 1.0 with ``page`` and ``pages`` ends the run with ``'page' is
 undefined``: write ``part is none`` for ``page == 1``, ``parts`` for ``pages >
 1``, and add the toctrees of ``children`` and ``parts``.

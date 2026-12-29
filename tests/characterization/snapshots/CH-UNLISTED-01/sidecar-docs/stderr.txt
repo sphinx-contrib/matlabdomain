@@ -1,0 +1,1 @@
+scmd unlisted-folders: 1 folder in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in docs/conf.py.

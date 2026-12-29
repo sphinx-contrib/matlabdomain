@@ -127,13 +127,16 @@ A long list
 -----------
 
 A list of hundreds of folders is easier to keep in a file of its own. Paste what
-MATLAB prints into ``search_path.txt`` beside ``conf.py``, and read it there:
+MATLAB prints into ``search_path.txt`` beside ``conf.py``, and read it there. The
+file is UTF-8; ``utf-8-sig`` reads it also when it starts with the byte order
+mark that some Windows tools write:
 
 .. code-block:: python
 
    from pathlib import Path
 
-   _lines = Path(__file__).with_name("search_path.txt").read_text(encoding="utf-8")
+   _file = Path(__file__).with_name("search_path.txt")
+   _lines = _file.read_text(encoding="utf-8-sig")
    matlab_src_search_path = [
        line.strip(' ",') for line in _lines.splitlines() if line.strip()
    ]

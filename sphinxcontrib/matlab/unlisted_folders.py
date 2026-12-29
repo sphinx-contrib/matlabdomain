@@ -2,7 +2,8 @@
 
 It reads ``conf.py``, walks the project root and prints, as lines to paste
 into ``matlab_src_search_path`` or ``matlab_src_off_path_folders``, each
-folder that holds MATLAB code and is in neither list. It writes nothing, needs
+folder that holds MATLAB code, or sidecar docs of the suffixes that
+``matlab_src_sidecar_suffixes`` sets, and is in neither list. It writes nothing, needs
 no MATLAB, and no build runs it. Its exit code tells a CI job whether the
 lists are complete.
 """
@@ -13,6 +14,7 @@ import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+from typing import TextIO
 
 from sphinx.config import Config
 from sphinx.errors import ConfigError
@@ -41,6 +43,8 @@ from sphinxcontrib.matlab.walk import (
 PREFIX = "[scmd unlisted-folders]"
 """What the messages of this command start with."""
 
+_EXCLUDE = "matlab_src_exclude_patterns"
+
 _RUNS = frozenset({matlab_config.Run.UNLISTED_FOLDERS})
 
 
@@ -50,13 +54,15 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         allow_abbrev=False,
         description=(
             "Print each folder below matlab_src_code_project_root that holds "
-            "MATLAB code and is in neither matlab_src_search_path nor "
-            "matlab_src_off_path_folders, as a line to paste into one of them. "
-            "What matlab_src_exclude_patterns matches is not printed."
+            "MATLAB code, or sidecar docs of matlab_src_sidecar_suffixes, and is "
+            "in neither matlab_src_search_path nor matlab_src_off_path_folders, "
+            "as a line to paste into one of them. What "
+            "matlab_src_exclude_patterns matches is not printed."
         ),
         epilog=(
             "Exit codes: 0 when every such folder is listed, 1 when the command "
-            "prints some, 2 for an error. Every setting comes from conf.py."
+            "prints some or a folder cannot be read, 2 for an error. Every "
+            "setting comes from conf.py."
         ),
     )
     parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
@@ -69,9 +75,12 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
 
 def _settings(
-    conf: Config, source: Path, file_types: FileTypes
+    conf: Config, folder: Path, file_types: FileTypes
 ) -> tuple[tuple[ProjectWarning, ...], ProjectSettings]:
-    """Check what the command uses; return its settings, or raise ConfigError."""
+    """Check what the command uses; return its settings, or raise ConfigError.
+
+    ``folder`` is the folder of ``conf.py`` as given.
+    """
     rows = matlab_config.table(file_types)
     warnings = (
         *matlab_config.check_start(conf, rows, _RUNS),
@@ -79,6 +88,14 @@ def _settings(
     )
     if conf.matlab_src_code_project_root is None:
         raise ConfigError("matlab_src_code_project_root is required in conf.py.")
+    if conf[SEARCH_PATH_SETTING] is None:
+        # Not config's error, whose MATLAB code this command does not need.
+        raise ConfigError(
+            f"{SEARCH_PATH_SETTING} is required with matlab_src_code_project_root. "
+            f"For the first lists, set {SEARCH_PATH_SETTING} = [] in "
+            f"{(folder / 'conf.py').as_posix()} and run the command again."
+        )
+    source = Path(os.path.abspath(folder))
     return warnings, matlab_config.project_settings(conf, source, file_types)
 
 
@@ -91,14 +108,15 @@ def _accepted(folder: PathReference) -> bool:
     return True
 
 
-def _say(line: str) -> None:
-    """Print a line on stdout; escape what its encoding cannot hold.
+def _say(line: str, stream: TextIO | None = None) -> None:
+    """Print a line on stdout, or ``stream``; escape what it cannot hold.
 
-    The line holds a Python string in quotes, so such an escape reads back as
-    the same name.
+    A line of a folder holds a Python string in quotes, so such an escape
+    reads back as the same name.
     """
-    encoding = getattr(sys.stdout, "encoding", None) or "utf-8"
-    print(line.encode(encoding, "backslashreplace").decode(encoding))
+    stream = sys.stdout if stream is None else stream
+    encoding = getattr(stream, "encoding", None) or "utf-8"
+    print(line.encode(encoding, "backslashreplace").decode(encoding), file=stream)
 
 
 def main(
@@ -130,7 +148,7 @@ def main(
             raise ConfigError(f"'{folder.as_posix()}' has no conf.py.")
         with count_warnings():
             conf = read_conf(folder, file_types)
-        found, settings = _settings(conf, source, file_types)
+        found, settings = _settings(conf, folder, file_types)
     except (ConfigError, FileTypeError) as error:
         return fail(prog, str(error))
     with count_warnings(conf.suppress_warnings):
@@ -145,12 +163,19 @@ def main(
     ]
     for line in lines:
         _say(line)
-    if not lines:
-        return EXIT_OK
-    print(
-        f"{prog}: {counted(len(lines), 'folder')} with MATLAB code in no list; "
-        f"paste the lines into {SEARCH_PATH_SETTING} or {OFF_PATH_SETTING} in "
-        f"{(folder / 'conf.py').as_posix()}.",
-        file=sys.stderr,
-    )
-    return EXIT_PROBLEMS
+    if lines:
+        print(
+            f"{prog}: {counted(len(lines), 'folder')} in no list; "
+            f"paste the lines into {SEARCH_PATH_SETTING} or {OFF_PATH_SETTING} in "
+            f"{(folder / 'conf.py').as_posix()}.",
+            file=sys.stderr,
+        )
+    # What is below a folder that cannot be read is not known, so the lists
+    # may lack a folder: the run fails, as the API check does.
+    for each in unlisted.unreadable:
+        _say(
+            f"{prog}: {each} cannot be read, so the folders below it are not "
+            f"known; make it readable, or exclude it in {_EXCLUDE}.",
+            sys.stderr,
+        )
+    return EXIT_PROBLEMS if lines or unlisted.unreadable else EXIT_OK

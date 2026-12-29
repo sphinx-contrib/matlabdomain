@@ -611,6 +611,22 @@ def ignored(root, *paths):
     return set(found.stdout.decode("utf-8").split("\0")) - {""}
 
 
+def with_crlf(root, *paths):
+    """Return the paths that git gives ``eol=crlf`` in ``root``, as written."""
+    found = subprocess.run(
+        ["git", "check-attr", "-z", "--stdin", "eol"],
+        cwd=root,
+        input="\0".join(paths).encode("utf-8"),
+        capture_output=True,
+        check=True,
+    )
+    # Each path gives three parts, each ended by a NUL: the path, the
+    # attribute and its value.
+    parts = found.stdout.decode("utf-8").split("\0")[:-1]
+    pairs = zip(parts[::3], parts[2::3], strict=True)
+    return {path for path, value in pairs if value == "crlf"}
+
+
 def changed_paths(root):
     """Return what ``git status`` shows in ``root``, each untracked file too."""
     found = subprocess.run(
@@ -649,7 +665,7 @@ def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs):
     for line in (
         f"{verb} {docs}/.gitignore: /_build/\n",
         f"{verb} {docs}/.gitignore: /API/\n",
-        f"{verb} {docs}/.gitattributes: make.bat text eol=crlf\n",
+        f"{verb} {docs}/.gitattributes: /make.bat text eol=crlf\n",
     ):
         assert line in out
     assert not (root / ".gitignore").exists()
@@ -658,6 +674,10 @@ def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs):
     others = ("API/x.rst", "_build/x.html", f"{docs}/x/API/x.rst")
     expected = set() if dry_run else {pages, built}
     assert ignored(root, pages, built, *others) == expected
+    # The make.bat of the docs folder alone gets CRLF, not one below it.
+    make_bat = f"{docs}/make.bat"
+    below = (f"{docs}/x/make.bat", "make.bat")
+    assert with_crlf(root, make_bat, *below) == (set() if dry_run else {make_bat})
     # Git shows the docs folder alone: build.bat is left as it was committed.
     changed = changed_paths(root)
     assert "build.bat" not in changed
@@ -686,7 +706,7 @@ def made_up_uv(tmp_path, monkeypatch, status=0):
         (
             "batch-uv",
             "uv is a batch file here, and cmd.exe would read the < and > of its "
-            "arguments; run:\n",
+            "arguments; run in cmd.exe, where the quotes keep them:\n",
         ),
         # uv would look for a pyproject.toml above ROOT and edit that one.
         ("no-pyproject", "Install the docs dependencies:\n  uv init --bare\n"),
@@ -883,13 +903,14 @@ def test_the_windows_commands_of_the_report(root, capsys):
     assert run("-q") == EXIT_OK
     out = capsys.readouterr().out
     targets = [".\\make.bat clean", ".\\make.bat html"]
+    called = [f"call {target}" for target in targets]
     checks = [".\\make.bat apidoc-check", ".\\make.bat matlab-api-check"]
     assert windows_commands(out, "cmd") == [
         "set SPHINXOPTS=-n",
-        *targets,
+        *called,
         "set SPHINXOPTS=",
         "set SPHINXOPTS=-n -W",
-        *targets,
+        *called,
         "set SPHINXOPTS=",
         *checks,
     ]
@@ -914,8 +935,9 @@ def test_the_windows_commands_of_the_report_run(root, capsys, shell):
     )
     docs = root / "docs"
     if shell == "cmd":
-        # A batch file goes on after a batch file it calls only with call; a
-        # command typed at the prompt does.
+        # A batch file goes on after a batch file it starts only with call.
+        # The builds have it as printed; the lines "On Windows:", which are
+        # for PowerShell too, get it here.
         lines = [
             f"call {line}" if line.startswith(".\\") else line for line in commands
         ]
@@ -988,10 +1010,13 @@ def _saved_text(root, monkeypatch):
         (False, "same", "", True),
         # As a Windows checkout gives a committed file: the same answers.
         (False, "crlf", "", True),
+        # As Windows PowerShell 5.1 writes UTF-8: the same answers.
+        (False, "bom", "", True),
         (False, "other", "", False),
         (False, "other", "n", False),
         (False, "other", "y", True),
         (True, "same", "", True),
+        (True, "bom", "", True),
         (True, "other", "", False),
         (True, "other", "YES", True),
     ],
@@ -999,10 +1024,12 @@ def _saved_text(root, monkeypatch):
         "new",
         "same",
         "same-with-crlf",
+        "same-with-bom",
         "other-default-no",
         "other-no",
         "other-yes",
         "answers-same",
+        "answers-same-with-bom",
         "answers-other-no",
         "answers-other-yes",
     ],
@@ -1017,6 +1044,7 @@ def test_saving_over_an_answers_file(
         None: None,
         "same": text,
         "crlf": text.replace("\n", "\r\n"),
+        "bom": "\ufeff" + text.replace("\n", "\r\n"),
         "other": text + "# mine\n",
     }[before]
     if content is not None:
@@ -1048,17 +1076,23 @@ def test_a_file_that_cannot_be_written(root, capsys, name, argv):
 
 
 @pytest.mark.parametrize(
-    ("name", "more"),
-    [("no/such.toml", ()), ("f.m/a.toml", ()), ("folder", ("y",))],
+    ("name", "reason"),
+    [
+        ("no/such.toml", " ("),
+        ("f.m/a.toml", " ("),
+        ("folder", ": it is a folder."),
+    ],
     ids=["missing", "below-a-file", "a-folder"],
 )
-def test_an_answers_file_that_cannot_be_written(root, monkeypatch, capsys, name, more):
-    # A folder cannot be read either: it is asked for, as a file with other content.
+def test_an_answers_file_that_cannot_be_written(
+    root, monkeypatch, capsys, name, reason
+):
+    # A folder is not offered to be written over: no question follows the name.
     (root / "folder").mkdir()
-    asked = replies(monkeypatch, *[""] * 11, "y", name, *more)
+    replies(monkeypatch, *[""] * 11, "y", name)
     assert run("-n") == EXIT_PROBLEMS
-    assert "cannot write " in capsys.readouterr().err
-    assert any("exists; write it over?" in question for question in asked) is bool(more)
+    file = os.path.abspath(root / name)
+    assert f"cannot write {Path(file).as_posix()}{reason}" in capsys.readouterr().err
 
 
 def test_output_that_stdout_cannot_encode(tmp_path, monkeypatch):

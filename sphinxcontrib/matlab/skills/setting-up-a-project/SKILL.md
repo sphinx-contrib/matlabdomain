@@ -148,7 +148,7 @@ The command writes `<docs>/conf.py`, `index.rst`, `_static/`, `Makefile`,
 `make.bat`, `BUILDING_DOCS.md` (unless `guide = false`) and the API pages in
 `<docs>/API`, and `<docs>/.gitignore` (`/_build/`, and `/API/` with
 `api_pages = "generate"`) and `<docs>/.gitattributes`
-(`make.bat text eol=crlf`). Outside `<docs>` it changes only
+(`/make.bat text eol=crlf`). Outside `<docs>` it changes only
 `pyproject.toml`, through `uv add` in a uv project, and the answers file;
 `git status` then shows those alone. It stops with exit code 2 and writes
 nothing when `<docs>/conf.py` exists (`-f` writes its own files again) or
@@ -231,7 +231,7 @@ make clean html SPHINXOPTS="-n -w _build/warnings.txt"
 
 On Windows, `make.bat` takes one target and reads `SPHINXOPTS` from the
 environment: in `cmd.exe`, `set SPHINXOPTS=-n -w _build/warnings.txt`, then
-`.\make.bat clean` and `.\make.bat html`, then `set SPHINXOPTS=`; in
+`call .\make.bat clean` and `call .\make.bat html`, then `set SPHINXOPTS=`; in
 PowerShell, `$env:SPHINXOPTS = "-n -w _build/warnings.txt"`, then
 `.\make.bat clean` and `.\make.bat html`, then
 `Remove-Item Env:SPHINXOPTS`. Clear it, so that no `-W` of a later build

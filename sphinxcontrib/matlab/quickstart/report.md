@@ -151,7 +151,7 @@ Copyright blocks that run into help (<n>; a blank line, not %, before such a
 
 ### `Next steps:`
 
-Numbered from 1. A step is a paragraph that starts with two spaces, the number, a dot and a space, and goes on indented by five spaces. Its commands follow, one per line, indented by seven spaces and not wrapped. A step that runs `make` then gives the Windows form: a label indented by five spaces, and its commands under it as above. On Windows `make` is `.\make.bat`: PowerShell runs no file of the current folder by its bare name, and `cmd.exe` takes the form too. `make.bat` runs only its first target and reads `SPHINXOPTS` from the environment, so a build sets it first, in the syntax of each shell, and runs `clean` and `html` as two commands.
+Numbered from 1. A step is a paragraph that starts with two spaces, the number, a dot and a space, and goes on indented by five spaces. Its commands follow, one per line, indented by seven spaces and not wrapped. A step that runs `make` then gives the Windows form: a label indented by five spaces, and its commands under it as above. On Windows `make` is `.\make.bat`: PowerShell runs no file of the current folder by its bare name, and `cmd.exe` takes the form too. `make.bat` runs only its first target and reads `SPHINXOPTS` from the environment, so a build sets it first, in the syntax of each shell, and runs `clean` and `html` as two commands. In `cmd.exe` they are run with `call`, which a command typed at the prompt takes too: a batch file, such as a step of CI, that starts `make.bat` without it does not come back.
 
 | Step                                                                                                                                                  | Commands                                                              | When                                                                                                     |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -169,8 +169,8 @@ The build lines for `<options>`, after the command of the step:
 ```text
      On Windows, where make.bat runs only its first target, in cmd.exe:
        set SPHINXOPTS=<options>
-       .\make.bat clean
-       .\make.bat html
+       call .\make.bat clean
+       call .\make.bat html
        set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "<options>"
@@ -179,7 +179,7 @@ The build lines for `<options>`, after the command of the step:
        Remove-Item Env:SPHINXOPTS
 ```
 
-The last line of each clears `SPHINXOPTS` again: left set in the shell, `-W` would make `.\make.bat matlab-api-check` of a later step fail on the warnings of the audit.
+The last line of each clears `SPHINXOPTS` again: left set in the shell, `-W` would make `.\make.bat matlab-api-check` of a later step fail on the warnings of the audit. A batch file can then end with exit code 0 after a failed build, so there the build guide says to leave it out.
 
 For example, the first steps of a dry run with the docs folder `docs`, in a project that is not a uv project and with make files that do not use uv:
 

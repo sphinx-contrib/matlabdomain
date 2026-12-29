@@ -272,15 +272,18 @@ def _build(text: str, options: str) -> _Step:
     ``make.bat`` runs only its first target and reads ``SPHINXOPTS`` from the
     environment, so on Windows it is set first and the targets run one by one.
     Then it is cleared: left set, ``-W`` would make the help-text audit fail.
+    In ``cmd.exe`` each target is run with ``call``: a batch file, such as a
+    step of CI, that starts ``make.bat`` without it does not come back.
     """
     targets = (f"{_WINDOWS_MAKE} clean", f"{_WINDOWS_MAKE} html")
+    called = tuple(f"call {target}" for target in targets)
     return _Step(
         text,
         (f'make clean html SPHINXOPTS="{options}"',),
         (
             (
                 "On Windows, where make.bat runs only its first target, in cmd.exe:",
-                (f"set SPHINXOPTS={options}", *targets, "set SPHINXOPTS="),
+                (f"set SPHINXOPTS={options}", *called, "set SPHINXOPTS="),
             ),
             (
                 "In PowerShell:",

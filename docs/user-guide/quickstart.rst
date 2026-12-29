@@ -33,7 +33,7 @@ project:
 * ``API/``, the pages that :doc:`scmd apidoc <apidoc>` writes;
 * ``.gitignore`` with ``/_build/``, and ``/API/`` when the API pages are
   generated before each build, and ``.gitattributes`` with
-  ``make.bat text eol=crlf``, so that ``make.bat`` keeps the CRLF line ends
+  ``/make.bat text eol=crlf``, so that ``make.bat`` keeps the CRLF line ends
   that ``cmd.exe`` needs. These lines cover the docs folder and no other file
   of the project, also when the project has batch files of its own. A line
   that the file has already is not added again.
@@ -48,7 +48,9 @@ a ``pyproject.toml`` in its root and is a git work tree, it runs ``uv add
 ``pyproject.toml``. It does not lock or install them. Elsewhere it prints what
 to run, and also when the ``uv`` found first on ``PATH`` is a ``.bat`` or
 ``.cmd`` file: Windows starts such a file through ``cmd.exe``, which would read
-the ``>`` of ``sphinx>=8.0`` as a redirection.
+the ``>`` of ``sphinx>=8.0`` as a redirection. Type those commands in
+``cmd.exe``, where their quotes keep the ``>``: PowerShell drops the quotes of
+an argument without a space when it starts a batch file.
 
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
 commits. It stops before writing anything when ``pyproject.toml`` has
@@ -94,8 +96,10 @@ The report ends with the next steps, after installing the dependencies.
    commands below: PowerShell does not run a file of the current folder by its
    bare name, and ``.\make.bat`` works in ``cmd.exe`` as well. ``make.bat``
    runs only its first target. In ``cmd.exe``: ``set SPHINXOPTS=-n``, then
-   ``.\make.bat clean`` and ``.\make.bat html``. In PowerShell,
-   ``$env:SPHINXOPTS = "-n"`` takes the place of ``set``.
+   ``call .\make.bat clean`` and ``call .\make.bat html``; ``call`` lets a
+   batch file go on after ``make.bat``. In PowerShell,
+   ``$env:SPHINXOPTS = "-n"`` takes the place of ``set``, and ``call`` is left
+   out.
 #. Fix or explain each warning; :doc:`../reference/warnings` lists the usual
    fixes. Then the strict build, which makes each warning an error, is the
    build for CI:
@@ -105,7 +109,7 @@ The report ends with the next steps, after installing the dependencies.
       $ make clean html SPHINXOPTS="-n -W"
 
    On Windows, in ``cmd.exe``: ``set SPHINXOPTS=-n -W``, then
-   ``.\make.bat clean`` and ``.\make.bat html``. In PowerShell:
+   ``call .\make.bat clean`` and ``call .\make.bat html``. In PowerShell:
    ``$env:SPHINXOPTS = "-n -W"``. Then clear it, with ``set SPHINXOPTS=`` or
    ``Remove-Item Env:SPHINXOPTS``: left set, ``-W`` makes the help-text audit
    below fail on its warnings.

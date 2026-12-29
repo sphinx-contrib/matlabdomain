@@ -7,7 +7,7 @@ Creating file docs/Makefile.
 Creating file docs/make.bat.
 Creating file docs/BUILDING_DOCS.md.
 Adding to docs/.gitignore: /_build/
-Adding to docs/.gitattributes: make.bat text eol=crlf
+Adding to docs/.gitattributes: /make.bat text eol=crlf
 Writing 3 API pages in docs/API.
 Project:
   R2024b is named in .github/workflows/ci.yml (2), README.md (1)
@@ -37,8 +37,8 @@ Next steps:
        make clean html SPHINXOPTS="-n"
      On Windows, where make.bat runs only its first target, in cmd.exe:
        set SPHINXOPTS=-n
-       .\make.bat clean
-       .\make.bat html
+       call .\make.bat clean
+       call .\make.bat html
        set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "-n"
@@ -51,8 +51,8 @@ Next steps:
        make clean html SPHINXOPTS="-n -W"
      On Windows, where make.bat runs only its first target, in cmd.exe:
        set SPHINXOPTS=-n -W
-       .\make.bat clean
-       .\make.bat html
+       call .\make.bat clean
+       call .\make.bat html
        set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "-n -W"

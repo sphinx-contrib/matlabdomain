@@ -7,7 +7,7 @@ Would create file docs/Makefile.
 Would create file docs/make.bat.
 Would create file docs/BUILDING_DOCS.md.
 Would add to docs/.gitignore: /_build/
-Would add to docs/.gitattributes: make.bat text eol=crlf
+Would add to docs/.gitattributes: /make.bat text eol=crlf
 Would write 4 API pages in docs/API.
 Project:
   No MATLAB release is named in the CI files, matlab.toml or a README.
@@ -34,8 +34,8 @@ Next steps:
        make clean html SPHINXOPTS="-n"
      On Windows, where make.bat runs only its first target, in cmd.exe:
        set SPHINXOPTS=-n
-       .\make.bat clean
-       .\make.bat html
+       call .\make.bat clean
+       call .\make.bat html
        set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "-n"
@@ -48,8 +48,8 @@ Next steps:
        make clean html SPHINXOPTS="-n -W"
      On Windows, where make.bat runs only its first target, in cmd.exe:
        set SPHINXOPTS=-n -W
-       .\make.bat clean
-       .\make.bat html
+       call .\make.bat clean
+       call .\make.bat html
        set SPHINXOPTS=
      In PowerShell:
        $env:SPHINXOPTS = "-n -W"

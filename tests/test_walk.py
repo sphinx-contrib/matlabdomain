@@ -867,6 +867,10 @@ CODE_TREE = (
     ".git/f.m",
     "node_modules/f.m",
     "docs/_build/f.m",
+    "docs/guide.md",
+    "guides/intro.md",
+    "a/x/notes.md",
+    "README.md",
 )
 EVERY_CODE_FOLDER = [
     "/",
@@ -883,9 +887,20 @@ EVERY_CODE_FOLDER = [
 
 
 @pytest.mark.parametrize(
-    ("search_path", "off_path", "exclude", "version", "left"),
+    ("search_path", "off_path", "exclude", "version", "suffixes", "left"),
     [
-        pytest.param((), (), (), "R2026b", EVERY_CODE_FOLDER, id="no-list"),
+        pytest.param((), (), (), "R2026b", (), EVERY_CODE_FOLDER, id="no-list"),
+        # A folder of sidecar docs only is named when its suffix is set; the
+        # Sphinx source folder and README.* are no sidecar docs.
+        pytest.param(
+            (),
+            (),
+            (),
+            "R2026b",
+            (".md",),
+            sorted([*EVERY_CODE_FOLDER, "/guides/"], key=lambda text: text.split("/")),
+            id="sidecar-docs",
+        ),
         # Before R2026a a function in a subfolder of a class folder can be
         # called, so its folder can be listed.
         pytest.param(
@@ -893,6 +908,7 @@ EVERY_CODE_FOLDER = [
             (),
             (),
             "R2025b",
+            (),
             sorted(
                 [*EVERY_CODE_FOLDER, "/+q/@D/deep/", "/a/x/@C/sub/"],
                 key=lambda text: text.split("/"),
@@ -906,6 +922,7 @@ EVERY_CODE_FOLDER = [
             (),
             (),
             "R2026b",
+            (),
             [f for f in EVERY_CODE_FOLDER if f not in ("/", "/a/x/")],
             id="search-path",
         ),
@@ -914,6 +931,7 @@ EVERY_CODE_FOLDER = [
             ("/private/x/", "/a-b/", "/a/x/private/y/"),
             (),
             "R2026b",
+            (),
             [
                 f
                 for f in EVERY_CODE_FOLDER
@@ -926,13 +944,14 @@ EVERY_CODE_FOLDER = [
             (),
             ("deep", "+q"),
             "R2026b",
+            (),
             [f for f in EVERY_CODE_FOLDER if f not in ("/deep/er/est/", "/+q/plain/")],
             id="excluded",
         ),
     ],
 )
 def test_unlisted_folders_are_those_with_code_in_no_list(
-    tmp_path, search_path, off_path, exclude, version, left
+    tmp_path, search_path, off_path, exclude, version, suffixes, left
 ):
     make(tmp_path, *CODE_TREE)
     settings = ProjectSettings(
@@ -942,10 +961,25 @@ def test_unlisted_folders_are_those_with_code_in_no_list(
         exclude=(*DEFAULT_EXCLUDE, *exclude),
         source_folder=tmp_path / "docs",
         version=MatlabVersion.parse(version),
+        sidecar_suffixes=suffixes,
     )
     unlisted = unlisted_folders(settings, FILE_TYPES)
     assert [str(each) for each in unlisted.folders] == left
-    assert unlisted.warnings == ()
+    assert (unlisted.warnings, unlisted.unreadable) == ((), ())
+
+
+@NEEDS_DENY
+def test_unlisted_folders_name_a_folder_that_cannot_be_read(tmp_path):
+    make(tmp_path, "f.m", "closed/below/g.m", "open/h.m")
+    closed = tmp_path / "closed"
+    closed.chmod(0)
+    try:
+        unlisted = unlisted_folders(ProjectSettings(tmp_path), FILE_TYPES)
+    finally:
+        closed.chmod(0o755)
+    assert [str(each) for each in unlisted.folders] == ["/", "/open/"]
+    assert [str(each) for each in unlisted.unreadable] == ["/closed/"]
+    assert [w.subtype for w in unlisted.warnings] == ["parse_error"]
 
 
 def test_unlisted_folders_warn_as_the_walk_does(tmp_path):

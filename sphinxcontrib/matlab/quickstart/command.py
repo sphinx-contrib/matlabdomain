@@ -8,6 +8,7 @@ answers file: the facts are `quickstart.detect`'s, the report text is
 """
 
 import argparse
+import codecs
 import json
 import os
 import sys
@@ -609,7 +610,7 @@ def _dependencies(run: _Run) -> bool:
         elif write.batch_file(uv):
             header = (
                 "uv is a batch file here, and cmd.exe would read the < and > of "
-                "its arguments; run:"
+                "its arguments; run in cmd.exe, where the quotes keep them:"
             )
         else:
             for command, line in zip(commands, shown, strict=True):
@@ -760,7 +761,8 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
 def _differs(file: str, text: str) -> bool:
     """Return whether a file exists and holds something else than the text.
 
-    CRLF counts as LF: a Windows checkout may give a committed file CRLF.
+    CRLF counts as LF: a Windows checkout may give a committed file CRLF. A
+    byte-order mark counts as nothing, as it does when the answers are read.
     """
     try:
         held = Path(file).read_bytes()
@@ -768,7 +770,8 @@ def _differs(file: str, text: str) -> bool:
         # One that is there and cannot be read is not known to hold the text;
         # a path below a file is none.
         return os.path.lexists(file)
-    return held.replace(b"\r\n", b"\n") != text.encode("utf-8")
+    held = held.removeprefix(codecs.BOM_UTF8).replace(b"\r\n", b"\n")
+    return held != text.encode("utf-8")
 
 
 def _save(run: _Run) -> None:
@@ -781,6 +784,8 @@ def _save(run: _Run) -> None:
             return
         reply = _read(f"> File [{_posix(default)}]: ")
         file = os.path.join(run.root, reply) if reply else default
+        if os.path.isdir(file):
+            raise _Stop(f"cannot write {_posix(file)}: it is a folder.", EXIT_PROBLEMS)
         if _differs(file, text) and not _prompt(
             f"{_posix(file)} exists; write it over?", False, _yes_no
         ):
