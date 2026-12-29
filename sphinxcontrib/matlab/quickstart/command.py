@@ -399,9 +399,14 @@ class _Run:
         return self.table.row(name).default
 
 
-def _stop_for_changes(args: argparse.Namespace, git: write.GitState) -> None:
-    """Stop for uncommitted changes of a file a run edits; a dry run says so."""
-    if not git.dirty:
+def _stop_for_changes(
+    args: argparse.Namespace, git: write.GitState, facts: detect.Facts
+) -> None:
+    """Stop for uncommitted changes of a file a run edits; a dry run says so.
+
+    Only ``uv add`` edits ``pyproject.toml``, and only in a uv project.
+    """
+    if not (git.dirty and facts.uv and facts.pyproject):
         return
     has = "has" if len(git.dirty) == 1 else "have"
     message = (
@@ -605,6 +610,11 @@ def _dependencies(run: _Run) -> bool:
             header = "Would run:"
         elif not run.git.work_tree:
             header = "Not in a git repository; run:"
+        elif run.git.untracked:
+            header = (
+                f"git does not track {', '.join(run.git.untracked)}, so git "
+                "restore could not undo uv add; run:"
+            )
         elif (uv := write.uv_path()) is None:
             header = "uv was not found; run:"
         elif write.batch_file(uv):
@@ -810,12 +820,12 @@ def _start(args: argparse.Namespace, file_types: FileTypes) -> None:
     given = {} if args.answers is None else _read_answers(args.answers)
     docs = _docs_folder(args, root)
     git = write.git_state(Path(root))
-    _stop_for_changes(args, git)
     try:
         table = config.table(file_types)
     except FileTypeError as error:
         raise _Stop(str(error)) from error
     facts = detect.facts(Path(root))
+    _stop_for_changes(args, git, facts)
     if git.submodules is not None:
         # As conf.py reads .gitmodules at each build: through git.
         facts = replace(facts, submodules=git.submodules)
@@ -845,7 +855,8 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         ),
         epilog=(
             "It stops before writing anything when DOCS/conf.py exists (unless "
-            "--force) or when pyproject.toml has uncommitted changes. Outside DOCS "
+            "--force) or, in a uv project, when git shows uncommitted changes of "
+            "pyproject.toml. Outside DOCS "
             "it changes only pyproject.toml, through uv add, and the answers file "
             "you save. It never touches uv.lock, the project's MATLAB code or CI, "
             "and never commits."

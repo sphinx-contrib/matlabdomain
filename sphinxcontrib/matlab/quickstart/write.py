@@ -587,9 +587,13 @@ class GitState:
     author : str
         ``git config user.name``; ``""`` when it has none.
     dirty : tuple of str
-        The files of `OUTSIDE_FILES` that have uncommitted changes or are
-        untracked, as git prints them: from the top of the work tree, with
-        ``/``; sorted.
+        The files of `OUTSIDE_FILES` that git tracks and that have
+        uncommitted changes, as git prints them: from the top of the work
+        tree, with ``/``; sorted.
+    untracked : tuple of str
+        The files of `OUTSIDE_FILES` that git does not track, in the same
+        form. Git holds no version of them, so ``git restore`` could not
+        undo an edit.
     submodules : tuple of str or None
         The ``path`` of each submodule of ``.gitmodules``, in file order, as
         git reads them; ``()`` without the file or when git refuses it;
@@ -599,6 +603,7 @@ class GitState:
     work_tree: bool = False
     author: str = ""
     dirty: tuple[str, ...] = ()
+    untracked: tuple[str, ...] = ()
     submodules: tuple[str, ...] | None = None
 
 
@@ -655,18 +660,22 @@ def _run(command: Sequence[str], root: Path) -> tuple[int, str, str]:
     return done.returncode, done.stdout, done.stderr
 
 
-def _changed(output: str) -> tuple[str, ...]:
-    """Return the paths of ``git status --porcelain -z``, each once, sorted."""
+def _changed(output: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return the tracked and the untracked paths of ``git status -z``.
+
+    Each list holds a path once, sorted.
+    """
     paths: set[str] = set()
+    untracked: set[str] = set()
     entries = iter(output.split("\0"))
     for entry in entries:
         if len(entry) < 4:  # noqa: PLR2004 - two letters, a space and a path
             continue
-        paths.add(entry[3:])
+        (untracked if entry[:2] == "??" else paths).add(entry[3:])
         if "R" in entry[:2] or "C" in entry[:2]:
             # The path it was renamed or copied from, without status letters.
             paths.add(next(entries))
-    return tuple(sorted(paths))
+    return tuple(sorted(paths)), tuple(sorted(untracked))
 
 
 def _submodule_paths(listed: str) -> tuple[str, ...]:
@@ -717,8 +726,14 @@ def git_state(root: Path) -> GitState:
     icase = ["--icase-pathspecs"] if status == 0 and fold.strip() == "true" else []
     command = ["git", *icase, *_GIT_STATUS, "--", *OUTSIDE_FILES]
     status, changed, _ = _run(command, root)
-    dirty = _changed(changed) if status == 0 else ()
-    return GitState(work_tree=True, author=author, dirty=dirty, submodules=submodules)
+    dirty, untracked = _changed(changed) if status == 0 else ((), ())
+    return GitState(
+        work_tree=True,
+        author=author,
+        dirty=dirty,
+        untracked=untracked,
+        submodules=submodules,
+    )
 
 
 BATCH_SUFFIXES = (".bat", ".cmd")

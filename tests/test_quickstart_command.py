@@ -561,18 +561,29 @@ def test_settings_of_a_file_type_that_clash(root, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    ("dry_run", "changed", "stops"),
+    ("dry_run", "project", "changed", "stops"),
     [
-        (False, ("pyproject.toml", ".gitignore", ".gitattributes"), True),
-        (True, ("pyproject.toml", ".gitignore", ".gitattributes"), True),
+        (False, "uv", ("pyproject.toml", ".gitignore", ".gitattributes"), True),
+        (True, "uv", ("pyproject.toml", ".gitignore", ".gitattributes"), True),
         # The run writes neither of the root's git files.
-        (False, (".gitignore", ".gitattributes"), False),
+        (False, "uv", (".gitignore", ".gitattributes"), False),
+        # Without a uv project, uv add never runs: the file stays as it is.
+        (False, "no uv", ("pyproject.toml",), False),
+        # As before the first commit: the run goes on and prints uv add.
+        (False, "uv, untracked", ("pyproject.toml",), False),
     ],
-    ids=["all", "all-dry-run", "root-git-files"],
+    ids=["all", "all-dry-run", "root-git-files", "no-uv-project", "untracked"],
 )
-def test_uncommitted_changes(root, capsys, dry_run, changed, stops):
-    repository(root, {".gitignore": "a\n", ".gitattributes": "", "pyproject.toml": ""})
-    put(root, dict.fromkeys(changed, "b\n"))
+def test_uncommitted_changes(
+    root, monkeypatch, capsys, dry_run, project, changed, stops
+):
+    monkeypatch.setattr(command.write, "uv_path", lambda: None)
+    committed = "untracked" not in project
+    files = {".gitignore": "a\n", ".gitattributes": ""}
+    files |= {"pyproject.toml": ""} if committed else {}
+    repository(root, files | ({} if project == "no uv" else {"uv.lock": ""}))
+    # Each still TOML, so that the run reads the uv project.
+    put(root, dict.fromkeys(changed, "# b\n"))
     before = snapshot(root)
     code = run("-q", *(["-n"] if dry_run else []))
     out, err = capsys.readouterr()
@@ -592,8 +603,12 @@ def test_uncommitted_changes(root, capsys, dry_run, changed, stops):
         assert message in err
     if stops:
         assert snapshot(root) == before
+    untracked = (
+        "git does not track pyproject.toml, so git restore could not undo uv add; run:"
+    )
+    assert (untracked in out) is (not committed)
     for name in changed:
-        assert (root / name).read_text(encoding="utf-8") == "b\n"
+        assert (root / name).read_text(encoding="utf-8") == "# b\n"
 
 
 # --- Git and the dependencies ---------------------------------------------------
