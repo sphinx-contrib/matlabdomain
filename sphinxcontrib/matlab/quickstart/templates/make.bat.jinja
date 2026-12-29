@@ -39,11 +39,13 @@ set SOURCEDIR=.
 set BUILDDIR=_build
 
 {% if uv %}
-REM where finds uv without running it.
-where uv >NUL 2>NUL
+REM where finds uv.exe without running it; a uv.cmd or uv.bat does not count.
+REM No ( ) in the messages: a ) would end the block.
+where uv.exe >NUL 2>NUL
 if errorlevel 1 (
 	echo.
-	echo.The 'uv' command was not found: https://docs.astral.sh/uv/
+	echo.The program uv.exe was not found; a uv that is a batch file is not supported.
+	echo.Install uv with its installer: https://docs.astral.sh/uv/
 	echo.
 	popd
 	exit /b 1
