@@ -18,6 +18,8 @@ import os
 import re
 import shutil
 import signal
+import socket
+import ssl
 import stat
 import subprocess
 import sys
@@ -54,6 +56,14 @@ BROKEN_RE = re.compile(
     r"|stream error|something went wrong while executing your query",
     re.IGNORECASE,
 )
+# The hosts that a probe of the network connects to, when a call to GitHub
+# failed in one of those ways: GitHub's API, and a host that is not GitHub's,
+# so that the log shows whether only GitHub was out of reach.
+PROBE_HOSTS = ("api.github.com", "www.google.com")
+# How many addresses of each host a probe tries, and how long each step of a
+# try may take, in seconds.
+PROBE_ADDRESSES = 3
+PROBE_TIMEOUT = 5
 
 REQUESTED = "review:requested"
 RUNNING = "review:running"
@@ -549,6 +559,9 @@ def settled_label(pull: Pull, rnd: int) -> tuple[str, str]:
 # The environment of gh and git: this system's, with the variables of the
 # setting `env_file` added. The agent is started without them.
 TOOL_ENV: dict[str, str] | None = None
+# Where `run` writes what the network looked like when a call to GitHub failed
+# for a reason of the network: net.log in the setting `work_dir`. None: nowhere.
+NET_LOG: Path | None = None
 
 
 def parse_env(text: str) -> dict[str, str]:
@@ -583,6 +596,58 @@ def passes(error: str, *, posts: bool) -> bool:
     return not posts and bool(BROKEN_RE.search(error))
 
 
+def connect(host: str, address: str) -> dict[str, Any]:
+    """Open a TLS connection to one address of a host, and return what came of
+    it: the local address that the connection went out from, the milliseconds
+    until TCP and until TLS were up, or the error.
+    """
+    tried: dict[str, Any] = {"address": address}
+    start = time.monotonic()
+    try:
+        with socket.create_connection((address, 443), timeout=PROBE_TIMEOUT) as sock:
+            tried["local"] = sock.getsockname()[0]
+            tried["tcp_ms"] = round((time.monotonic() - start) * 1000)
+            with ssl.create_default_context().wrap_socket(sock, server_hostname=host):
+                tried["tls_ms"] = round((time.monotonic() - start) * 1000)
+    except OSError as err:
+        tried["error"] = f"{type(err).__name__}: {err}"
+    return tried
+
+
+def probe(host: str) -> dict[str, Any]:
+    """Resolve a host, and connect to each of its first PROBE_ADDRESSES. Only
+    IPv4, as GitHub has no IPv6 address: so each host is reached the same way.
+    """
+    found: dict[str, Any] = {"host": host}
+    try:
+        infos = socket.getaddrinfo(
+            host, 443, family=socket.AF_INET, type=socket.SOCK_STREAM
+        )
+    except OSError as err:
+        found["dns"] = f"{type(err).__name__}: {err}"
+        return found
+    found["dns"] = list(dict.fromkeys(str(info[4][0]) for info in infos))
+    found["tries"] = [connect(host, a) for a in found["dns"][:PROBE_ADDRESSES]]
+    return found
+
+
+def log_network(argv: tuple[str, ...], error: str) -> None:
+    """Add a line to NET_LOG for a call to GitHub that failed for a reason of
+    the network: when, which call, its error, and a probe of each of
+    PROBE_HOSTS. A log that cannot be written is not a failure of the call.
+    """
+    if NET_LOG is None:
+        return
+    entry = {
+        "time": dt.datetime.now().astimezone().isoformat(timespec="seconds"),
+        "call": " ".join(argv[:4]),
+        "error": error.strip(),
+        "probes": [probe(host) for host in PROBE_HOSTS],
+    }
+    with contextlib.suppress(OSError), NET_LOG.open("a", encoding="utf-8") as file:
+        file.write(json.dumps(entry) + "\n")
+
+
 def run(
     *argv: str,
     cwd: Path | None = None,
@@ -608,6 +673,8 @@ def run(
         if done.returncode == 0:
             return done.stdout
         why = f"`{' '.join(argv[:4])} ...` failed: {done.stderr.strip()}"
+        if calls_github(argv) and passes(done.stderr, posts=False):
+            log_network(argv, done.stderr)
         if not waits or not passes(done.stderr, posts=posts):
             raise LoopError(why)
         wait = waits.pop(0)
@@ -768,6 +835,8 @@ def load_config(path: Path | None) -> Config:
             data[name] = Path(data[name]).expanduser()
     config = Config(**data)
     config.work_dir.mkdir(parents=True, exist_ok=True)
+    global NET_LOG
+    NET_LOG = config.work_dir / "net.log"
     if config.env_file:
         global TOOL_ENV
         added = parse_env(config.env_file.read_text(encoding="utf-8-sig"))
