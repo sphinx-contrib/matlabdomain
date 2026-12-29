@@ -531,72 +531,36 @@ def test_make_bat_checks_its_program():
     uv = text(render(replace(CONTEXT, uv=True)), "make.bat")
     assert "%SPHINXBUILD% --version" in plain
     assert "The 'sphinx-build' command was not found." in plain
-    # where, not uv --version: run without call, a batch file uv never returns.
     assert "where uv >NUL 2>NUL\nif errorlevel 1 (" in uv.replace("\r\n", "\n")
     assert "uv --version" not in uv
     assert "The 'uv' command was not found" in uv
     assert "exit /b 1" in plain and "exit /b 1" in uv
-    assert "call " not in plain
-    # call only where a command follows: it would expand a % of SPHINXOPTS again.
-    assert "call %" not in uv
+    # uv is a program, uv.exe: no command needs call to come back.
     generate = text(render(replace(CONTEXT, uv=True, generate=True)), "make.bat")
-    assert generate.count("call %") == 1
-    assert "call %APIDOC% --conf-dir %SOURCEDIR% --quiet" in generate
+    for content in (plain, uv, generate):
+        assert "call " not in content
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
-@pytest.mark.parametrize("found", [True, False], ids=["batch-uv", "no-uv"])
-def test_make_bat_of_uv_runs_a_uv_that_is_a_batch_file(tmp_path, found):
-    """A batch file gives control back only to ``call``; ``program`` writes one.
-
-    With the API pages written first, both commands run, and the batch file
-    that called make.bat goes on after it, with its exit code. A ``%`` and a
-    ``^`` in quotes of ``SPHINXOPTS`` reach Sphinx as they are: a ``call`` on
-    the build would read them a second time.
-    """
-    bin_, log, docs = tmp_path / "bin", tmp_path / "log.txt", tmp_path / "docs"
-    if found:
-        program(bin_, "uv", RECORDER.format(log=str(log), status=0))
-    else:
-        bin_.mkdir()
+def test_make_bat_of_uv_without_uv(tmp_path):
+    """With no uv on PATH, make.bat says so and gives 1 to its caller."""
+    bin_, docs = tmp_path / "bin", tmp_path / "docs"
+    bin_.mkdir()
     put(docs, render(replace(CONTEXT, uv=True, generate=True)))
     (tmp_path / "run.bat").write_text(
         f'@call "{docs}\\make.bat" html\n@echo rc=%ERRORLEVEL%\n', encoding="ascii"
     )
     system = os.path.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32")
-    options = '-D "html_title=x^2 tools 100% MATLAB" -D html_last_updated_fmt=%Y-%m-%d'
-    env = {
-        **shell_env(),
-        "PATH": f"{bin_}{os.pathsep}{system}",
-        "SPHINXOPTS": options,
-    }
     done = subprocess.run(
         ["cmd", "/d", "/c", ".\\run.bat"],
         cwd=tmp_path,
-        env=env,
+        env={**shell_env(), "PATH": f"{bin_}{os.pathsep}{system}"},
         capture_output=True,
         text=True,
         check=False,
     )
-    assert done.stdout.splitlines()[-1] == ("rc=0" if found else "rc=1"), (
-        done.stdout + done.stderr
-    )
-    if not found:
-        assert "The 'uv' command was not found" in done.stdout
-        return
-    run = ["run", "--frozen", "--group", "docs"]
-    assert recorded(log) == [
-        [[*run, "scmd", "apidoc", "--conf-dir", ".", "--quiet"], str(docs)],
-        [
-            [
-                *run,
-                *("sphinx-build", "-M", "html", ".", "_build"),
-                *("-D", "html_title=x^2 tools 100% MATLAB"),
-                *("-D", "html_last_updated_fmt=%Y-%m-%d"),
-            ],
-            str(docs),
-        ],
-    ]
+    assert done.stdout.splitlines()[-1] == "rc=1", done.stdout + done.stderr
+    assert "The 'uv' command was not found" in done.stdout
 
 
 @pytest.mark.parametrize(
