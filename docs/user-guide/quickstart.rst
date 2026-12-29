@@ -53,9 +53,12 @@ the ``>`` of ``sphinx>=8.0`` as a redirection. Type those commands in
 an argument without a space when it starts a batch file.
 
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
-commits. It stops before writing anything when ``pyproject.toml`` has
-uncommitted changes, so that ``git status`` shows exactly its edits: the docs
-folder, and ``pyproject.toml`` after ``uv add``. It also stops when the docs
+commits. In a uv project, it stops before writing anything when
+``pyproject.toml`` has uncommitted changes, so that ``git status`` shows
+exactly its edits: the docs folder, and ``pyproject.toml`` after ``uv add``.
+A ``pyproject.toml`` that git does not track yet, as before the first commit,
+does not stop it: the command prints the ``uv add`` commands instead of
+running them, since ``git restore`` could not undo them. It also stops when the docs
 folder already has a ``conf.py``. To undo a run, ``git restore
 pyproject.toml``, and delete the docs folder and an answers file that you
 saved; after ``-f``, ``git restore`` the files of the docs folder instead. A

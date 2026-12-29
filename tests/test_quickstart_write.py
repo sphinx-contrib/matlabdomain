@@ -1214,10 +1214,18 @@ for word in ({", ".join(map(repr, words))}, "config", "rev-parse", "status"):
                 ),
             },
             GitState(
-                True,
-                "A. Person",
-                (".gitattributes", ".gitignore", "old name", "sub/pyproject.toml"),
-                ("ext/b", "x y"),
+                work_tree=True,
+                author="A. Person",
+                dirty=(
+                    ".gitattributes",
+                    ".gitignore",
+                    "old name",
+                    "sub/pyproject.toml",
+                ),
+                # A path both changed and untracked is in both lists, as git
+                # lists it twice.
+                untracked=(".gitignore",),
+                submodules=("ext/b", "x y"),
             ),
             id="dirty-and-submodules",
         ),
@@ -1331,8 +1339,8 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     assert git_state(root) == GitState(
         work_tree=True, author="Test Author", submodules=()
     )
-    # An untracked pyproject.toml counts, whatever git shows of such files.
-    # The root's git files are no file of a run.
+    # An untracked pyproject.toml is listed apart, whatever git shows of such
+    # files. The root's git files are no file of a run.
     git(repository, "config", "status.showUntrackedFiles", "no")
     (root / "pyproject.toml").write_text("y\n", encoding="utf-8")
     (root / ".gitattributes").write_text("y\n", encoding="utf-8")
@@ -1344,10 +1352,15 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     assert git_state(root) == GitState(
         work_tree=True,
         author="Test Author",
-        dirty=("données/pyproject.toml",),
+        untracked=("données/pyproject.toml",),
         submodules=(),
     )
     assert index.stat().st_mtime_ns == stamp
+    # Once committed, a change of it is a change.
+    git(repository, "add", "données/pyproject.toml")
+    git(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "uv")
+    (root / "pyproject.toml").write_text("z\n", encoding="utf-8")
+    assert git_state(root).dirty == ("données/pyproject.toml",)
     assert git_state(repository / ".git") == GitState(
         author="Test Author", submodules=()
     )
