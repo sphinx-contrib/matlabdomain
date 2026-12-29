@@ -139,14 +139,17 @@ alabaster, the default theme of Sphinx, in ``conf.py``:
 .. code-block:: python
 
    html_theme = "alabaster"
+   html_theme_options = {}
    html_sidebars = {
        "**": ["localtoc.html", "relations.html", "sourcelink.html", "searchbox.html"],
    }
 
 ``localtoc.html`` is the page's own contents, ``relations.html`` the line of
 parent links with the previous and next page, and ``searchbox.html`` the
-search field. A build then costs about the same for each page, however large
-the site.
+search field. ``html_theme_options = {}`` takes away the options of shibuya
+that ``scmd quickstart`` writes for more than 1,000 files: alabaster warns of
+each one, and a build with ``-W`` fails. A build then costs about the same for
+each page, however large the site.
 
 In the tables above it is the fastest layout, and its HTML folder the
 smallest.
