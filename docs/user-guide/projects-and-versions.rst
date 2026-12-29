@@ -231,24 +231,27 @@ committed are not copied, so no version gets them. Two ways work:
   --check`` in CI, as :doc:`quickstart` sets up by default. Every tag then has
   its pages.
 * Keep them out of git, and add them in a clone that you throw away
-  afterwards, before the build:
+  afterwards, before the build. These are commands of ``sh``, as bash and zsh
+  run them, for a docs folder ``docs`` whose
+  :confval:`matlab_apidoc_output_dir` is ``API``, as quickstart writes it:
 
   .. code-block:: console
 
      $ git clone . ../docs-build && cd ../docs-build
-     $ cp docs/conf.py ../conf.py           # the conf.py of the builds
+     $ cp docs/conf.py builds-conf.py     # the conf.py of the builds
      $ git checkout --detach v1.0
-     $ cp ../conf.py docs/conf.py           # write the pages with it
+     $ cp builds-conf.py docs/conf.py     # write the pages with it
      $ scmd apidoc --conf-dir docs --quiet
-     $ git checkout -- docs/conf.py         # keep the version's own
-     $ git add -f docs/api && git commit -m "API pages"
+     $ git checkout -- docs/conf.py       # keep the version's own
+     $ git add -f docs/API && git commit -m "API pages"
      $ git tag -f v1.0
      ... the same for each version, and git branch -f for a branch ...
      $ git checkout main
      $ sphinx-multiversion docs ../site
 
-  The tags and branches of the clone then point at commits with the pages.
-  Do not push them.
+  ``builds-conf.py`` is in no commit, so it stays while you check out the
+  versions. The tags and branches of the clone then point at commits with the
+  pages. Do not push them.
 
 Each version then has its own pages, objects, :term:`inventory`, sidecar docs
 and images: an object that one version has is in no other. The list of
@@ -258,7 +261,7 @@ that version does not have the page.
 Notes:
 
 * Each version's output folder has its :term:`doctrees <doctree>`, in
-  ``.doctrees``. Leave them out when you publish.
+  ``.doctrees``. Leave them out when you publish (:doc:`publishing`).
 * Give each option of ``sphinx-build`` its value in the same argument, such
   as ``-bdirhtml``: ``sphinx-multiversion docs ../site -b dirhtml`` stops
   with ``argument --builder/-b: expected one argument``.

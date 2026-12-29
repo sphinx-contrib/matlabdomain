@@ -39,15 +39,16 @@ Requirements
   exactly, since both change what they read in minor releases; each new
   release is checked before the pins move.
 
-The tests run each supported Python on Linux and Windows, and on macOS before
-each merge and once a month, with the newest Sphinx, and also with Sphinx 8.0
-and the newest 8.x. A Python or Sphinx release newer than the tests may work
-already. A Python past its end of life is not supported.
+The tests run each supported Python with the newest Sphinx on Linux and
+Windows, and also Sphinx 8.0 and the newest 8.x. On macOS, the checks of a
+pull request run Python 3.15, and a monthly run every supported Python. A
+Python or Sphinx release newer than the tests may work already. A Python past
+its end of life is not supported.
 
 Path references and the patterns of the settings match with case on every
-system. Where the file system ignores case, as on Windows and macOS by
-default, two objects whose names differ only in case share one page of
-:doc:`stable addresses <../user-guide/stable-addresses>`.
+system. Where the output folder ignores case, as on Windows and macOS by
+default, two names that differ only in case share one chooser page at their
+:doc:`stable address <../user-guide/stable-addresses>`.
 
 What gets installed
 -------------------
@@ -56,8 +57,8 @@ What gets installed
   ``extensions`` (:doc:`../user-guide/building`). It also loads
   ``sphinx.ext.autodoc``, whose settings the auto
   :term:`directives <directive>` read.
-* The :term:`builder` ``matlab-api-check``, the help-text audit
-  (:doc:`../user-guide/api-check`).
+* The :term:`builder` ``matlab-api-check``, the API check, which audits how
+  completely the help text documents the code (:doc:`../user-guide/api-check`).
 * The command ``scmd``, also installed as ``sphinxcontrib-matlabdomain``:
   ``scmd quickstart`` sets up the docs (:doc:`../user-guide/quickstart`),
   ``scmd apidoc`` writes the :term:`API pages <API page>`

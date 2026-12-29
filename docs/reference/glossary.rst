@@ -104,9 +104,9 @@ Other pages link their words here.
    path reference
       The name of an object by its path from the :term:`project root`, which
       starts with ``/``: ``/tools/scale.m``, ``/+geom/@Circle/Circle.m``, or
-      ``/tools/`` for a folder. No two objects share one. Settings and pages
-      use it where a :term:`MATLAB name` would be ambiguous
-      (:doc:`../user-guide/directives-and-roles`).
+      ``/tools/`` for a folder. Settings and pages use it to name a file that
+      its :term:`MATLAB name` does not find, such as one that another file of
+      that name shadows (:doc:`../user-guide/directives-and-roles`).
 
    PATH
       The list of folders in which the system looks for a command, such as
@@ -132,8 +132,10 @@ Other pages link their words here.
 
    search path
       The project's folders on MATLAB's search path, in MATLAB's order, which
-      :confval:`matlab_src_search_path` lists. It decides which files are
-      documented and which file a name finds (:doc:`../user-guide/search-path`).
+      :confval:`matlab_src_search_path` lists. It decides which file a
+      :term:`MATLAB name` finds. Folders off the path, such as those of
+      examples, are listed apart, in :confval:`matlab_src_off_path_folders`
+      (:doc:`../user-guide/search-path`).
 
    sidecar doc
       A page in reST or Markdown kept beside the MATLAB code that it

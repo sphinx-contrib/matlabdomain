@@ -215,17 +215,17 @@ The line under ``My function`` makes it a heading. The :term:`directive`
 ``mat:autofunction`` reads the :term:`help text` of ``times_two.m`` and shows
 it with the function's :term:`signature`. The :term:`role` ``:mat:func:``
 links to that description. Both belong to the ``mat`` :term:`domain` of this
-extension. The file must lie in a folder of the :term:`search path` that
-``conf.py`` lists in :confval:`matlab_src_search_path`
-(:doc:`../user-guide/search-path`).
+extension. The file must lie in a folder that ``conf.py`` lists, on the
+:term:`search path` in :confval:`matlab_src_search_path` or off it in
+:confval:`matlab_src_off_path_folders` (:doc:`../user-guide/search-path`).
 
 In the site that quickstart set up, the API pages describe ``times_two``
 already, so these lines on another page warn ``mat.duplicate``. There, the
 role alone links to the API page; or give the directive the option
 ``:no-index:`` in the line below it, and the role still links to the API page.
 
-:doc:`../user-guide/auto-directives` shows the auto directives of each kind of
-file, :doc:`../user-guide/directives-and-roles` the directives and roles
+:doc:`../user-guide/auto-directives` shows the auto directive of each object
+type, :doc:`../user-guide/directives-and-roles` the directives and roles
 written by hand, and :doc:`../user-guide/help-text` how help text is read.
 
 .. _uv: https://docs.astral.sh/uv/
