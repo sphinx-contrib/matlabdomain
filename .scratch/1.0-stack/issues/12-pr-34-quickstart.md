@@ -69,3 +69,7 @@ For every PR of the stack:
 - 2026-12-28, after rounds 1 and 2 of the agent review. What came out differently than the ticket says:
   - **The line of `<docs>/.gitattributes` is `/make.bat text eol=crlf`, with a `/`** (`62b1276d`). Without it the line covers every `make.bat` below the docs folder; with it, only the docs folder's own.
   - **The `uv add` line printed for a batch-file `uv` is for `cmd.exe`** (`94a5b814`). Its header says to type it there: PowerShell drops the quotes of `"sphinx>=8.0"` when it starts a batch file. No PowerShell form is printed, since no test here could run one.
+- 2026-12-29, after the agent review closed, three changes the maintainer asked for, from its list "Not from this PR":
+  - **`pyproject.toml` stops the run only in a uv project, and only when git tracks it** (`57e19a78`). Elsewhere `uv add` never runs. One that git does not track yet, as before the first commit, gets the `uv add` commands printed, since `git restore` could not undo them. `GitState` has `untracked` for it.
+  - **`--answers <folder>`** ends with `--answers <folder>: it is a folder.` (`f21ff579`).
+  - **`BUILDING_DOCS.md`, with committed API pages,** says to run `make apidoc` after a new folder or another order of `matlab_src_search_path` (`be0ad96b`).
