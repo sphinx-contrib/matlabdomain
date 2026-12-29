@@ -102,7 +102,9 @@ machine of 20 cores, so take a time as a rough one.
    html_theme = "shibuya"
    html_theme_options = {"toctree_collapse": True, "toctree_maxdepth": 8}
 
-With depth 8 the tree opens the chain of pages above the page and marks it.
+With depth 8 the tree opens the chain of pages above the page and marks it,
+down to the files of a namespace six levels deep with
+:confval:`matlab_apidoc_separate` (below).
 Without ``toctree_collapse``, shibuya shows the whole tree: with
 ``toctree_maxdepth`` 2 the build of fieldtrip's 3,872 pages took 1,012 s and
 48 MB, and with shibuya's defaults it was not done after 30 minutes.
@@ -189,9 +191,13 @@ A deep namespace
 
 A namespace six or seven levels deep is six or seven pages below the root
 page. A collapsed tree opens the chain of pages above the page, and the line
-of parent links shows the whole path. To reach such a page without walking
-down, use the MATLAB Folder Index, which lists every folder and namespace that
-a page describes, at any depth. The root page of the API pages links to it.
+of parent links shows the whole path. In shibuya, ``toctree_maxdepth`` 8
+reaches the files of a namespace six levels deep, each on a page of its own
+with :confval:`matlab_apidoc_separate`. For a namespace seven levels deep,
+give 9, and one more for each level below: else the tree stops at the
+namespace and marks no entry on the pages of its files. To reach such a page
+without walking down, use the MATLAB Folder Index, which lists every folder
+and namespace that a page describes, at any depth. The root page of the API pages links to it.
 
 A wide level
 ------------
