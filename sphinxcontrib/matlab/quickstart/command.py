@@ -622,8 +622,8 @@ def _dependencies(run: _Run) -> bool:
             header = "uv was not found; run:"
         elif write.batch_file(uv):
             header = (
-                "uv is a batch file here, and cmd.exe would read the < and > of "
-                "its arguments; run in cmd.exe, where the quotes keep them:"
+                "uv is a batch file here, not the program uv.exe that make.bat "
+                "needs; install uv with its installer, then run:"
             )
         else:
             for command, line in zip(commands, shown, strict=True):

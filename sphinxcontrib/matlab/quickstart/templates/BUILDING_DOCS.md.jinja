@@ -10,7 +10,9 @@ MATLAB code directly. MATLAB is not needed to build it.
 ## Set up
 
 {% if uv %}
-You need [uv](https://docs.astral.sh/uv/). The `make` commands below run
+You need [uv](https://docs.astral.sh/uv/), installed with one of its
+installers, which put the program on `PATH` (`uv.exe` on Windows: `make.bat`
+does not work with a `uv` that is a batch file). The `make` commands below run
 everything with `uv run --frozen --group docs`, which creates `.venv` with
 the packages locked in `uv.lock` on first use; no activation is needed. To
 create it beforehand, run from the repository root:

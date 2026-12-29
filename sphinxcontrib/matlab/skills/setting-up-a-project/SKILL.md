@@ -155,8 +155,10 @@ out) and `<docs>/.gitattributes`
 `pyproject.toml`, through `uv add` in a uv project, and the answers file;
 `git status` then shows those alone. It stops with exit code 2 and writes
 nothing when `<docs>/conf.py` exists (`-f` writes its own files again) or,
-in a uv project, `pyproject.toml` has uncommitted changes. When the `uv` found first is a
-`.bat` or `.cmd` file, it does not run it and prints the commands.
+in a uv project, `pyproject.toml` has uncommitted changes. It and the `make.bat` it writes need uv as a
+program (`uv.exe` on Windows, as uv's installers give): when the `uv` found
+first is a `.bat` or `.cmd` file, it does not run it, says so and prints the
+commands.
 Then, in a uv project:
 
 ```console

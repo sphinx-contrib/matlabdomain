@@ -740,8 +740,8 @@ def made_up_uv(tmp_path, monkeypatch, status=0):
         ("no-uv", "uv was not found; run:\n"),
         (
             "batch-uv",
-            "uv is a batch file here, and cmd.exe would read the < and > of its "
-            "arguments; run in cmd.exe, where the quotes keep them:\n",
+            "uv is a batch file here, not the program uv.exe that make.bat needs; "
+            "install uv with its installer, then run:\n",
         ),
         # uv would look for a pyproject.toml above ROOT and edit that one.
         ("no-pyproject", "Install the docs dependencies:\n  uv init --bare\n"),
