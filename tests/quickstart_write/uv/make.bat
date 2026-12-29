@@ -24,8 +24,10 @@ if "%SPHINXAUTOBUILD%" == "" (
 set SOURCEDIR=.
 set BUILDDIR=_build
 
-uv --version >NUL 2>NUL
-if errorlevel 9009 (
+REM where finds uv without running it: a uv that is a batch file, run without
+REM call, would never give control back, and with call a missing uv gives 1.
+where uv >NUL 2>NUL
+if errorlevel 1 (
 	echo.
 	echo.The 'uv' command was not found: https://docs.astral.sh/uv/
 	echo.
@@ -39,22 +41,26 @@ if "%1" == "apidoc" goto apidoc
 if "%1" == "apidoc-check" goto apidoc_check
 if "%1" == "livehtml" goto livehtml
 
+REM call: uv may be a batch file, which gives control back only to a call.
+REM Not on livehtml, the last command: call would expand the % of its folder
+REM a second time.
+
 REM The API pages are not committed: write them first.
-%APIDOC% --conf-dir %SOURCEDIR% --quiet
+call %APIDOC% --conf-dir %SOURCEDIR% --quiet
 if errorlevel 1 goto end
-%SPHINXBUILD% -M %1 %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
+call %SPHINXBUILD% -M %1 %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
 goto end
 
 :help
-%SPHINXBUILD% -M help %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
+call %SPHINXBUILD% -M help %SOURCEDIR% %BUILDDIR% %SPHINXOPTS% %O%
 goto end
 
 :apidoc
-%APIDOC% --conf-dir %SOURCEDIR%
+call %APIDOC% --conf-dir %SOURCEDIR%
 goto end
 
 :apidoc_check
-%APIDOC% --conf-dir %SOURCEDIR% --check
+call %APIDOC% --conf-dir %SOURCEDIR% --check
 goto end
 
 :livehtml
