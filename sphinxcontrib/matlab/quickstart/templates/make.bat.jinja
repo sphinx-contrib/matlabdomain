@@ -1,7 +1,8 @@
 @ECHO OFF
 setlocal
 
-pushd %~dp0
+REM In quotes: a folder name may hold an & or another sign of cmd.exe.
+pushd "%~dp0"
 
 REM Command file for Sphinx documentation
 REM Written by scmd quickstart (sphinxcontrib-matlabdomain).

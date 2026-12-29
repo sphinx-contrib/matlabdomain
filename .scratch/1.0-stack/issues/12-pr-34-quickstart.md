@@ -73,3 +73,5 @@ For every PR of the stack:
   - **`pyproject.toml` stops the run only in a uv project, and only when git tracks it** (`57e19a78`). Elsewhere `uv add` never runs. One that git does not track yet, as before the first commit, gets the `uv add` commands printed, since `git restore` could not undo them. `GitState` has `untracked` for it.
   - **`--answers <folder>`** ends with `--answers <folder>: it is a folder.` (`f21ff579`).
   - **`BUILDING_DOCS.md`, with committed API pages,** says to run `make apidoc` after a new folder or another order of `matlab_src_search_path` (`be0ad96b`).
+  - **`/API/` goes with committed pages** (`b9a5edf8`): after `-f` from `generate` to `commit`, the run takes `/API/` out of `<docs>/.gitignore` and says `Removing from <docs>/.gitignore: /API/ (the API pages are committed)`; `write.remove_lines` does it.
+  - **`make.bat` runs `pushd "%~dp0"`, in quotes**, so that it works in a folder whose name has an `&`, as a OneDrive folder named after an organization may. Sphinx's own `make.bat` has the line without quotes. The Windows test of `make.bat` runs it from another folder, also in a folder named `OneDrive - A & B & C`.

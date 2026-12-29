@@ -680,9 +680,21 @@ def test_the_plain_makefile_runs_with_gnu_make_and_no_uv(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
-def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
-    """The ``SPHINXOPTS`` form of the API check guide, through this make.bat."""
-    docs = comma_project(tmp_path)
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "project",
+        # As a OneDrive folder named after an organization: cmd.exe reads an &
+        # outside quotes as the start of another command.
+        "OneDrive - A & B & C",
+    ],
+)
+def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path, folder):
+    """The ``SPHINXOPTS`` form of the API check guide, through this make.bat.
+
+    It is called from another folder, and changes to its own first.
+    """
+    docs = comma_project(tmp_path / folder)
     context = replace(
         CONTEXT,
         root="../src",
@@ -695,13 +707,14 @@ def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
     put(docs, render(context))
     set_options = guide_commands("make.bat, from cmd.exe")[0]
     assert set_options.startswith("set SPHINXOPTS=")
-    (docs / "run.bat").write_text(
-        f"@{set_options}\n@.\\make.bat matlab-api-check\n", encoding="ascii"
+    (tmp_path / "run.bat").write_text(
+        f'@{set_options}\n@call "{docs}\\make.bat" matlab-api-check\n',
+        encoding="ascii",
     )
     env = {**shell_env(), "NoDefaultCurrentDirectoryInExePath": "1"}
     done = subprocess.run(
         ["cmd", "/d", "/c", ".\\run.bat"],
-        cwd=docs,
+        cwd=tmp_path,
         env=env,
         capture_output=True,
         text=True,
