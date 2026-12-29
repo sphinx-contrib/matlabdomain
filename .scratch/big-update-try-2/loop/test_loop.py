@@ -19,6 +19,22 @@ import pytest
 SHA = "5b82d37" + "0" * 33
 FINDING = "### 1. [important] The build stops on a folder with a space\n\n**Where:** x"
 NOW = dt.datetime(2026, 12, 20, 12, 0, tzinfo=dt.UTC)
+# The real probe, which the fixture below takes away from every test. The tests
+# of the probe call it with the socket faked.
+PROBE = loop.probe
+
+
+@pytest.fixture(autouse=True)
+def no_network(monkeypatch):
+    """Keep every test off the network: no net.log, and no probe of a host. A
+    test that reads the settings sets NET_LOG, and gets it back as None after.
+    """
+    monkeypatch.setattr(loop, "NET_LOG", None)
+
+    def probe(host: str) -> dict:
+        pytest.fail(f"a test probed {host}")
+
+    monkeypatch.setattr(loop, "probe", probe)
 
 
 def thread(*comments: str, name: str = "T1", resolved: bool = False) -> loop.Thread:
@@ -453,6 +469,7 @@ def test_load_config_reads_json_and_refuses_what_it_does_not_know(tmp_path):
     assert settings.work_dir == tmp_path / "w"
     assert settings.work_dir.is_dir()
     assert settings.private == ["x"]
+    assert tmp_path / "w" / "net.log" == loop.NET_LOG
     path.write_text(json.dumps({"agnet": []}))
     with pytest.raises(loop.LoopError, match="agnet"):
         loop.load_config(path)
@@ -661,6 +678,146 @@ def test_run_tries_github_again_when_the_failure_passes(
     assert len(calls) == tries
     assert slept == list(loop.GITHUB_WAITS[: tries - 1])
     assert capsys.readouterr().err.count("trying again") == tries - 1
+
+
+@pytest.mark.parametrize(
+    ("argv", "error", "posts", "lines"),
+    [
+        (("gh", "api", "x"), "net/http: TLS handshake timeout", False, 4),
+        (("gh", "api", "x"), LOST, True, 1),
+        (("gh", "api", "x"), UNREACHED, True, 4),
+        (("gh", "api", "x"), "gh: Not Found (HTTP 404)", False, 0),
+        (("git", "fetch", "up"), "Could not resolve host: github.com", False, 4),
+        (("git", "worktree", "add"), "connection timed out", False, 0),
+    ],
+)  # fmt: skip
+def test_run_logs_the_network_at_each_failure_of_it(
+    tmp_path, monkeypatch, argv, error, posts, lines
+):
+    log = tmp_path / "net.log"
+    monkeypatch.setattr(loop, "NET_LOG", log)
+    monkeypatch.setattr(loop, "probe", lambda host: {"host": host})
+    monkeypatch.setattr(
+        loop.subprocess,
+        "run",
+        lambda *_a, **_k: subprocess.CompletedProcess(argv, 1, "", error),
+    )
+    monkeypatch.setattr(loop.time, "sleep", lambda _seconds: None)
+    with pytest.raises(loop.LoopError):
+        loop.run(*argv, posts=posts)
+    text = log.read_text() if log.exists() else ""
+    entries = [json.loads(line) for line in text.splitlines()]
+    assert len(entries) == lines
+    for entry in entries:
+        assert dt.datetime.fromisoformat(entry["time"]).tzinfo is not None
+        assert entry["call"] == " ".join(argv)
+        assert entry["error"] == error
+        assert entry["probes"] == [{"host": host} for host in loop.PROBE_HOSTS]
+
+
+def test_a_log_that_cannot_be_written_does_not_stop_the_call(tmp_path, monkeypatch):
+    monkeypatch.setattr(loop, "NET_LOG", tmp_path / "missing" / "net.log")
+    monkeypatch.setattr(loop, "probe", lambda host: {"host": host})
+    loop.log_network(("gh", "api", "x"), "dial tcp: i/o timeout")
+    assert not (tmp_path / "missing").exists()
+
+
+class FakeSocket:
+    """A connected socket, bound to a local address."""
+
+    def __init__(self, local: str) -> None:
+        self.local = local
+
+    def __enter__(self) -> "FakeSocket":  # noqa: D105
+        return self
+
+    def __exit__(self, *_exc: object) -> None:  # noqa: D105
+        pass
+
+    def getsockname(self) -> tuple[str, int]:
+        return (self.local, 50000)
+
+
+def test_probe_resolves_a_host_and_tries_its_first_addresses(monkeypatch):
+    addresses = [
+        "140.82.112.5",
+        "140.82.112.6",
+        "140.82.112.5",
+        "48.202.248.39",
+        "4.4.4.4",
+    ]
+    infos = [(2, 1, 6, "", (address, 443)) for address in addresses]
+
+    def getaddrinfo(host: str, port: int, **options: object) -> list:
+        assert (host, port) == ("api.github.com", 443)
+        assert options == {
+            "family": loop.socket.AF_INET,
+            "type": loop.socket.SOCK_STREAM,
+        }
+        return infos
+
+    monkeypatch.setattr(loop.socket, "getaddrinfo", getaddrinfo)
+    monkeypatch.setattr(loop, "connect", lambda _host, address: {"address": address})
+    found = PROBE("api.github.com")
+    assert found["dns"] == ["140.82.112.5", "140.82.112.6", "48.202.248.39", "4.4.4.4"]
+    tried = [one["address"] for one in found["tries"]]
+    assert tried == found["dns"][: loop.PROBE_ADDRESSES]
+
+
+def test_probe_says_when_the_name_does_not_resolve(monkeypatch):
+    def fails(*_args: object, **_options: object) -> list:
+        raise loop.socket.gaierror(11001, "getaddrinfo failed")
+
+    monkeypatch.setattr(loop.socket, "getaddrinfo", fails)
+    found = PROBE("api.github.com")
+    assert found == {
+        "host": "api.github.com",
+        "dns": "gaierror: [Errno 11001] getaddrinfo failed",
+    }
+
+
+class FakeContext:
+    """A TLS context whose handshake raises an error, or succeeds."""
+
+    def __init__(self, error: OSError | None) -> None:
+        self.error = error
+
+    def wrap_socket(self, sock: FakeSocket, server_hostname: str) -> FakeSocket:
+        assert server_hostname == "api.github.com"
+        if self.error:
+            raise self.error
+        return sock
+
+
+@pytest.mark.parametrize(
+    ("tcp", "tls", "keys", "error"),
+    [
+        (None, None, {"address", "local", "tcp_ms", "tls_ms"}, None),
+        (None, TimeoutError("_ssl.c:983: The handshake operation timed out"),
+         {"address", "local", "tcp_ms", "error"},
+         "TimeoutError: _ssl.c:983: The handshake operation timed out"),
+        (TimeoutError("timed out"), None, {"address", "error"},
+         "TimeoutError: timed out"),
+        (ConnectionRefusedError(10061, "refused"), None, {"address", "error"},
+         "ConnectionRefusedError: [Errno 10061] refused"),
+    ],
+)  # fmt: skip
+def test_connect_times_tcp_and_tls_or_names_the_error(
+    monkeypatch, tcp, tls, keys, error
+):
+    def create_connection(target: tuple[str, int], timeout: float) -> FakeSocket:
+        assert target == ("48.202.248.39", 443)
+        assert timeout == loop.PROBE_TIMEOUT
+        if tcp:
+            raise tcp
+        return FakeSocket("192.168.1.20")
+
+    monkeypatch.setattr(loop.socket, "create_connection", create_connection)
+    monkeypatch.setattr(loop.ssl, "create_default_context", lambda: FakeContext(tls))
+    tried = loop.connect("api.github.com", "48.202.248.39")
+    assert set(tried) == keys
+    assert tried.get("error") == error
+    assert tried.get("local", "192.168.1.20") == "192.168.1.20"
 
 
 def test_run_returns_what_a_later_try_printed(monkeypatch):
