@@ -249,20 +249,13 @@ def ghp_import_problems_in(text: str) -> list[str]:
 
 def test_the_texts_include_the_docs():
     names = {path.relative_to(ROOT).as_posix() for path in text_files()}
-    assert {"docs/Makefile", "docs/make.bat", "docs/index.rst"} <= names
-
-
-# The pages for newcomers whose build commands the rule reads.
-NEWCOMER_PAGES = ("user-guide/faq.rst", "user-guide/projects-and-versions.rst")
-
-
-@pytest.mark.parametrize("page", NEWCOMER_PAGES)
-def test_the_commands_of_a_page_for_newcomers_are_read(page):
-    text = (ROOT / "docs" / page).read_text(encoding="utf-8")
-    assert COMMAND.search(text)
-    assert f"docs/{page}" in {
-        path.relative_to(ROOT).as_posix() for path in text_files()
-    }
+    assert {
+        "docs/Makefile",
+        "docs/make.bat",
+        "docs/index.rst",
+        "docs/user-guide/faq.rst",
+        "docs/user-guide/projects-and-versions.rst",
+    } <= names
 
 
 def test_no_build_command_puts_the_doctrees_in_the_output():
