@@ -62,13 +62,16 @@ DOCTREE = frozenset({"-d", "--doctree-dir"})
 END = re.compile(r"^(?:\d?>|<|\||&&|;|#)")
 
 
-# ghp-import as a command: on a line of its own, or as an inline literal
-# with arguments (``ghp-import -n ...``), which ends at the backtick. It may
-# be run by uvx (ghp-import@latest), from an environment (.venv/bin/ghp-import)
-# or as python -m ghp_import. A mention has no arguments: ``ghp-import``.
+# ghp-import as a command, followed by its arguments. It may be run by uvx
+# (ghp-import@latest), from an environment (.venv/bin/ghp-import, also with
+# .exe) or as python -m ghp_import. A mention has no arguments: ``ghp-import``.
+# `ghp_import_commands` leaves out a URL and a link, and finds where the
+# arguments end.
 GHP_IMPORT = re.compile(
-    r"(?<![\w'=.-])(?:ghp-import(?:@\S+)?|-m[ \t]+ghp_import)[ \t]+([^`\n]*)"
+    r"(?<![\w=.-])(?:ghp-import(?:\.exe)?(?:@[^\s`'\"]+)?|-m[ \t]+ghp_import)(?=[ \t])"
 )
+# What starts a quoted command: an inline literal, or a string in quotes.
+QUOTES = "`'\""
 # The options of ghp-import that take a value.
 GHP_WITH_VALUE = frozenset(
     {
@@ -168,13 +171,42 @@ def ghp_import_problem(arguments: str) -> str | None:
     return None
 
 
+def ghp_import_commands(text: str) -> list[tuple[str, str]]:
+    """Return each ``ghp-import`` command of ``text`` and its arguments.
+
+    A command on a line of its own ends with the line, or at a backtick. A
+    command in an inline literal or in quotes ends where they close, also on
+    the next line when the paragraph wraps it. A URL that ends in ghp-import,
+    and a link with its target (``ghp-import <https://...>``), are no command.
+    """
+    commands = []
+    for match in GHP_IMPORT.finditer(text):
+        start = match.start()
+        while start > 0 and text[start - 1] not in f" \t\n{QUOTES}":
+            start -= 1
+        if "://" in text[start : match.start()]:
+            continue
+        opener = text[start - 1] if start > 0 and text[start - 1] in QUOTES else ""
+        end = text.find(opener, match.end()) if opener else -1
+        line_end = text.find("\n", match.end())
+        if line_end == -1:
+            line_end = len(text)
+        if end == -1 or "\n\n" in text[match.end() : end]:
+            end = line_end
+        arguments = text[match.end() : end].split("`")[0].replace("\n", " ")
+        if arguments.lstrip().startswith("<"):
+            continue
+        commands.append((f"{text[start : match.end()]}{arguments}".strip(), arguments))
+    return commands
+
+
 def ghp_import_problems_in(text: str) -> list[str]:
     """Return a line for each ``ghp-import`` command of ``text`` that is wrong."""
     text = re.sub(r"[\\^]\n", " ", text)
     return [
-        f"{match[0].strip()}: {message}"
-        for match in GHP_IMPORT.finditer(text)
-        if (message := ghp_import_problem(match[1])) is not None
+        f"{command}: {message}"
+        for command, arguments in ghp_import_commands(text)
+        if (message := ghp_import_problem(arguments)) is not None
     ]
 
 
@@ -264,7 +296,7 @@ def test_every_ghp_import_command_publishes_the_html_folder():
 
 def test_the_publishing_page_has_a_ghp_import_command():
     page = ROOT / "docs" / "user-guide" / "publishing.rst"
-    assert GHP_IMPORT.search(page.read_text(encoding="utf-8"))
+    assert ghp_import_commands(page.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize(
@@ -286,6 +318,19 @@ def test_the_publishing_page_has_a_ghp_import_command():
         ),
         pytest.param("uvx ghp-import@latest -n docs/_build/html", id="uvx-version"),
         pytest.param("python -m ghp_import -n docs/_build/html", id="module"),
+        pytest.param(
+            "See https://github.com/c-w/ghp-import for its options.\n",
+            id="url-in-sentence",
+        ),
+        pytest.param(
+            "See `ghp-import <https://github.com/c-w/ghp-import>`_ for its options.",
+            id="link-with-target",
+        ),
+        pytest.param(
+            "Run ``ghp-import -n -p -f\ndocs/_build/html`` there.", id="wrapped"
+        ),
+        pytest.param("run: 'ghp-import -n -p docs/_build/html'", id="quoted-command"),
+        pytest.param("ghp-import.exe -n docs\\_build\\html", id="exe"),
     ],
 )
 def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
@@ -323,6 +368,18 @@ def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
         ),
         pytest.param(
             "python -m ghp_import -p -f docs/_build", "HTML folder", id="module"
+        ),
+        pytest.param("ghp-import.exe -p -f docs\\_build", "HTML folder", id="exe"),
+        pytest.param(
+            "run: 'ghp-import -p -f docs/_build'", "HTML folder", id="quoted-command"
+        ),
+        pytest.param(
+            "Run ``ghp-import -p -f\ndocs/_build`` there.", "HTML folder", id="wrapped"
+        ),
+        pytest.param(
+            "Run ``ghp-import -n -p\n\ndocs/_build/html``.",
+            "HTML folder",
+            id="unclosed",
         ),
     ],
 )
