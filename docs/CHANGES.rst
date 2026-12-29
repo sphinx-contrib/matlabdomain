@@ -369,6 +369,17 @@ New pages of the docs:
 * :doc:`user-guide/publishing`: the site on GitHub Pages with ``ghp-import``,
   and on Read the Docs.
 * :doc:`developer-guide/roadmap`: what may come after 1.0.
+* :doc:`getting-started/installation`: the requirements and what gets
+  installed.
+* :doc:`getting-started/sphinx-primer`: from an empty terminal to a first site,
+  for a MATLAB user who has never used Sphinx.
+* :doc:`reference/glossary`: the words of Sphinx and of the extension that
+  these docs use.
+* :doc:`user-guide/projects-and-versions`: several projects, links and a
+  search between them, sphinx-multiproject, and several versions with
+  sphinx-multiversion, with what works on Sphinx 8 and 9.
+* :doc:`user-guide/faq`: ``docs/docs`` that does not exist, a wrong setting
+  that looks like a crash, and a second build without warnings.
 * "Making a release" in ``DEVELOPMENT.rst``: the steps of a release, a
   release candidate first.
 

@@ -18,6 +18,13 @@ directives that read the help text of MATLAB files.
 
 .. toctree::
    :maxdepth: 2
+   :caption: Getting started
+
+   getting-started/installation
+   getting-started/sphinx-primer
+
+.. toctree::
+   :maxdepth: 2
    :caption: User guide
 
    user-guide/quickstart
@@ -32,15 +39,18 @@ directives that read the help text of MATLAB files.
    user-guide/apidoc
    user-guide/api-check
    user-guide/large-projects
+   user-guide/projects-and-versions
    user-guide/publishing
    user-guide/skills
    user-guide/differences-from-matlab
+   user-guide/faq
 
 .. toctree::
    :maxdepth: 2
    :caption: Reference
 
    reference/configuration
+   reference/glossary
    reference/warnings
    reference/known-issues
 

@@ -252,6 +252,19 @@ def test_the_texts_include_the_docs():
     assert {"docs/Makefile", "docs/make.bat", "docs/index.rst"} <= names
 
 
+# The pages for newcomers whose build commands the rule reads.
+NEWCOMER_PAGES = ("user-guide/faq.rst", "user-guide/projects-and-versions.rst")
+
+
+@pytest.mark.parametrize("page", NEWCOMER_PAGES)
+def test_the_commands_of_a_page_for_newcomers_are_read(page):
+    text = (ROOT / "docs" / page).read_text(encoding="utf-8")
+    assert COMMAND.search(text)
+    assert f"docs/{page}" in {
+        path.relative_to(ROOT).as_posix() for path in text_files()
+    }
+
+
 def test_no_build_command_puts_the_doctrees_in_the_output():
     found = [
         f"{path.relative_to(ROOT).as_posix()}: {line}"
@@ -313,6 +326,16 @@ def test_a_command_that_keeps_the_rule_passes(text):
             "sphinx-build -b html \\\n    docs out", "give -d", id="continued"
         ),
         pytest.param("%SPHINXBUILD% -b html src out", "give -d", id="make.bat"),
+        pytest.param(
+            "   $ sphinx-build -b html docs/alpha docs/_build/alpha/html",
+            "give -d",
+            id="one-of-several-projects",
+        ),
+        pytest.param(
+            "   $ PROJECT=alpha sphinx-build -b html docs docs/_build/alpha/html",
+            "give -d",
+            id="multiproject",
+        ),
     ],
 )
 def test_a_command_that_breaks_the_rule_fails(text, message):
