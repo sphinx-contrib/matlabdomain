@@ -70,8 +70,12 @@ END = re.compile(r"^(?:\d?>|<|\||&&|;|#)")
 GHP_IMPORT = re.compile(
     r"(?<![\w=.-])(?:ghp-import(?:\.exe)?(?:@[^\s`'\"]+)?|-m[ \t]+ghp_import)(?=[ \t])"
 )
-# What starts a quoted command: an inline literal, or a string in quotes.
-QUOTES = "`'\""
+# What starts a quoted command: an inline literal (a run of backticks), or a
+# string in quotes.
+QUOTE = re.compile(r"`+|'|\"")
+# What a quoted command never runs over: a blank line, or the fence of a
+# Markdown code block, whose lines are commands of their own.
+BREAK = re.compile(r"\n[ \t]*\n|^[ \t]*(?:```|~~~).*$", re.MULTILINE)
 # The options of ghp-import that take a value.
 GHP_WITH_VALUE = frozenset(
     {
@@ -174,33 +178,40 @@ def ghp_import_problem(arguments: str) -> str | None:
 def quote_before(text: str, start: int) -> str:
     """Return the quote that opens the literal or string around ``start``.
 
-    It is the last quote before ``start`` in the paragraph, when it opens:
-    after a space, a ``(`` or the start of a line. A quote after a word closes
-    (``foo``) or is part of the word (don't). Return ``""`` when there is none.
+    The quotes of the paragraph before ``start`` are paired from its start: a
+    pair that closes before ``start`` is passed over (``foo``, ``""``), and the
+    first quote whose pair closes after ``start``, or never, opens it. A
+    paragraph ends at a blank line and at the fence of a code block. A quote
+    right after a letter, a digit or ``_`` opens nothing (don't). Return ``""``
+    when no quote is open at ``start``.
     """
-    paragraph = text.rfind("\n\n", 0, start) + 1
-    at = max(text.rfind(quote, paragraph, start) for quote in QUOTES)
-    if at < paragraph:
-        return ""
-    quote = text[at]
-    while at > paragraph and text[at - 1] == quote:
-        at -= 1
-    return quote if at == paragraph or text[at - 1] in " \t\n(" else ""
+    at = max((end.end() for end in BREAK.finditer(text, 0, start)), default=0)
+    while (quote := QUOTE.search(text, at, start)) is not None:
+        at = quote.end()
+        before = text[quote.start() - 1] if quote.start() > 0 else " "
+        if before.isalnum() or before == "_":
+            continue
+        close = text.find(quote[0], at)
+        if close == -1 or close >= start:
+            return quote[0][0]
+        at = close + len(quote[0])
+    return ""
 
 
 def ghp_import_commands(text: str) -> list[tuple[str, str]]:
     """Return each ``ghp-import`` command of ``text`` and its arguments.
 
-    A command on a line of its own ends with the line, or at a backtick. A
-    command in an inline literal or in quotes ends where they close, also on
-    the next line when the paragraph wraps it, and also when words come before
-    it there (``uvx ghp-import ...``). A URL that ends in ghp-import, and a link
-    with its target (``ghp-import <https://...>``), are no command.
+    A command on a line of its own ends with the line, or at a backtick, also
+    in a code block. A command in an inline literal or in quotes ends where
+    they close, also on the next line when the paragraph wraps it, and also
+    when words come before it there (``uvx ghp-import ...``). A URL that ends
+    in ghp-import, and a link with its target (``ghp-import <https://...>``),
+    are no command.
     """
     commands = []
     for match in GHP_IMPORT.finditer(text):
         start = match.start()
-        while start > 0 and text[start - 1] not in f" \t\n{QUOTES}":
+        while start > 0 and text[start - 1] not in " \t\n`'\"":
             start -= 1
         if "://" in text[start : match.start()]:
             continue
@@ -209,7 +220,7 @@ def ghp_import_commands(text: str) -> list[tuple[str, str]]:
         line_end = text.find("\n", match.end())
         if line_end == -1:
             line_end = len(text)
-        if end == -1 or "\n\n" in text[match.end() : end]:
+        if end == -1 or BREAK.search(text, match.end(), end):
             end = line_end
         arguments = text[match.end() : end].split("`")[0].replace("\n", " ")
         if arguments.lstrip().startswith("<"):
@@ -365,6 +376,26 @@ def test_the_publishing_page_has_a_ghp_import_command():
             "run: 'uvx ghp-import -n -p -f\n  docs/_build/html'\n",
             id="wrapped-quoted-uvx",
         ),
+        pytest.param(
+            "```console\nghp-import -n -p -f docs/_build/html\n"
+            "git log -1 gh-pages\n```",
+            id="fence-line-after",
+        ),
+        pytest.param(
+            "```bat\ncall .\\make.bat html\nghp-import -n -p -f docs\\_build\\html\n"
+            "set SPHINXOPTS=\n```\n",
+            id="fence-bat",
+        ),
+        pytest.param(
+            "Run :code:`ghp-import -n -p -f\ndocs/_build/html` there.", id="code-role"
+        ),
+        pytest.param('commands = ["ghp-import -n -p docs/_build/html"]', id="list"),
+        pytest.param('run(cmd="ghp-import -n -p docs/_build/html")', id="keyword"),
+        pytest.param(
+            '$env:SPHINXOPTS = ""\nghp-import -n -p docs\\_build\\html\n'
+            'Write-Host "done"\n',
+            id="empty-string-before",
+        ),
     ],
 )
 def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
@@ -429,6 +460,16 @@ def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
             "Don't run ghp-import -n -p\ndocs/_build/html'.",
             "HTML folder",
             id="apostrophe",
+        ),
+        pytest.param(
+            "```console\n$ ghp-import -n -p -f docs/_build\n$ ls docs/_build/html\n```",
+            "HTML folder",
+            id="fence",
+        ),
+        pytest.param(
+            "A ``literal\n\nghp-import -n -p\ndocs/_build/html`` here.",
+            "HTML folder",
+            id="earlier-paragraph",
         ),
     ],
 )
