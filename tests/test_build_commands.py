@@ -74,8 +74,11 @@ GHP_IMPORT = re.compile(
 # string in quotes.
 QUOTE = re.compile(r"`+|'|\"")
 # What a quoted command never runs over: a blank line, or the fence of a
-# Markdown code block, whose lines are commands of their own.
-BREAK = re.compile(r"\n[ \t]*\n|^[ \t]*(?:```|~~~).*$", re.MULTILINE)
+# Markdown code block, whose lines are commands of their own. A fence may be
+# indented and may follow a list marker (- ```console).
+BREAK = re.compile(
+    r"\n[ \t]*\n|^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:```|~~~).*$", re.MULTILINE
+)
 # The options of ghp-import that take a value.
 GHP_WITH_VALUE = frozenset(
     {
@@ -179,23 +182,28 @@ def quote_before(text: str, start: int) -> str:
     """Return the quote that opens the literal or string around ``start``.
 
     The quotes of the paragraph before ``start`` are paired from its start: a
-    pair that closes before ``start`` is passed over (``foo``, ``""``), and the
-    first quote whose pair closes after ``start``, or never, opens it. A
-    paragraph ends at a blank line and at the fence of a code block. A quote
-    right after a letter, a digit or ``_`` opens nothing (don't). Return ``""``
-    when no quote is open at ``start``.
+    pair that closes before ``start`` is passed over (``foo``, ``""``), and of
+    the quotes whose pair closes after ``start``, or never, the last one opens
+    it. So a quote that opens nothing (``ghp-import``'s) and a string around
+    the command's own (``'sh -c "ghp-import ..."'``) are passed over too. A
+    paragraph ends at a blank line and at the fence of a code block. A ``'``
+    right after a letter, a digit or ``_`` opens nothing (don't); a ``"`` there
+    opens a string (``r"..."``). Return ``""`` when no quote is open at
+    ``start``.
     """
     at = max((end.end() for end in BREAK.finditer(text, 0, start)), default=0)
+    opener = ""
     while (quote := QUOTE.search(text, at, start)) is not None:
         at = quote.end()
         before = text[quote.start() - 1] if quote.start() > 0 else " "
-        if before.isalnum() or before == "_":
+        if quote[0] == "'" and (before.isalnum() or before == "_"):
             continue
         close = text.find(quote[0], at)
         if close == -1 or close >= start:
-            return quote[0][0]
-        at = close + len(quote[0])
-    return ""
+            opener = quote[0][0]
+        else:
+            at = close + len(quote[0])
+    return opener
 
 
 def ghp_import_commands(text: str) -> list[tuple[str, str]]:
@@ -396,6 +404,29 @@ def test_the_publishing_page_has_a_ghp_import_command():
             'Write-Host "done"\n',
             id="empty-string-before",
         ),
+        pytest.param(
+            "``ghp-import``'s option ``-n``: run ``ghp-import -n -p -f\n"
+            "docs/_build/html`` there.",
+            id="possessive",
+        ),
+        pytest.param(
+            "run: 'sh -c \"ghp-import -n -p -f docs/_build/html\"; echo done'",
+            id="nested",
+        ),
+        pytest.param(
+            'subprocess.run(r"ghp-import -n -p docs\\_build\\html", check=True)',
+            id="prefix",
+        ),
+        pytest.param(
+            "- ```console\n  ghp-import -n -p -f docs/_build/html\n"
+            "  git log -1 gh-pages\n  ```\n",
+            id="fence-list",
+        ),
+        pytest.param(
+            "1. Publish:\n\n   ```console\n   ghp-import -n -p -f docs/_build/html\n"
+            "   git log -1 gh-pages\n   ```\n",
+            id="fence-indented",
+        ),
     ],
 )
 def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
@@ -470,6 +501,22 @@ def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
             "A ``literal\n\nghp-import -n -p\ndocs/_build/html`` here.",
             "HTML folder",
             id="earlier-paragraph",
+        ),
+        pytest.param(
+            "run: 'sh -c \"ghp-import -n -p -f docs/_build\"; ls docs/_build/html'",
+            "HTML folder",
+            id="nested",
+        ),
+        pytest.param(
+            "A 'step\n~~~console\nghp-import -n -p -f docs/_build\n"
+            "ls docs/_build/html'\n~~~",
+            "HTML folder",
+            id="tilde-fence",
+        ),
+        pytest.param(
+            "Run ``ghp-import -n -p\n  \ndocs/_build/html``.",
+            "HTML folder",
+            id="unclosed-spaces",
         ),
     ],
 )
