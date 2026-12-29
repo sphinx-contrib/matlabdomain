@@ -1010,10 +1010,13 @@ def _saved_text(root, monkeypatch):
         (False, "same", "", True),
         # As a Windows checkout gives a committed file: the same answers.
         (False, "crlf", "", True),
+        # As Windows PowerShell 5.1 writes UTF-8: the same answers.
+        (False, "bom", "", True),
         (False, "other", "", False),
         (False, "other", "n", False),
         (False, "other", "y", True),
         (True, "same", "", True),
+        (True, "bom", "", True),
         (True, "other", "", False),
         (True, "other", "YES", True),
     ],
@@ -1021,10 +1024,12 @@ def _saved_text(root, monkeypatch):
         "new",
         "same",
         "same-with-crlf",
+        "same-with-bom",
         "other-default-no",
         "other-no",
         "other-yes",
         "answers-same",
+        "answers-same-with-bom",
         "answers-other-no",
         "answers-other-yes",
     ],
@@ -1039,6 +1044,7 @@ def test_saving_over_an_answers_file(
         None: None,
         "same": text,
         "crlf": text.replace("\n", "\r\n"),
+        "bom": "\ufeff" + text.replace("\n", "\r\n"),
         "other": text + "# mine\n",
     }[before]
     if content is not None:

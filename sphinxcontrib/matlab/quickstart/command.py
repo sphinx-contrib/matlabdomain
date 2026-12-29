@@ -8,6 +8,7 @@ answers file: the facts are `quickstart.detect`'s, the report text is
 """
 
 import argparse
+import codecs
 import json
 import os
 import sys
@@ -760,7 +761,8 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
 def _differs(file: str, text: str) -> bool:
     """Return whether a file exists and holds something else than the text.
 
-    CRLF counts as LF: a Windows checkout may give a committed file CRLF.
+    CRLF counts as LF: a Windows checkout may give a committed file CRLF. A
+    byte-order mark counts as nothing, as it does when the answers are read.
     """
     try:
         held = Path(file).read_bytes()
@@ -768,7 +770,8 @@ def _differs(file: str, text: str) -> bool:
         # One that is there and cannot be read is not known to hold the text;
         # a path below a file is none.
         return os.path.lexists(file)
-    return held.replace(b"\r\n", b"\n") != text.encode("utf-8")
+    held = held.removeprefix(codecs.BOM_UTF8).replace(b"\r\n", b"\n")
+    return held != text.encode("utf-8")
 
 
 def _save(run: _Run) -> None:
