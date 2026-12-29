@@ -1157,6 +1157,10 @@ def cmd_reviewer(config: Config, _args: argparse.Namespace) -> None:
         todo = jobs(pull)
         key = f"{pull.number}:r{todo[0][1]}"
         state = read_state(config)
+        # That many failures gave the PR to the maintainer. It waits for the
+        # reviewer again, so it was asked for anew, and the count starts over.
+        if state["failures"].get(key, 0) >= MAX_FAILURES:
+            del state["failures"][key]
         try:
             if pull.pending:
                 guard(pull, [], config)

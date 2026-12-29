@@ -771,6 +771,21 @@ def test_a_round_that_fails_twice_goes_to_the_maintainer(tmp_path, monkeypatch):
     assert "exit code" not in github.posted[-1]
 
 
+@pytest.mark.parametrize("failed", [2, 3])
+def test_a_new_request_after_two_failures_gets_two_tries(tmp_path, monkeypatch, failed):
+    """The maintainer asks again: the failures before that do not count."""
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"claims": {}, "failures": {"381:r1": failed}}))
+    github = FakeGitHub(monkeypatch, pull(labels=[loop.REQUESTED]))
+    settings = config(
+        tmp_path, agent=[*AGENT, "raise SystemExit(1)"], repo_dir=tmp_path
+    )
+    loop.cmd_reviewer(settings, None)
+    assert github.pull.label == loop.REQUESTED
+    loop.cmd_reviewer(settings, None)
+    assert github.pull.label == loop.MAINTAINER
+
+
 def test_private_text_is_not_posted(tmp_path, monkeypatch):
     github = FakeGitHub(monkeypatch, pull(labels=[loop.REQUESTED]))
     leaking = review_json(body=summary("user pass", 1) + "\n\nSeen in Secret-Lab.")
