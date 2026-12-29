@@ -531,9 +531,9 @@ def test_make_bat_checks_its_program():
     uv = text(render(replace(CONTEXT, uv=True)), "make.bat")
     assert "%SPHINXBUILD% --version" in plain
     assert "The 'sphinx-build' command was not found." in plain
-    assert "where uv >NUL 2>NUL\nif errorlevel 1 (" in uv.replace("\r\n", "\n")
+    assert "where uv.exe >NUL 2>NUL\nif errorlevel 1 (" in uv.replace("\r\n", "\n")
     assert "uv --version" not in uv
-    assert "The 'uv' command was not found" in uv
+    assert "The program uv.exe was not found;" in uv
     assert "exit /b 1" in plain and "exit /b 1" in uv
     # uv is a program, uv.exe: no command needs call to come back.
     generate = text(render(replace(CONTEXT, uv=True, generate=True)), "make.bat")
@@ -542,10 +542,16 @@ def test_make_bat_checks_its_program():
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
-def test_make_bat_of_uv_without_uv(tmp_path):
-    """With no uv on PATH, make.bat says so and gives 1 to its caller."""
-    bin_, docs = tmp_path / "bin", tmp_path / "docs"
+@pytest.mark.parametrize("batch", [False, True], ids=["no-uv", "batch-uv"])
+def test_make_bat_of_uv_without_uv(tmp_path, batch):
+    """With no uv.exe on PATH, make.bat says so and gives 1 to its caller.
+
+    A uv that is a batch file, as ``program`` writes on Windows, counts as none.
+    """
+    bin_, log, docs = tmp_path / "bin", tmp_path / "log.txt", tmp_path / "docs"
     bin_.mkdir()
+    if batch:
+        program(bin_, "uv", RECORDER.format(log=str(log), status=0))
     put(docs, render(replace(CONTEXT, uv=True, generate=True)))
     (tmp_path / "run.bat").write_text(
         f'@call "{docs}\\make.bat" html\n@echo rc=%ERRORLEVEL%\n', encoding="ascii"
@@ -560,7 +566,8 @@ def test_make_bat_of_uv_without_uv(tmp_path):
         check=False,
     )
     assert done.stdout.splitlines()[-1] == "rc=1", done.stdout + done.stderr
-    assert "The 'uv' command was not found" in done.stdout
+    assert "The program uv.exe was not found;" in done.stdout
+    assert not log.exists()
 
 
 @pytest.mark.parametrize(
