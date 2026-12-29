@@ -171,13 +171,31 @@ def ghp_import_problem(arguments: str) -> str | None:
     return None
 
 
+def quote_before(text: str, start: int) -> str:
+    """Return the quote that opens the literal or string around ``start``.
+
+    It is the last quote before ``start`` in the paragraph, when it opens:
+    after a space, a ``(`` or the start of a line. A quote after a word closes
+    (``foo``) or is part of the word (don't). Return ``""`` when there is none.
+    """
+    paragraph = text.rfind("\n\n", 0, start) + 1
+    at = max(text.rfind(quote, paragraph, start) for quote in QUOTES)
+    if at < paragraph:
+        return ""
+    quote = text[at]
+    while at > paragraph and text[at - 1] == quote:
+        at -= 1
+    return quote if at == paragraph or text[at - 1] in " \t\n(" else ""
+
+
 def ghp_import_commands(text: str) -> list[tuple[str, str]]:
     """Return each ``ghp-import`` command of ``text`` and its arguments.
 
     A command on a line of its own ends with the line, or at a backtick. A
     command in an inline literal or in quotes ends where they close, also on
-    the next line when the paragraph wraps it. A URL that ends in ghp-import,
-    and a link with its target (``ghp-import <https://...>``), are no command.
+    the next line when the paragraph wraps it, and also when words come before
+    it there (``uvx ghp-import ...``). A URL that ends in ghp-import, and a link
+    with its target (``ghp-import <https://...>``), are no command.
     """
     commands = []
     for match in GHP_IMPORT.finditer(text):
@@ -186,7 +204,7 @@ def ghp_import_commands(text: str) -> list[tuple[str, str]]:
             start -= 1
         if "://" in text[start : match.start()]:
             continue
-        opener = text[start - 1] if start > 0 and text[start - 1] in QUOTES else ""
+        opener = quote_before(text, start)
         end = text.find(opener, match.end()) if opener else -1
         line_end = text.find("\n", match.end())
         if line_end == -1:
@@ -331,6 +349,22 @@ def test_the_publishing_page_has_a_ghp_import_command():
         ),
         pytest.param("run: 'ghp-import -n -p docs/_build/html'", id="quoted-command"),
         pytest.param("ghp-import.exe -n docs\\_build\\html", id="exe"),
+        pytest.param(
+            "Run ``uvx ghp-import -n -p -f\ndocs/_build/html`` there.",
+            id="wrapped-uvx",
+        ),
+        pytest.param(
+            "Run ``uvx ghp-import@latest -n -p -f\ndocs/_build/html`` there.",
+            id="wrapped-uvx-version",
+        ),
+        pytest.param(
+            "Run ``python -m ghp_import -n -p -f\ndocs/_build/html`` there.",
+            id="wrapped-module",
+        ),
+        pytest.param(
+            "run: 'uvx ghp-import -n -p -f\n  docs/_build/html'\n",
+            id="wrapped-quoted-uvx",
+        ),
     ],
 )
 def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
@@ -380,6 +414,21 @@ def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
             "Run ``ghp-import -n -p\n\ndocs/_build/html``.",
             "HTML folder",
             id="unclosed",
+        ),
+        pytest.param(
+            "Run ``uvx ghp-import -p -f\ndocs/_build`` there.",
+            "HTML folder",
+            id="wrapped-uvx",
+        ),
+        pytest.param(
+            "The ``foo`` step: ghp-import -n -p\ndocs/_build/html`` x",
+            "HTML folder",
+            id="closing-quote",
+        ),
+        pytest.param(
+            "Don't run ghp-import -n -p\ndocs/_build/html'.",
+            "HTML folder",
+            id="apostrophe",
         ),
     ],
 )
