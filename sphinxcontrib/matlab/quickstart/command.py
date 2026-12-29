@@ -180,6 +180,9 @@ def _check(key: str, value: object) -> object:
 def _read_answers(file: str) -> dict[str, object]:
     """Return the checked answers of a TOML file."""
     where = f"--answers {_posix(file)}"
+    if os.path.isdir(file):
+        # As saving says: Windows would say only "Permission denied".
+        raise _Stop(f"{where}: it is a folder.")
     try:
         # An editor of Windows may put a byte-order mark first.
         data = tomllib.loads(Path(file).read_text(encoding="utf-8-sig"))

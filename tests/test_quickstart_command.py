@@ -284,6 +284,7 @@ def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
     ("content", "message"),
     [
         pytest.param(None, "No such file or directory.", id="missing"),
+        pytest.param("folder", "--answers a.toml: it is a folder.", id="a-folder"),
         pytest.param(b"project = ", "Invalid value", id="no-toml"),
         pytest.param(b"project = '\xff'", "can't decode byte", id="not-utf-8"),
         pytest.param(b"a = " + b"1" * 5000, "Exceeds the limit", id="long-int"),
@@ -355,7 +356,9 @@ def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
 )
 def test_a_bad_answers_file(root, capsys, content, message):
     put(root, {"src/h.m": FUNCTION})
-    if content is not None:
+    if content == "folder":
+        (root / "a.toml").mkdir()
+    elif content is not None:
         (root / "a.toml").write_bytes(content)
     before = snapshot(root)
     assert run("-q", "-a", "a.toml") == EXIT_USAGE
