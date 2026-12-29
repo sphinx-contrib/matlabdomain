@@ -341,9 +341,14 @@ New commands:
   :doc:`user-guide/apidoc`, also for a template that was written for a
   development version of 1.0 and uses ``page`` or ``pages``.
 * ``scmd quickstart`` sets up the docs of a project that has none: it asks
-  one question for each choice, writes the docs folder and the first API
-  pages, adds the docs dependencies and the lines for git, and reports what it
-  found. See :doc:`user-guide/quickstart`.
+  one question for each choice, writes the docs folder, with a ``.gitignore``
+  and a ``.gitattributes`` of its own, and the first API pages, adds the docs
+  dependencies, and reports what it found, among it the names whose file
+  depends on the order of the search path. Outside the docs folder it changes
+  only ``pyproject.toml``, through ``uv add``, and an answers file that you
+  save, after asking before it writes over one. The build commands it prints
+  for Windows run in ``cmd.exe`` and PowerShell. See
+  :doc:`user-guide/quickstart`.
 * ``scmd skills`` lists the agent skills that ship with the package and
   copies them into a project, for GitHub Copilot, Claude or Codex. The skill
   ``setting-up-a-project`` tells an agent how to set up the docs of a project

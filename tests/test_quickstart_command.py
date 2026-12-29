@@ -17,6 +17,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from test_api_check_builder import powershell, shell_env
 from test_quickstart_write import RECORDER, program, recorded
 
 from sphinxcontrib.matlab import cli, config
@@ -252,7 +253,8 @@ def test_the_napoleon_question(tmp_path, monkeypatch, capsys):
     out = capsys.readouterr().out
     assert "Help headings in 10 or more files, and their variants:\n" in out
     for reply, sections in (("y", ["Gadgets"]), ("n", [])):
-        replies(monkeypatch, *[""] * 11, reply, "y", "out.toml")
+        # The second run writes over the file of the first.
+        replies(monkeypatch, *[""] * 11, reply, "y", "out.toml", "y")
         assert run("-n") == EXIT_OK
         with (root / "out.toml").open("rb") as stream:
             found = tomllib.load(stream)["napoleon_custom_sections"]
@@ -282,6 +284,7 @@ def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
     ("content", "message"),
     [
         pytest.param(None, "No such file or directory.", id="missing"),
+        pytest.param("folder", "--answers a.toml: it is a folder.", id="a-folder"),
         pytest.param(b"project = ", "Invalid value", id="no-toml"),
         pytest.param(b"project = '\xff'", "can't decode byte", id="not-utf-8"),
         pytest.param(b"a = " + b"1" * 5000, "Exceeds the limit", id="long-int"),
@@ -353,7 +356,9 @@ def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
 )
 def test_a_bad_answers_file(root, capsys, content, message):
     put(root, {"src/h.m": FUNCTION})
-    if content is not None:
+    if content == "folder":
+        (root / "a.toml").mkdir()
+    elif content is not None:
         (root / "a.toml").write_bytes(content)
     before = snapshot(root)
     assert run("-q", "-a", "a.toml") == EXIT_USAGE
@@ -422,13 +427,18 @@ def test_the_search_path_of_conf_py(root, files, path, off_path, guess):
 
 
 def test_the_saved_answers_keep_the_lists_of_the_answers_file(root, monkeypatch):
-    put(root, {"src/g.m": FUNCTION, "a.toml": 'search_path = ["/src/"]\n'})
+    # A pair of napoleon_custom_sections is a list in the list.
+    sections = '["Notes", ["Outputs", "params_style"]]'
+    answers = f'search_path = ["/src/"]\nnapoleon_custom_sections = {sections}\n'
+    put(root, {"src/g.m": FUNCTION, "a.toml": answers})
     replies(monkeypatch, *[""] * 11, "y", "b.toml")
     assert run("-a", "a.toml") == EXIT_OK
     with (root / "b.toml").open("rb") as stream:
         saved = tomllib.load(stream)
     assert saved["search_path"] == ["/src/"]
     assert "off_path_folders" not in saved
+    assert saved["napoleon_custom_sections"] == ["Notes", ["Outputs", "params_style"]]
+    assert '    ["Outputs", "params_style"],\n' in (root / "b.toml").read_text("utf-8")
 
 
 def test_an_answers_file_with_a_byte_order_mark(root):
@@ -553,24 +563,55 @@ def test_settings_of_a_file_type_that_clash(root, monkeypatch, capsys):
     assert capsys.readouterr().err == "scmd quickstart: error: Toy: bad.\n"
 
 
-@pytest.mark.parametrize("dry_run", [False, True])
-def test_uncommitted_changes(root, capsys, dry_run):
-    repository(root, {".gitignore": "a\n", "pyproject.toml": ""})
-    put(root, {".gitignore": "b\n", "pyproject.toml": "[project]\n"})
+@pytest.mark.parametrize(
+    ("dry_run", "project", "changed", "stops"),
+    [
+        (False, "uv", ("pyproject.toml", ".gitignore", ".gitattributes"), True),
+        (True, "uv", ("pyproject.toml", ".gitignore", ".gitattributes"), True),
+        # The run writes neither of the root's git files.
+        (False, "uv", (".gitignore", ".gitattributes"), False),
+        # Without a uv project, uv add never runs: the file stays as it is.
+        (False, "no uv", ("pyproject.toml",), False),
+        # As before the first commit: the run goes on and prints uv add.
+        (False, "uv, untracked", ("pyproject.toml",), False),
+    ],
+    ids=["all", "all-dry-run", "root-git-files", "no-uv-project", "untracked"],
+)
+def test_uncommitted_changes(
+    root, monkeypatch, capsys, dry_run, project, changed, stops
+):
+    monkeypatch.setattr(command.write, "uv_path", lambda: None)
+    committed = "untracked" not in project
+    files = {".gitignore": "a\n", ".gitattributes": ""}
+    files |= {"pyproject.toml": ""} if committed else {}
+    repository(root, files | ({} if project == "no uv" else {"uv.lock": ""}))
+    # Each still TOML, so that the run reads the uv project.
+    put(root, dict.fromkeys(changed, "# b\n"))
     before = snapshot(root)
     code = run("-q", *(["-n"] if dry_run else []))
     out, err = capsys.readouterr()
     message = (
-        ".gitignore, pyproject.toml have uncommitted changes: commit or stash them "
-        "first, so that git status shows exactly the edits of scmd quickstart."
+        "pyproject.toml has uncommitted changes: commit or stash them first, so "
+        "that git status shows exactly the edits of scmd quickstart."
     )
-    if dry_run:
+    if not stops:
+        assert code == EXIT_OK
+        assert message not in out + err
+        assert (root / "docs" / "conf.py").exists()
+    elif dry_run:
         assert code == EXIT_OK
         assert f"Would stop: {message}" in out
     else:
         assert code == EXIT_USAGE
         assert message in err
-    assert snapshot(root) == before
+    if stops:
+        assert snapshot(root) == before
+    untracked = (
+        "git does not track pyproject.toml, so git restore could not undo uv add; run:"
+    )
+    assert (untracked in out) is (not committed)
+    for name in changed:
+        assert (root / name).read_text(encoding="utf-8") == "# b\n"
 
 
 # --- Git and the dependencies ---------------------------------------------------
@@ -588,44 +629,99 @@ def ignored(root, *paths):
     return set(found.stdout.decode("utf-8").split("\0")) - {""}
 
 
+def with_crlf(root, *paths):
+    """Return the paths that git gives ``eol=crlf`` in ``root``, as written."""
+    found = subprocess.run(
+        ["git", "check-attr", "-z", "--stdin", "eol"],
+        cwd=root,
+        input="\0".join(paths).encode("utf-8"),
+        capture_output=True,
+        check=True,
+    )
+    # Each path gives three parts, each ended by a NUL: the path, the
+    # attribute and its value.
+    parts = found.stdout.decode("utf-8").split("\0")[:-1]
+    pairs = zip(parts[::3], parts[2::3], strict=True)
+    return {path for path, value in pairs if value == "crlf"}
+
+
+def changed_paths(root):
+    """Return what ``git status`` shows in ``root``, each untracked file too."""
+    found = subprocess.run(
+        ["git", "status", "--porcelain", "-z", "--untracked-files=all"],
+        cwd=root,
+        capture_output=True,
+        check=True,
+    )
+    return {entry[3:] for entry in found.stdout.decode("utf-8").split("\0") if entry}
+
+
 @pytest.mark.parametrize(
-    ("dry_run", "docs", "line"),
+    ("dry_run", "docs"),
     [
-        (False, "docs", "docs"),
-        (True, "docs", "docs"),
-        # git reads these as a pattern; unescaped, [docs] would ignore d/,
-        # and a line that starts with # would be a comment.
-        (False, "#[docs] !", "\\#\\[docs\\] \\!"),
+        (False, "docs"),
+        (True, "docs"),
+        # The lines name no folder, so git reads nothing of its name.
+        (False, "#[docs] !"),
         pytest.param(
             False,
             "a*?\\",
-            "a\\*\\?\\\\",
             marks=pytest.mark.skipif(
                 sys.platform == "win32", reason="no * ? or \\ in a Windows name"
             ),
         ),
     ],
 )
-def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs, line):
-    repository(root, {".gitignore": f"{line}/_build/\n"})
-    replies(monkeypatch, *[""] * 9, "generate")
+def test_the_lines_for_git(root, monkeypatch, capsys, dry_run, docs):
+    # A batch file of the project, committed with CRLF; text=auto is unset.
+    repository(root, {"build.bat": "@echo off\r\necho built\r\n"})
+    # The theme, then no answers file, which a dry run would offer.
+    replies(monkeypatch, *[""] * 9, "generate", "", "n")
     assert run("-o", docs, *(["-n"] if dry_run else [])) == EXIT_OK
     out = capsys.readouterr().out
     verb = "Would add to" if dry_run else "Adding to"
-    assert f"{verb} .gitignore: {line}/API/\n" in out
-    assert f"{verb} .gitattributes: *.bat text eol=crlf\n" in out
-    assert f".gitignore: {line}/_build/" not in out
-    assert (root / ".gitattributes").exists() is not dry_run
+    for line in (
+        f"{verb} {docs}/.gitignore: /_build/\n",
+        f"{verb} {docs}/.gitignore: /API/\n",
+        f"{verb} {docs}/.gitattributes: /make.bat text eol=crlf\n",
+    ):
+        assert line in out
+    assert not (root / ".gitignore").exists()
+    assert not (root / ".gitattributes").exists()
     pages, built = f"{docs}/API/index.rst", f"{docs}/_build/html/index.html"
-    expected = set() if dry_run else {pages}
-    assert ignored(root, pages, built, "d/API/x.rst", "a/API/x.rst") == {
-        *expected,
-        built,
-    }
+    others = ("API/x.rst", "_build/x.html", f"{docs}/x/API/x.rst")
+    expected = set() if dry_run else {pages, built}
+    assert ignored(root, pages, built, *others) == expected
+    # The make.bat of the docs folder alone gets CRLF, not one below it.
+    make_bat = f"{docs}/make.bat"
+    below = (f"{docs}/x/make.bat", "make.bat")
+    assert with_crlf(root, make_bat, *below) == (set() if dry_run else {make_bat})
+    # Git shows the docs folder alone: build.bat is left as it was committed.
+    changed = changed_paths(root)
+    assert "build.bat" not in changed
+    assert all(path.startswith(f"{docs}/") for path in changed)
+    assert bool(changed) is not dry_run
     # A second run finds the lines and adds none.
     replies(monkeypatch, *[""] * 9, "generate")
     assert run("-o", docs, "-f", "-n") == EXIT_OK
-    assert ("add to .git" in capsys.readouterr().out.lower()) is dry_run
+    assert ("add to " in capsys.readouterr().out) is dry_run
+    # With the pages committed, -f takes out the line that ignored them; once
+    # it is out, or where a dry run wrote none, nothing is said.
+    steps = [(True, None)]
+    if not dry_run:
+        steps = [(True, "Would remove from"), (False, "Removing from"), (True, None)]
+    for dry, verb in steps:
+        replies(monkeypatch, *[""] * 9, "commit")
+        assert run("-o", docs, "-f", *(["-n"] if dry else [])) == EXIT_OK
+        out = capsys.readouterr().out
+        said = [line for line in out.splitlines() if "/.gitignore: /API/" in line]
+        assert said == (
+            []
+            if verb is None
+            else [f"{verb} {docs}/.gitignore: /API/ (the API pages are committed)"]
+        )
+    expected = set() if dry_run else {built}
+    assert ignored(root, pages, built) == expected
 
 
 def made_up_uv(tmp_path, monkeypatch, status=0):
@@ -642,6 +738,11 @@ def made_up_uv(tmp_path, monkeypatch, status=0):
         ("dry-run", "Would run:\n"),
         ("no-git", "Not in a git repository; run:\n"),
         ("no-uv", "uv was not found; run:\n"),
+        (
+            "batch-uv",
+            "uv is a batch file here, not the program uv.exe that make.bat needs; "
+            "install uv with its installer, then run:\n",
+        ),
         # uv would look for a pyproject.toml above ROOT and edit that one.
         ("no-pyproject", "Install the docs dependencies:\n  uv init --bare\n"),
     ],
@@ -656,7 +757,13 @@ def test_a_uv_project_that_runs_no_uv(
         repository(root)
     log = made_up_uv(tmp_path, monkeypatch)
     if case == "no-uv":
-        monkeypatch.setattr(command.write, "uv_found", lambda: False)
+        monkeypatch.setattr(command.write, "uv_path", lambda: None)
+    elif case == "batch-uv" and sys.platform == "win32":
+        # A real uv.cmd, first on PATH: the made-up uv of Windows is a .bat.
+        bat = tmp_path / "bin" / "uv.bat"
+        bat.rename(bat.with_suffix(".cmd"))
+    elif case == "batch-uv":
+        monkeypatch.setattr(command.write, "uv_path", lambda: str(log) + ".CMD")
     assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
     out = capsys.readouterr().out
     assert f"{header}  uv add --frozen --group docs " in out
@@ -668,8 +775,10 @@ def test_uv_add(root, tmp_path, monkeypatch, capsys, status):
     repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
     log = made_up_uv(tmp_path, monkeypatch, status)
     installed(monkeypatch, "editable", "/src/matlabdomain")
-    # On Windows the made-up uv is a .bat, and cmd.exe reads the < and > of
-    # "sphinx>=8.0" as redirections; the real uv is an .exe.
+    # On Windows the made-up uv is a .bat, which a run does not start, and
+    # cmd.exe reads the < and > of "sphinx>=8.0" as redirections; the real uv
+    # is an .exe.
+    monkeypatch.setattr(command.write, "batch_file", lambda _program: False)
     monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
     code = run("-q")
     out, err = capsys.readouterr()
@@ -737,7 +846,9 @@ def test_an_install_from_a_place_a_shell_would_change(
         repository(root, {"uv.lock": "", "pyproject.toml": "[project]\n"})
     log = made_up_uv(tmp_path, monkeypatch)
     installed(monkeypatch, *install)
-    # As in test_uv_add: no < or > for the made-up uv of Windows.
+    # As in test_uv_add: the made-up uv of Windows is a batch file, which a
+    # run does not start, and gets no < or >.
+    monkeypatch.setattr(command.write, "batch_file", lambda _program: False)
     monkeypatch.setattr(command.write, "requirements", lambda *_: ("furo",))
     assert run("-q", *(["-n"] if case == "dry-run" else [])) == EXIT_OK
     out = capsys.readouterr().out
@@ -802,6 +913,93 @@ def test_the_install_a_guide_names(root, monkeypatch, form, requirement, guide):
     assert "file:" not in text
 
 
+_WINDOWS_LABELS = {
+    "cmd": (
+        "On Windows, where make.bat runs only its first target, in cmd.exe:",
+        "On Windows:",
+    ),
+    "powershell": ("In PowerShell:", "On Windows:"),
+}
+
+
+def windows_commands(out: str, shell: str) -> list[str]:
+    """Return the commands of the report's next steps for one Windows shell."""
+    commands, taking = [], False
+    for line in out.split("Next steps:\n", 1)[1].splitlines():
+        if line.startswith("       "):
+            if taking:
+                commands.append(line.strip())
+        else:
+            taking = line.strip() in _WINDOWS_LABELS[shell]
+    return commands
+
+
+def test_the_windows_commands_of_the_report(root, capsys):
+    assert run("-q") == EXIT_OK
+    out = capsys.readouterr().out
+    targets = [".\\make.bat clean", ".\\make.bat html"]
+    called = [f"call {target}" for target in targets]
+    checks = [".\\make.bat apidoc-check", ".\\make.bat matlab-api-check"]
+    assert windows_commands(out, "cmd") == [
+        "set SPHINXOPTS=-n",
+        *called,
+        "set SPHINXOPTS=",
+        "set SPHINXOPTS=-n -W",
+        *called,
+        "set SPHINXOPTS=",
+        *checks,
+    ]
+    assert windows_commands(out, "powershell") == [
+        '$env:SPHINXOPTS = "-n"',
+        *targets,
+        "Remove-Item Env:SPHINXOPTS",
+        '$env:SPHINXOPTS = "-n -W"',
+        *targets,
+        "Remove-Item Env:SPHINXOPTS",
+        *checks,
+    ]
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe and PowerShell")
+@pytest.mark.parametrize("shell", ["cmd", "powershell", "pwsh"])
+def test_the_windows_commands_of_the_report_run(root, capsys, shell):
+    """The commands as printed, each shell's own, in one session of it."""
+    assert run("-q") == EXIT_OK
+    commands = windows_commands(
+        capsys.readouterr().out, "cmd" if shell == "cmd" else "powershell"
+    )
+    docs = root / "docs"
+    if shell == "cmd":
+        # A batch file goes on after a batch file it starts only with call.
+        # The builds have it as printed; the lines "On Windows:", which are
+        # for PowerShell too, get it here.
+        lines = [
+            f"call {line}" if line.startswith(".\\") else line for line in commands
+        ]
+        script = "".join(f"@{line}\n@if errorlevel 1 exit /b 1\n" for line in lines)
+        (docs / "run.bat").write_text(script, encoding="ascii")
+        arguments = ["cmd", "/d", "/c", ".\\run.bat"]
+    else:
+        # Windows PowerShell 5.1 counts a native program's stderr as an error,
+        # so each status is the program's own.
+        script = "".join(
+            f"{line}\nif ($LASTEXITCODE) {{ exit $LASTEXITCODE }}\n"
+            for line in commands
+        )
+        arguments = powershell(shell, script)
+    done = subprocess.run(
+        arguments,
+        cwd=docs,
+        env=shell_env(),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert (docs / "_build" / "html" / "index.html").exists()
+    assert (docs / "_build" / "matlab-api-check" / "api-check.txt").exists()
+
+
 # --- Endings --------------------------------------------------------------------
 
 
@@ -816,13 +1014,86 @@ def test_an_interrupted_question(root, monkeypatch, capsys, error):
     assert snapshot(root) == before
 
 
-@pytest.mark.parametrize("at", [0, 1], ids=["whether", "which-file"])
+@pytest.mark.parametrize(
+    "at", [0, 1, 2], ids=["whether", "which-file", "write-it-over"]
+)
 def test_the_end_of_input_at_the_save_question(root, monkeypatch, capsys, at):
+    saved = root / "scmd-quickstart.toml"
+    # Other content, so that the third question is asked.
+    saved.write_text("# mine\n", encoding="utf-8")
     # Eleven questions come first; a dry run offers yes.
-    replies(monkeypatch, *[""] * 11, *["y"] * at, EOFError())
+    replies(monkeypatch, *[""] * 11, *["y", ""][:at], EOFError())
     assert run("-n") == EXIT_OK
     assert "Saved" not in capsys.readouterr().out
-    assert not (root / "scmd-quickstart.toml").exists()
+    assert saved.read_text(encoding="utf-8") == "# mine\n"
+
+
+def _saved_text(root, monkeypatch):
+    """Return the answers file that a dry run with the defaults saves."""
+    replies(monkeypatch, *[""] * 11, "y", "")
+    assert run("-n") == EXIT_OK
+    file = root / "scmd-quickstart.toml"
+    text = file.read_text(encoding="utf-8")
+    file.unlink()
+    return text
+
+
+@pytest.mark.parametrize(
+    ("given", "before", "reply", "saved"),
+    [
+        (False, None, "", True),
+        (False, "same", "", True),
+        # As a Windows checkout gives a committed file: the same answers.
+        (False, "crlf", "", True),
+        # As Windows PowerShell 5.1 writes UTF-8: the same answers.
+        (False, "bom", "", True),
+        (False, "other", "", False),
+        (False, "other", "n", False),
+        (False, "other", "y", True),
+        (True, "same", "", True),
+        (True, "bom", "", True),
+        (True, "other", "", False),
+        (True, "other", "YES", True),
+    ],
+    ids=[
+        "new",
+        "same",
+        "same-with-crlf",
+        "same-with-bom",
+        "other-default-no",
+        "other-no",
+        "other-yes",
+        "answers-same",
+        "answers-same-with-bom",
+        "answers-other-no",
+        "answers-other-yes",
+    ],
+)
+def test_saving_over_an_answers_file(
+    root, monkeypatch, capsys, given, before, reply, saved
+):
+    text = _saved_text(root, monkeypatch)
+    # The file of --answers holds every answer, so only the saving is asked.
+    file = root / ("a.toml" if given else "scmd-quickstart.toml")
+    content = {
+        None: None,
+        "same": text,
+        "crlf": text.replace("\n", "\r\n"),
+        "bom": "\ufeff" + text.replace("\n", "\r\n"),
+        "other": text + "# mine\n",
+    }[before]
+    if content is not None:
+        file.write_text(content, encoding="utf-8", newline="")
+    questions = replies(monkeypatch, *[""] * (0 if given else 11), "y", "", reply)
+    capsys.readouterr()
+    assert run("-n", *(["-a", "a.toml"] if given else [])) == EXIT_OK
+    question = f"> {file.as_posix()} exists; write it over? [y/N]: "
+    # Only a file with other content is asked for.
+    assert (question in questions) is (before == "other")
+    assert ("Saved the answers" in capsys.readouterr().out) is saved
+    # Path.read_text takes newline from Python 3.13 on.
+    written = file.read_bytes().decode("utf-8")
+    assert written == (text if saved else content)
 
 
 @pytest.mark.parametrize(
@@ -839,10 +1110,24 @@ def test_a_file_that_cannot_be_written(root, capsys, name, argv):
     assert f"cannot write {(root / name).as_posix()} (" in capsys.readouterr().err
 
 
-def test_an_answers_file_that_cannot_be_written(root, monkeypatch, capsys):
-    replies(monkeypatch, *[""] * 11, "y", "no/such.toml")
+@pytest.mark.parametrize(
+    ("name", "reason"),
+    [
+        ("no/such.toml", " ("),
+        ("f.m/a.toml", " ("),
+        ("folder", ": it is a folder."),
+    ],
+    ids=["missing", "below-a-file", "a-folder"],
+)
+def test_an_answers_file_that_cannot_be_written(
+    root, monkeypatch, capsys, name, reason
+):
+    # A folder is not offered to be written over: no question follows the name.
+    (root / "folder").mkdir()
+    replies(monkeypatch, *[""] * 11, "y", name)
     assert run("-n") == EXIT_PROBLEMS
-    assert "cannot write " in capsys.readouterr().err
+    file = os.path.abspath(root / name)
+    assert f"cannot write {Path(file).as_posix()}{reason}" in capsys.readouterr().err
 
 
 def test_output_that_stdout_cannot_encode(tmp_path, monkeypatch):

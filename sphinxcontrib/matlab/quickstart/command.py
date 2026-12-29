@@ -8,6 +8,7 @@ answers file: the facts are `quickstart.detect`'s, the report text is
 """
 
 import argparse
+import codecs
 import json
 import os
 import sys
@@ -79,8 +80,6 @@ _NOT_PRINTED = (
     "Not printed: the command that installs matlabdomain from {source}, since a "
     'shell may change its $, %, `, " or !. Install it from there yourself.'
 )
-_GIT_SPECIAL = frozenset("\\*?[]!#")
-"""The characters that a line of ``.gitignore`` reads as more than themselves."""
 
 
 class _Stop(Exception):
@@ -181,6 +180,9 @@ def _check(key: str, value: object) -> object:
 def _read_answers(file: str) -> dict[str, object]:
     """Return the checked answers of a TOML file."""
     where = f"--answers {_posix(file)}"
+    if os.path.isdir(file):
+        # As saving says: Windows would say only "Permission denied".
+        raise _Stop(f"{where}: it is a folder.")
     try:
         # An editor of Windows may put a byte-order mark first.
         data = tomllib.loads(Path(file).read_text(encoding="utf-8-sig"))
@@ -203,15 +205,29 @@ def _read_answers(file: str) -> dict[str, object]:
     return answers
 
 
-def _toml(value: object, inline: bool = False) -> str:
+def _scalar(value: object) -> str:
+    """Return a TOML text or boolean."""
     if isinstance(value, bool):
         return "true" if value else "false"
+    # JSON leaves DEL as it is, which TOML does not take.
+    return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
+
+
+def _item(value: object) -> str:
+    """Return an item of a list: a text, or a pair of napoleon_custom_sections."""
     if isinstance(value, str):
-        # JSON leaves DEL as it is, which TOML does not take.
-        return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
-    items = [_toml(item, inline=True) for item in cast("Sequence[object]", value)]
-    if inline or not items:
-        return f"[{', '.join(items)}]"
+        return _scalar(value)
+    pair = ", ".join(_scalar(part) for part in cast("Sequence[object]", value))
+    return f"[{pair}]"
+
+
+def _toml(value: object) -> str:
+    """Return an answer as TOML: a value one level deep, without recursion."""
+    if isinstance(value, bool | str):
+        return _scalar(value)
+    items = [_item(item) for item in cast("Sequence[object]", value)]
+    if not items:
+        return "[]"
     return "[\n" + "".join(f"    {item},\n" for item in items) + "]"
 
 
@@ -386,9 +402,14 @@ class _Run:
         return self.table.row(name).default
 
 
-def _stop_for_changes(args: argparse.Namespace, git: write.GitState) -> None:
-    """Stop for uncommitted changes of a file a run edits; a dry run says so."""
-    if not git.dirty:
+def _stop_for_changes(
+    args: argparse.Namespace, git: write.GitState, facts: detect.Facts
+) -> None:
+    """Stop for uncommitted changes of a file a run edits; a dry run says so.
+
+    Only ``uv add`` edits ``pyproject.toml``, and only in a uv project.
+    """
+    if not (git.dirty and facts.uv and facts.pyproject):
         return
     has = "has" if len(git.dirty) == 1 else "have"
     message = (
@@ -592,8 +613,18 @@ def _dependencies(run: _Run) -> bool:
             header = "Would run:"
         elif not run.git.work_tree:
             header = "Not in a git repository; run:"
-        elif not write.uv_found():
+        elif run.git.untracked:
+            header = (
+                f"git does not track {', '.join(run.git.untracked)}, so git "
+                "restore could not undo uv add; run:"
+            )
+        elif (uv := write.uv_path()) is None:
             header = "uv was not found; run:"
+        elif write.batch_file(uv):
+            header = (
+                "uv is a batch file here, not the program uv.exe that make.bat "
+                "needs; install uv with its installer, then run:"
+            )
         else:
             for command, line in zip(commands, shown, strict=True):
                 _say(f"Running {line}")
@@ -624,32 +655,53 @@ def _install_source(install: detect.Install) -> str:
     return install.requirement.partition("@ ")[2]
 
 
-def _git_pattern(path: str) -> str:
-    """Return a path as a pattern of ``.gitignore`` that matches it alone."""
-    return "".join(f"\\{char}" if char in _GIT_SPECIAL else char for char in path)
-
-
 def _git_lines(run: _Run) -> None:
-    """Add the lines of ``.gitignore`` and ``.gitattributes``, or print them."""
-    docs = _git_pattern(run.docs_rel)
-    ignored = [f"{docs}/_build/"]
+    """Add the lines of the docs folder's git files; a dry run prints them.
+
+    They go into the docs folder, so that they cover no file of the project
+    and need no change of the root's ``.gitignore`` and ``.gitattributes``.
+    Being files of the docs folder, they are written outside a git work tree
+    too. With committed API pages, the line that ignores them goes: an
+    earlier run with generated pages wrote it.
+    """
+    ignored = ["/_build/"]
+    api_line = f"/{write.API_DIR}/"
     if run.answers.text("api_pages") == "generate":
-        ignored.append(f"{docs}/{write.API_DIR}/")
+        ignored.append(api_line)
+    else:
+        _drop_api_line(run, api_line)
     wanted = {".gitignore": ignored, ".gitattributes": [write.GITATTRIBUTES_LINE]}
-    for name, lines in wanted.items():
-        file = Path(run.root, name)
+    for git_file, lines in wanted.items():
+        file = Path(run.docs, git_file)
+        name = f"{run.docs_rel}/{git_file}"
         missing = write.missing_lines(file, lines)
         if not missing:
             continue
         if run.args.dry_run:
             verb = "Would add to"
-        elif run.git.work_tree:
+        else:
             verb = "Adding to"
             write.append_lines(file, missing)
-        else:
-            verb = "Not in a git repository; add to"
         for line in missing:
             _say(f"{verb} {name}: {line}")
+
+
+def _drop_api_line(run: _Run, line: str) -> None:
+    """Take the line that ignores the API pages out of ``<docs>/.gitignore``.
+
+    Then git sees the committed pages. A dry run only says so.
+    """
+    file = Path(run.docs, ".gitignore")
+    name = f"{run.docs_rel}/.gitignore"
+    if run.args.dry_run:
+        if write.missing_lines(file, [line]):
+            return
+        verb = "Would remove from"
+    else:
+        if not write.remove_lines(file, [line]):
+            return
+        verb = "Removing from"
+    _say(f"{verb} {name}: {line} (the API pages are committed)")
 
 
 def _write(
@@ -660,7 +712,6 @@ def _write(
     files = write.render(context)
     try:
         installed = _dependencies(run)
-        _git_lines(run)
         written = write.write_files(Path(run.docs), files, dry_run=args.dry_run)
         verbs = (
             ("Would create", "Would update")
@@ -670,6 +721,8 @@ def _write(
         for verb, names in zip(verbs, (written.created, written.updated), strict=True):
             for name in names:
                 _say(f"{verb} file {run.docs_rel}/{name}.")
+        # After the files: the docs folder exists then.
+        _git_lines(run)
         result = apidoc.generate(
             index,
             run.file_types,
@@ -740,20 +793,43 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
     return summary, warnings.count
 
 
+def _differs(file: str, text: str) -> bool:
+    """Return whether a file exists and holds something else than the text.
+
+    CRLF counts as LF: a Windows checkout may give a committed file CRLF. A
+    byte-order mark counts as nothing, as it does when the answers are read.
+    """
+    try:
+        held = Path(file).read_bytes()
+    except OSError:
+        # One that is there and cannot be read is not known to hold the text;
+        # a path below a file is none.
+        return os.path.lexists(file)
+    held = held.removeprefix(codecs.BOM_UTF8).replace(b"\r\n", b"\n")
+    return held != text.encode("utf-8")
+
+
 def _save(run: _Run) -> None:
     """Offer to save the answers; the end of input saves nothing."""
     args = run.args
     default = os.path.abspath(args.answers or os.path.join(run.root, _ANSWERS_FILE))
+    text = _dumps(run.answers.values)
     try:
         if not _prompt("Save the answers to a file", args.dry_run, _yes_no):
             return
         reply = _read(f"> File [{_posix(default)}]: ")
+        file = os.path.join(run.root, reply) if reply else default
+        if os.path.isdir(file):
+            raise _Stop(f"cannot write {_posix(file)}: it is a folder.", EXIT_PROBLEMS)
+        if _differs(file, text) and not _prompt(
+            f"{_posix(file)} exists; write it over?", False, _yes_no
+        ):
+            return
     except EOFError:
         print()
         return
-    file = os.path.join(run.root, reply) if reply else default
     try:
-        Path(file).write_text(_dumps(run.answers.values), "utf-8", newline="\n")
+        Path(file).write_text(text, "utf-8", newline="\n")
     except OSError as error:
         raise _Stop(
             f"cannot write {_posix(file)} ({_reason(error)}).", EXIT_PROBLEMS
@@ -769,12 +845,12 @@ def _start(args: argparse.Namespace, file_types: FileTypes) -> None:
     given = {} if args.answers is None else _read_answers(args.answers)
     docs = _docs_folder(args, root)
     git = write.git_state(Path(root))
-    _stop_for_changes(args, git)
     try:
         table = config.table(file_types)
     except FileTypeError as error:
         raise _Stop(str(error)) from error
     facts = detect.facts(Path(root))
+    _stop_for_changes(args, git, facts)
     if git.submodules is not None:
         # As conf.py reads .gitmodules at each build: through git.
         facts = replace(facts, submodules=git.submodules)
@@ -797,16 +873,18 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         allow_abbrev=False,
         description=(
             "Set up Sphinx documentation for the MATLAB project in ROOT: a Sphinx "
-            "source folder (conf.py, index.rst, make files, a build guide and the "
-            "API pages of scmd apidoc), the docs dependencies and two lines for "
-            "git. It asks one question per choice, with what it detects as the "
-            "default, and prints a report of the project."
+            "source folder (conf.py, index.rst, make files, a build guide, a "
+            ".gitignore, a .gitattributes and the API pages of scmd apidoc) and "
+            "the docs dependencies. It asks one question per choice, with what it "
+            "detects as the default, and prints a report of the project."
         ),
         epilog=(
             "It stops before writing anything when DOCS/conf.py exists (unless "
-            "--force) or when pyproject.toml, .gitignore or .gitattributes have "
-            "uncommitted changes. It never touches uv.lock, the project's MATLAB "
-            "code or CI, and never commits."
+            "--force) or, in a uv project, when git shows uncommitted changes of "
+            "pyproject.toml. Outside DOCS "
+            "it changes only pyproject.toml, through uv add, and the answers file "
+            "you save. It never touches uv.lock, the project's MATLAB code or CI, "
+            "and never commits."
         ),
     )
     parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on

@@ -40,7 +40,7 @@ from sphinxcontrib.matlab.naming import (
     PathReference,
     bringing_folder,
 )
-from sphinxcontrib.matlab.resolution import folder_order
+from sphinxcontrib.matlab.resolution import Context, Entry, folder_order
 from sphinxcontrib.matlab.walk import (
     Disk,
     ProjectSettings,
@@ -658,9 +658,11 @@ class Inventory:
         The other files without a classification.
     namespaces, sidecars : int
         The namespaces and the sidecar docs.
-    duplicates : tuple of (str, tuple of str)
-        Each MATLAB name of two or more files, with their path references in
-        the order of the search path, then of the off-path folders.
+    shadowing : tuple of (str, str, tuple of str)
+        Each MATLAB name whose chosen file depends on the order of the search
+        path: the name, the path reference of the file it finds, and those of
+        the files that file shadows, in the order of the search path; sorted
+        by name.
     not_callable : tuple of str
         The files with a classification that are not callable. A file MATLAB
         reads by name is not among them.
@@ -674,7 +676,7 @@ class Inventory:
     left_out: int
     namespaces: int
     sidecars: int
-    duplicates: tuple[tuple[str, tuple[str, ...]], ...]
+    shadowing: tuple[tuple[str, str, tuple[str, ...]], ...]
     not_callable: tuple[str, ...]
     encoding: tuple[str, ...]
 
@@ -920,6 +922,28 @@ def _references(records: Iterable[FileRecord]) -> tuple[str, ...]:
     return tuple(sorted(str(record.reference) for record in records))
 
 
+def _shadowing(
+    named: Mapping[str, list[tuple[tuple[int, int], Entry]]],
+) -> tuple[tuple[str, str, tuple[str, ...]], ...]:
+    """Return the names whose files lie in two folders of the search path.
+
+    Within one folder the kind of file decides, so only such a name finds
+    another file when the order of the path changes.
+    """
+    shadowing: list[tuple[str, str, tuple[str, ...]]] = []
+    for name, placed in sorted(named.items()):
+        if len({place for place, _ in placed}) < 2:  # noqa: PLR2004 - two folders
+            continue
+        chosen, *shadowed = (
+            str(entry.reference)
+            for _, entry in sorted(
+                placed, key=lambda each: (each[0], folder_order(each[1]))
+            )
+        )
+        shadowing.append((name, chosen, tuple(shadowed)))
+    return tuple(shadowing)
+
+
 def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory:
     """Return the counts and lists of an index for the report.
 
@@ -938,15 +962,10 @@ def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory:
     """
     counts: Counter[str] = Counter()
     unreadable = left_out = 0
-    named: dict[str, list[PathReference]] = {}
-    listed = (*index.settings.search_path, *index.settings.off_path_folders)
-    place = {folder: number for number, folder in enumerate(listed)}
-
-    rows = {entry.reference: entry for entry in index.names(file_types)}
-
-    def in_path_order(file: PathReference) -> tuple[Any, ...]:
-        return place.get(bringing_folder(file), len(place)), *folder_order(rows[file])
-
+    table = index.names(file_types)
+    # No current folder: where a name stands in no file, as in conf.py.
+    nowhere = Context()
+    named: dict[str, list[tuple[tuple[int, int], Entry]]] = {}
     for record in index.files.values():
         if record.object_type is not None:
             counts[record.object_type] += 1
@@ -954,13 +973,16 @@ def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory:
             unreadable += 1
         else:
             left_out += 1
+        entry = table.by_reference(record.reference)
         if (
             record.object_type is not None
             and record.listed
             and record.matlab_name is not None
             and record.method_of is None
+            and entry is not None
+            and (place := table.place(entry, nowhere)) is not None
         ):
-            named.setdefault(record.matlab_name, []).append(record.reference)
+            named.setdefault(record.matlab_name, []).append((place, entry))
     records = index.files.values()
     return Inventory(
         len(index.files),
@@ -969,11 +991,7 @@ def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory:
         left_out,
         len(index.namespaces),
         len(index.sidecars),
-        tuple(
-            (name, tuple(map(str, sorted(files, key=in_path_order))))
-            for name, files in sorted(named.items())
-            if len(files) > 1
-        ),
+        _shadowing(named),
         _references(
             record
             for record in records

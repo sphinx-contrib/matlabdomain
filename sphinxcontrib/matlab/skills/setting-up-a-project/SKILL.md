@@ -19,7 +19,9 @@ warnings in "Warnings" (`docs/reference/warnings.rst`).
 unless step 0 says otherwise. `<skills>` is the folder this skill was
 installed in, `.github/skills` by default. The commands are POSIX and run
 in the project root unless a step says otherwise; on Windows PowerShell use
-`Select-String` for `grep`.
+`Select-String` for `grep`, and on Windows write `.\make.bat` for `make`, in
+`cmd.exe` too: PowerShell runs no file of the current folder by its bare
+name.
 
 ## 0. Decisions to ask for first
 
@@ -76,11 +78,15 @@ scmd quickstart -n
 ```
 
 It asks its questions, writes nothing and prints what it would write, the
-lines it would add outside `<docs>`, and the report. Give `-o <docs>` for
-another folder than `docs`, and the project root as an argument when you
-run it from elsewhere. Where `pyproject.toml`, `.gitignore` or
-`.gitattributes` has uncommitted changes, it prints `Would stop:`: the real
-run stops there, so that `git restore` undoes exactly its edits.
+lines it would add to `<docs>/.gitignore` and `<docs>/.gitattributes`, and
+the report. Give `-o <docs>` for another folder than `docs`, and the project
+root as an argument when you run it from elsewhere. In a uv project whose
+`pyproject.toml` has uncommitted changes, it prints `Would stop:`: the real
+run stops there, so that `git restore pyproject.toml` undoes exactly what
+`uv add` changed. A `pyproject.toml` that git does not track yet does not
+stop it; the run prints the `uv add` commands instead.
+The root's `.gitignore` and `.gitattributes` may have uncommitted changes:
+the command does not touch them.
 
 The report has four parts:
 
@@ -89,14 +95,18 @@ The report has four parts:
   it leaves out; the search path and where it was read, or that it is a
   guess; the folders of the project file that it left out.
 - `Inventory:` the files by object type, the namespaces, files left out or
-  unreadable, duplicate MATLAB names, files that are not callable, files
-  that are not UTF-8, and advice on the theme of a large project.
+  unreadable, the names whose file depends on the order of the search path
+  (with the file each finds and the files it shadows), files that are not
+  callable, files that are not UTF-8, and advice on the theme of a large
+  project.
 - `Help headings:` the headings of the help texts, for
   `napoleon_custom_sections`, and the copyright blocks that run into help.
 - `Next steps:` what to run after the files are written.
 
 At the end it offers to save the answers, by default to
-`scmd-quickstart.toml` in the project root. Edit that file with the
+`scmd-quickstart.toml` in the project root, or to the file of `--answers`.
+It asks `<file> exists; write it over? [y/N]` before it writes over a file
+with other content. Edit that file with the
 decisions of step 0. Its keys: `project`, `author`, `matlab_version`,
 `group`, `theme`, `exclude`, `markdown`, `sidecars`, `make`, `guide`,
 `api_pages`, `napoleon_custom_sections`, and, both optional, `search_path`
@@ -138,11 +148,17 @@ scmd quickstart -q -a scmd-quickstart.toml
 `-q` asks nothing: what the answers file leaves open takes the default.
 The command writes `<docs>/conf.py`, `index.rst`, `_static/`, `Makefile`,
 `make.bat`, `BUILDING_DOCS.md` (unless `guide = false`) and the API pages in
-`<docs>/API`. It adds `<docs>/_build/` (and `<docs>/API/` with
-`api_pages = "generate"`) to `.gitignore` and `*.bat text eol=crlf` to
-`.gitattributes`; outside a git work tree it only prints these lines. It
-stops with exit code 2 and writes nothing when `<docs>/conf.py` exists
-(`-f` writes its own files again) or a file above has uncommitted changes.
+`<docs>/API`, and `<docs>/.gitignore` (`/_build/`, and `/API/` with
+`api_pages = "generate"`; with `-f` and committed pages it takes `/API/`
+out) and `<docs>/.gitattributes`
+(`/make.bat text eol=crlf`). Outside `<docs>` it changes only
+`pyproject.toml`, through `uv add` in a uv project, and the answers file;
+`git status` then shows those alone. It stops with exit code 2 and writes
+nothing when `<docs>/conf.py` exists (`-f` writes its own files again) or,
+in a uv project, `pyproject.toml` has uncommitted changes. It and the `make.bat` it writes need uv as a
+program (`uv.exe` on Windows, as uv's installers give): when the `uv` found
+first is a `.bat` or `.cmd` file, it does not run it, says so and prints the
+commands.
 Then, in a uv project:
 
 ```console
@@ -192,12 +208,15 @@ too).
 
 - `<docs>/index.rst`: write a short introduction under the title; keep the
   text of old docs that still holds.
-- Two files of one name are in the report and in a warning of `scmd apidoc`
-  (`is defined by several files`); on the page the one that the name finds is
-  titled by name, the other by path. Keep
-  both: the name links the one that MATLAB runs, by `matlab_src_search_path`, and
-  the path links the other. Check that the list has the two folders in MATLAB's
-  order. `matlab_warn_shadowed = True` lists each use of such a name.
+- A name whose files lie in two folders of the search path is in the report,
+  with the file it finds and the files that one shadows, and in a warning of
+  `scmd apidoc` (`is defined by several files`); on the page the one that the
+  name finds is titled by name, the others by path. Keep them all: the name
+  links the one that MATLAB runs, by the order of `matlab_src_search_path`,
+  and the path links the others. Check that the list has those folders in
+  MATLAB's order. Files of one name in one folder are not in that list of the
+  report: there the kind of file decides. `matlab_warn_shadowed = True` lists
+  each use of such a name.
 - A new folder of MATLAB code is documented once it is in one of the two lists.
   A build and `scmd apidoc` say nothing about a folder in neither list, unless a
   page names a file in it.
@@ -217,9 +236,11 @@ make clean html SPHINXOPTS="-n -w _build/warnings.txt"
 
 On Windows, `make.bat` takes one target and reads `SPHINXOPTS` from the
 environment: in `cmd.exe`, `set SPHINXOPTS=-n -w _build/warnings.txt`, then
-`make clean` and `make html`; in PowerShell,
-`$env:SPHINXOPTS = "-n -w _build/warnings.txt"`, then `.\make clean` and
-`.\make html`.
+`call .\make.bat clean` and `call .\make.bat html`, then `set SPHINXOPTS=`; in
+PowerShell, `$env:SPHINXOPTS = "-n -w _build/warnings.txt"`, then
+`.\make.bat clean` and `.\make.bat html`, then
+`Remove-Item Env:SPHINXOPTS`. Clear it, so that no `-W` of a later build
+applies to the help-text audit of step 7.
 
 Then group the warnings, from the project root, where `<skills>` is:
 
@@ -285,7 +306,7 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
 
 - [ ] the decisions of step 0 recorded, with who made them
 - [ ] `matlab_src_search_path` checked against the list that MATLAB prints
-- [ ] the report read: namespaces, shared names, search path, submodules, help headings, copyright blocks
+- [ ] the report read: namespaces, the names whose file depends on the path order, search path, submodules, help headings, copyright blocks
 - [ ] in a uv project, `.python-version` committed and `uv sync --locked --group docs` works in a fresh clone; elsewhere, the printed install lines work in a fresh environment
 - [ ] sphinxcontrib-matlabdomain pinned to a release or a commit
 - [ ] `scmd quickstart` run with the answers file; `conf.py` reviewed

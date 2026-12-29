@@ -9,7 +9,9 @@ MATLAB code directly. MATLAB is not needed to build it.
 
 ## Set up
 
-You need [uv](https://docs.astral.sh/uv/). The `make` commands below run
+You need [uv](https://docs.astral.sh/uv/), installed with one of its
+installers, which put the program on `PATH` (`uv.exe` on Windows: `make.bat`
+does not work with a `uv` that is a batch file). The `make` commands below run
 everything with `uv run --frozen --group docs`, which creates `.venv` with
 the packages locked in `uv.lock` on first use; no activation is needed. To
 create it beforehand, run from the repository root:
@@ -20,7 +22,9 @@ uv sync --group docs
 
 ## Commands
 
-Run these from the `docs` folder. On Windows, `make` is `make.bat`.
+Run these from the `docs` folder. On Windows, write `.\make.bat` in
+place of `make`: PowerShell does not run a file of the current folder by its
+bare name, and `.\make.bat` works in `cmd.exe` as well.
 
 | Command | What it does |
 |---|---|
@@ -31,12 +35,36 @@ Run these from the `docs` folder. On Windows, `make` is `make.bat`.
 | `make matlab-api-check` | Lists gaps in the MATLAB help text in `docs/_build/matlab-api-check/api-check.txt`. |
 | `make clean` | Deletes `docs/_build`. |
 
-A strict build from scratch, which treats every warning as an error (on
-Windows: `set SPHINXOPTS=-n -W`, then `make clean` and `make html`):
+A strict build from scratch, which treats every warning as an error:
 
 ```console
 make clean html SPHINXOPTS="-n -W"
 ```
+
+On Windows `make.bat` runs only its first target and reads `SPHINXOPTS` from
+the environment. In `cmd.exe`:
+
+```bat
+set SPHINXOPTS=-n -W
+call .\make.bat clean
+call .\make.bat html
+set SPHINXOPTS=
+```
+
+In PowerShell:
+
+```powershell
+$env:SPHINXOPTS = "-n -W"
+.\make.bat clean
+.\make.bat html
+Remove-Item Env:SPHINXOPTS
+```
+
+The last line clears `SPHINXOPTS` again, so that `-W` does not apply to the
+other commands, such as `.\make.bat matlab-api-check`. `call` makes the
+`cmd.exe` lines work in a batch file too, such as a step of CI; there, leave
+out the last line, which can make the batch file end with exit code 0 after a
+failed build.
 
 ## When you change the MATLAB code
 
@@ -65,6 +93,8 @@ docs/
 ├── API/               Generated API pages (not committed)
 ├── _static/           Static files (CSS, images)
 ├── _build/            Build output (not committed)
+├── .gitignore         Keeps _build/ and API/ out of git
+├── .gitattributes     Keeps make.bat with CRLF line ends
 ├── Makefile           Build commands for Linux and macOS
 └── make.bat           Build commands for Windows
 ```

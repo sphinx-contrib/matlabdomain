@@ -202,14 +202,15 @@ def _inventory(report: Report, file_types: FileTypes) -> list[str]:
     )
     if found.sidecars:
         lines += _row(_plain(found.sidecars, SIDECAR.noun))
-    if found.duplicates:
+    if found.shadowing:
         lines += _row(
-            f"Duplicate MATLAB names ({len(found.duplicates)}; the name finds the "
-            "first on the search path, the others are linked by path):"
+            f"Names whose file depends on the order of the search path "
+            f"({len(found.shadowing)}; the name finds the first, which shadows the "
+            "others, and they are linked by path):"
         )
-        for name, files in found.duplicates[:LIMIT]:
-            lines += _row(f"{name}: {', '.join(files)}", _GO_ON)
-        if (more := len(found.duplicates) - LIMIT) > 0:
+        for name, chosen, shadowed in found.shadowing[:LIMIT]:
+            lines += _row(f"{name}: {chosen}, shadows {', '.join(shadowed)}", _GO_ON)
+        if (more := len(found.shadowing) - LIMIT) > 0:
             lines += _row(f"and {more} more", _GO_ON)
     if found.not_callable:
         lines += _row(
@@ -251,53 +252,108 @@ def _headings(report: Report) -> list[str]:
     return lines
 
 
+_WINDOWS_MAKE = ".\\make.bat"
+"""``make`` on Windows: PowerShell runs no file of the current folder by its
+bare name, and ``cmd.exe`` takes this form too."""
+
+
+@dataclass(frozen=True)
+class _Step:
+    """A step of the next steps: its text, its commands and their Windows form."""
+
+    text: str
+    commands: tuple[str, ...] = ()
+    windows: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+
+def _build(text: str, options: str) -> _Step:
+    """Return a step that builds from scratch with ``SPHINXOPTS``.
+
+    ``make.bat`` runs only its first target and reads ``SPHINXOPTS`` from the
+    environment, so on Windows it is set first and the targets run one by one.
+    Then it is cleared: left set, ``-W`` would make the help-text audit fail.
+    In ``cmd.exe`` each target is run with ``call``: a batch file, such as a
+    step of CI, that starts ``make.bat`` without it does not come back.
+    """
+    targets = (f"{_WINDOWS_MAKE} clean", f"{_WINDOWS_MAKE} html")
+    called = tuple(f"call {target}" for target in targets)
+    return _Step(
+        text,
+        (f'make clean html SPHINXOPTS="{options}"',),
+        (
+            (
+                "On Windows, where make.bat runs only its first target, in cmd.exe:",
+                (f"set SPHINXOPTS={options}", *called, "set SPHINXOPTS="),
+            ),
+            (
+                "In PowerShell:",
+                (
+                    f'$env:SPHINXOPTS = "{options}"',
+                    *targets,
+                    "Remove-Item Env:SPHINXOPTS",
+                ),
+            ),
+        ),
+    )
+
+
+def _make(text: str, target: str) -> _Step:
+    """Return a step that runs one target of the make files."""
+    return _Step(
+        text,
+        (f"make {target}",),
+        (("On Windows:", (f"{_WINDOWS_MAKE} {target}",)),),
+    )
+
+
 def _next_steps(report: Report) -> list[str]:
-    steps: list[tuple[str, tuple[str, ...]]] = []
+    steps: list[_Step] = []
     if report.dry_run:
-        steps.append(("Run again without -n to write the files.", ()))
+        steps.append(_Step("Run again without -n to write the files."))
     if report.facts.uv or report.make == "uv":
         after = "" if report.installed else ", after the commands above"
         steps.append(
-            (
+            _Step(
                 f"Lock and install the docs dependencies{after}:",
                 ("uv lock", "uv sync --group docs"),
             )
         )
     else:
-        steps.append(("Install the docs dependencies (above).", ()))
+        steps.append(_Step("Install the docs dependencies (above)."))
     steps += [
-        (f"Write an introduction in {report.docs}/index.rst.", ()),
-        (
+        _Step(f"Write an introduction in {report.docs}/index.rst."),
+        _build(
             f"Build in {report.docs}, with a warning for each link that does not "
-            "resolve (on Windows: set SPHINXOPTS=-n, then make clean and make "
-            "html):",
-            ('make clean html SPHINXOPTS="-n"',),
+            "resolve:",
+            "-n",
         ),
-        (
+        _build(
             "Fix or explain each warning: the Warnings page of the "
             "sphinxcontrib-matlabdomain docs lists the usual fixes. Then the "
-            "strict build is the CI build (on Windows: set SPHINXOPTS=-n -W, "
-            "then make clean and make html):",
-            ('make clean html SPHINXOPTS="-n -W"',),
+            "strict build is the CI build:",
+            "-n -W",
         ),
     ]
     if report.api_pages == "commit":
         steps.append(
-            (
+            _make(
                 "Commit the API pages. In CI, this fails when they are out of date:",
-                ("make apidoc-check",),
+                "apidoc-check",
             )
         )
     steps.append(
-        (
+        _make(
             "The help-text audit; every rule is a warning at first:",
-            ("make matlab-api-check",),
+            "matlab-api-check",
         )
     )
     lines = ["Next steps:"]
-    for number, (text, commands) in enumerate(steps, 1):
-        lines += _wrapped(text, f"{_ROW}{number}. ", _STEP_GO_ON)
-        lines += [f"{_COMMAND}{command}" for command in commands]
+    for number, step in enumerate(steps, 1):
+        lines += _wrapped(step.text, f"{_ROW}{number}. ", _STEP_GO_ON)
+        lines += [f"{_COMMAND}{command}" for command in step.commands]
+        for label, commands in step.windows:
+            lines.append(f"{_STEP_GO_ON}{label}")
+            lines += [f"{_COMMAND}{command}" for command in commands]
     return lines
 
 

@@ -60,7 +60,7 @@ INVENTORY = Inventory(
     left_out=0,
     namespaces=0,
     sidecars=0,
-    duplicates=(),
+    shadowing=(),
     not_callable=(),
     encoding=(),
 )
@@ -139,18 +139,40 @@ Copyright blocks that run into help (1; a blank line, not %, before such a
 Next steps:
   1. Install the docs dependencies (above).
   2. Write an introduction in docs/index.rst.
-  3. Build in docs, with a warning for each link that does not resolve (on
-     Windows: set SPHINXOPTS=-n, then make clean and make html):
+  3. Build in docs, with a warning for each link that does not resolve:
        make clean html SPHINXOPTS="-n"
+     On Windows, where make.bat runs only its first target, in cmd.exe:
+       set SPHINXOPTS=-n
+       call .\\make.bat clean
+       call .\\make.bat html
+       set SPHINXOPTS=
+     In PowerShell:
+       $env:SPHINXOPTS = "-n"
+       .\\make.bat clean
+       .\\make.bat html
+       Remove-Item Env:SPHINXOPTS
   4. Fix or explain each warning: the Warnings page of the
      sphinxcontrib-matlabdomain docs lists the usual fixes. Then the strict
-     build is the CI build (on Windows: set SPHINXOPTS=-n -W, then make clean
-     and make html):
+     build is the CI build:
        make clean html SPHINXOPTS="-n -W"
+     On Windows, where make.bat runs only its first target, in cmd.exe:
+       set SPHINXOPTS=-n -W
+       call .\\make.bat clean
+       call .\\make.bat html
+       set SPHINXOPTS=
+     In PowerShell:
+       $env:SPHINXOPTS = "-n -W"
+       .\\make.bat clean
+       .\\make.bat html
+       Remove-Item Env:SPHINXOPTS
   5. Commit the API pages. In CI, this fails when they are out of date:
        make apidoc-check
+     On Windows:
+       .\\make.bat apidoc-check
   6. The help-text audit; every rule is a warning at first:
        make matlab-api-check
+     On Windows:
+       .\\make.bat matlab-api-check
 """
 
 R2024B = MatlabVersion(2024, "b")
@@ -201,7 +223,9 @@ def test_the_dry_run_of_ch_qstart_02_has_seven_steps(monkeypatch):
     steps = part(found, "Next steps:")
     assert steps[0] == "  1. Run again without -n to write the files."
     assert steps[1] == "  2. Install the docs dependencies (above)."
-    assert steps[-2] == "  7. The help-text audit; every rule is a warning at first:"
+    assert steps_of(found)[-1] == (
+        "  7. The help-text audit; every rule is a warning at first:"
+    )
 
 
 def test_a_report_of_a_real_index_with_the_made_up_file_type(tmp_path):
@@ -375,16 +399,17 @@ MANY = tuple(f"f{n}.m" for n in range(LIMIT + 2))
         pytest.param(
             replace(
                 INVENTORY,
-                duplicates=(("helper", ("a/helper.m", "b/helper.m")),),
+                shadowing=(("helper", "a/helper.m", ("b/helper.m",)),),
             ),
             [
                 "  0 files indexed; 0 namespaces",
-                "  Duplicate MATLAB names (1; the name finds the first on the search "
-                "path, the",
-                "    others are linked by path):",
-                "    helper: a/helper.m, b/helper.m",
+                "  Names whose file depends on the order of the search path (1; the "
+                "name finds",
+                "    the first, which shadows the others, and they are linked by "
+                "path):",
+                "    helper: a/helper.m, shadows b/helper.m",
             ],
-            id="a-duplicate",
+            id="a-shadowing-name",
         ),
         pytest.param(
             replace(INVENTORY, not_callable=("1st.m", "a-b.m")),
@@ -410,31 +435,34 @@ def test_the_rows_of_the_inventory(monkeypatch, found, rows):
     assert part(report_lines(monkeypatch, found=found), "Inventory:") == rows
 
 
-def test_more_duplicates_than_the_limit(monkeypatch):
-    duplicates = tuple(
-        (f"n{n:02}", (f"a/n{n:02}.m", f"b/n{n:02}.m")) for n in range(LIMIT + 3)
+def test_more_shadowing_names_than_the_limit(monkeypatch):
+    shadowing = tuple(
+        (f"n{n:02}", f"a/n{n:02}.m", (f"b/n{n:02}.m",)) for n in range(LIMIT + 3)
     )
     found = part(
-        report_lines(monkeypatch, found=replace(INVENTORY, duplicates=duplicates)),
+        report_lines(monkeypatch, found=replace(INVENTORY, shadowing=shadowing)),
         "Inventory:",
     )
-    assert found[1].startswith("  Duplicate MATLAB names (13;")
-    assert found[3] == "    n00: a/n00.m, b/n00.m"
-    assert found[3 + LIMIT - 1] == "    n09: a/n09.m, b/n09.m"
+    assert found[1].startswith(
+        "  Names whose file depends on the order of the search path (13;"
+    )
+    assert found[3] == "    n00: a/n00.m, shadows b/n00.m"
+    assert found[3 + LIMIT - 1] == "    n09: a/n09.m, shadows b/n09.m"
     assert found[-1] == "    and 3 more"
 
 
-def test_every_file_of_a_duplicate_name_is_shown_and_wrapped(monkeypatch):
+def test_every_shadowed_file_is_shown_and_wrapped(monkeypatch):
     files = tuple(f"folder{n}/helper.m" for n in range(LIMIT + 2))
+    shadowing = (("helper", files[0], files[1:]),)
     found = part(
-        report_lines(
-            monkeypatch, found=replace(INVENTORY, duplicates=(("helper", files),))
-        ),
+        report_lines(monkeypatch, found=replace(INVENTORY, shadowing=shadowing)),
         "Inventory:",
     )
     rows = found[3:]
     assert all(row.startswith("      ") for row in rows[1:])
-    assert " ".join(row.strip() for row in rows) == f"helper: {', '.join(files)}"
+    assert " ".join(row.strip() for row in rows) == (
+        f"helper: {files[0]}, shadows {', '.join(files[1:])}"
+    )
 
 
 @pytest.mark.parametrize(
@@ -608,7 +636,7 @@ def long_report() -> tuple[Report, Inventory]:
     )
     found = replace(
         INVENTORY_01,
-        duplicates=((word, (f"a/{word}.m", f"b/{word}.m")),),
+        shadowing=((word, f"a/{word}.m", (f"b/{word}.m",)),),
         not_callable=(word,),
         encoding=(word,),
         files=LARGE_PROJECT_FILES + 1,
