@@ -182,6 +182,24 @@ hierarchies that repeats the same help on many pages. Keep the inherited list
 for a large project, and give ``:inherited-members:`` to the few classes that
 need full descriptions.
 
+On the API pages, give it in a template of your own (:ref:`apidoc-templates`):
+an option written on a page that ``scmd apidoc`` writes is taken away at its
+next run, and ``scmd apidoc --check`` fails until then. In a copy of the
+package's ``namespace.rst.jinja``, in the folder of
+:confval:`matlab_apidoc_templatedir`, these lines before the ``endmacro`` of
+its ``autodoc`` macro give the option to the classes named in the list:
+
+.. code-block:: jinja
+
+   {%- if entry.ref in ["Boiler", "plant.Pump"] %}
+      :inherited-members:
+   {%- endif %}
+
+``folder.rst.jinja`` has the same macro. With
+:confval:`matlab_apidoc_separate`, the page of each file comes from
+``object.rst.jinja``, where the same lines go after the loop over ``options``,
+with ``ref`` in place of ``entry.ref``.
+
 With mtex's 18 pages by namespace, the setting took the build from 16 s
 to 34 s in shibuya and from 17 s to 35 s in furo, and the HTML folder from
 14 MB to 30 MB: every inherited member also gets its stable addresses.
