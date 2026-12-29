@@ -272,3 +272,31 @@ PR 34 had no review when PR 35 started: round 1 waited for the reviewer. Nothing
 ## From PR 35 (#429)
 
 PR 35 had no review when PR 36 started: round 1 waited for the reviewer, and PR 34 (#428) waits for the maintainer with no thread. Nothing new is learned here.
+
+## From PR 34 (#428), all rounds
+
+PR 35 started before these rounds; their lessons come here.
+
+- A command line printed for one shell says that shell in its header and is tried in each other shell the docs name: PowerShell hands a batch file an argument without a space without its quotes, so `cmd.exe` reads its `>`.
+- `cmd.exe` lines that run a batch file are tried in a batch file of their own: without `call`, it stops after the first `.\make.bat` with exit code 0.
+- A file name the user gives (`--answers`) is tried as a folder of that name, and as a file that cannot be written.
+- A line written into `.gitignore` or `.gitattributes` of a folder starts with `/` when it means that folder's own file; without it, git matches the name in every folder below.
+- A rule that keeps an order (the files of one folder) has a test that changes only that order.
+- After the fixes of a round, the PR description and the ticket's comments are read against the new behaviour.
+
+## From PR 35 (#429), all rounds
+
+- Lines that a page gives to add to `conf.py` are tried on top of what `scmd quickstart` writes for that case (the theme and its `html_theme_options`), with a strict build.
+- Advice to change a generated file (an option on an API page) is tried with the command that writes it again and with its `--check`; the page says where the change lasts (a template of the project's own).
+- A page about a service (Read the Docs) gives the setup for each kind of project that `scmd quickstart` supports, with uv and without, or says that it gives none.
+- A depth or a limit that a page names is tried at its edge and one past it.
+- A command of the docs that names a folder inside an environment (`bin/python`) is given in a form that works on Windows too (`Scripts`), or in one that names no such folder.
+- A command that checks an installed package runs Python with `-I`, or outside the checkout: from the repository root, `python -c` imports the checkout.
+- A sentence that says what MATLAB shows (`help`, `doc`) is tried in MATLAB.
+- A test that finds commands in the docs is fed each form the docs write them in: a code block, an inline literal, a quoted string, a line that wraps, after a folder or `uvx`.
+
+## From PR 36 (#430), first round
+
+- A change of CI that adds a way to fail with nothing to fix (a job without a runner) says in `author.md` and `DEVELOPMENT.rst` who runs the job again, and how.
+- A PR that changes a decision of a ticket or a decision record adds a dated note at that record, not only in the PR's own ticket.
+- Each stop of the 20-minute path asks one question; read the stops against `review.md` before the push.
