@@ -47,7 +47,7 @@ Then:
    ```
 
 3. `loop post <pr> <folder>`.
-4. Wait for the checks of the pushed head: `gh pr checks <pr> --watch`. When they fail, fix and push again.
+4. Wait for the checks of the pushed head: `gh pr checks <pr> --watch`. When they fail, fix and push again. When a test job was cancelled because it got no runner ("The job was not acquired by Runner"), there is nothing to fix: `gh run rerun <run> --failed`, and wait again.
 5. `loop request <pr>`.
 
 ## `request`: the answers are posted, the round is not asked for
