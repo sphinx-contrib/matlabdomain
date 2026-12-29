@@ -197,7 +197,8 @@ with :confval:`matlab_apidoc_separate`. For a namespace seven levels deep,
 give 9, and one more for each level below: else the tree stops at the
 namespace and marks no entry on the pages of its files. To reach such a page
 without walking down, use the MATLAB Folder Index, which lists every folder
-and namespace that a page describes, at any depth. The root page of the API pages links to it.
+and namespace that a page describes, at any depth. The root page of the API
+pages links to it.
 
 A wide level
 ------------
