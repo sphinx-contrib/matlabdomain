@@ -52,17 +52,19 @@ from sphinxcontrib.matlab.quickstart.write import (
     Ran,
     Written,
     append_lines,
+    batch_file,
     git_state,
     install_lines,
     missing_lines,
     pip_lines,
     printable,
+    remove_lines,
     render,
     requirements,
     run_uv,
     shell,
     uv_commands,
-    uv_found,
+    uv_path,
     write_files,
 )
 from sphinxcontrib.matlab.walk import DEFAULT_EXCLUDE
@@ -529,9 +531,43 @@ def test_make_bat_checks_its_program():
     uv = text(render(replace(CONTEXT, uv=True)), "make.bat")
     assert "%SPHINXBUILD% --version" in plain
     assert "The 'sphinx-build' command was not found." in plain
-    assert "uv --version" in uv
-    assert "The 'uv' command was not found" in uv
+    assert "where uv.exe >NUL 2>NUL\nif errorlevel 1 (" in uv.replace("\r\n", "\n")
+    assert "uv --version" not in uv
+    assert "The program uv.exe was not found;" in uv
     assert "exit /b 1" in plain and "exit /b 1" in uv
+    # uv is a program, uv.exe: no command needs call to come back.
+    generate = text(render(replace(CONTEXT, uv=True, generate=True)), "make.bat")
+    for content in (plain, uv, generate):
+        assert "call " not in content
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
+@pytest.mark.parametrize("batch", [False, True], ids=["no-uv", "batch-uv"])
+def test_make_bat_of_uv_without_uv(tmp_path, batch):
+    """With no uv.exe on PATH, make.bat says so and gives 1 to its caller.
+
+    A uv that is a batch file, as ``program`` writes on Windows, counts as none.
+    """
+    bin_, log, docs = tmp_path / "bin", tmp_path / "log.txt", tmp_path / "docs"
+    bin_.mkdir()
+    if batch:
+        program(bin_, "uv", RECORDER.format(log=str(log), status=0))
+    put(docs, render(replace(CONTEXT, uv=True, generate=True)))
+    (tmp_path / "run.bat").write_text(
+        f'@call "{docs}\\make.bat" html\n@echo rc=%ERRORLEVEL%\n', encoding="ascii"
+    )
+    system = os.path.join(os.environ.get("SYSTEMROOT", r"C:\Windows"), "System32")
+    done = subprocess.run(
+        ["cmd", "/d", "/c", ".\\run.bat"],
+        cwd=tmp_path,
+        env={**shell_env(), "PATH": f"{bin_}{os.pathsep}{system}"},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.stdout.splitlines()[-1] == "rc=1", done.stdout + done.stderr
+    assert "The program uv.exe was not found;" in done.stdout
+    assert not log.exists()
 
 
 @pytest.mark.parametrize(
@@ -579,10 +615,22 @@ def test_render_adds_no_path_of_this_machine():
         content = text(files, name)
         assert str(Path.home()) not in content
         assert str(HERE) not in content
-        assert "\\" not in content.replace("\\.", "").replace("\\*", "") or name in (
+        # The guide writes .\\make.bat, the form PowerShell runs.
+        shown = content.replace(".\\make.bat", "")
+        assert "\\" not in shown.replace("\\.", "").replace("\\*", "") or name in (
             "make.bat",
             "conf.py",
         )
+
+
+PROJECT = {
+    "data/plot_it.m": "function plot_it()\n% Plot.\nend\n",
+    "src/+pkg/tool.m": "function tool(x)\n% Do a thing.\n%\n% Args:\n"
+    "%   x: The input.\nend\n",
+    "src/helper.m": "function helper()\n% Help.\nend\n",
+    "src/helper.md": "# Helper notes\n\nText.\n",
+}
+"""A project that the folder of `CONTEXT` documents."""
 
 
 @pytest.mark.parametrize(
@@ -595,13 +643,7 @@ def test_render_adds_no_path_of_this_machine():
 )
 def test_a_rendered_folder_builds_without_a_warning(tmp_path, context):
     """CH-QSTART-05 as a unit: the API pages, then a nitpicky build."""
-    project = {
-        "data/plot_it.m": "function plot_it()\n% Plot.\nend\n",
-        "src/+pkg/tool.m": "function tool(x)\n% Do a thing.\n%\n% Args:\n"
-        "%   x: The input.\nend\n",
-        "src/helper.m": "function helper()\n% Help.\nend\n",
-        "src/helper.md": "# Helper notes\n\nText.\n",
-    }
+    project = dict(PROJECT)
     if context.submodules:
         # A submodule's file that does not parse: conf.py leaves it out.
         project[".gitmodules"] = '[submodule "lib"]\n\tpath = ext/lib\n'
@@ -629,10 +671,64 @@ def test_a_rendered_folder_builds_without_a_warning(tmp_path, context):
     assert ("Contributing" in page) == (context.guide and context.markdown)
 
 
+@pytest.mark.skipif(
+    sys.platform == "win32" or shutil.which("make") is None,
+    reason="GNU Make; Windows has make.bat, with a test of its own",
+)
+def test_the_plain_makefile_runs_with_gnu_make_and_no_uv(tmp_path):
+    """F8: the commands of the report run through the rendered Makefile."""
+    put(tmp_path, PROJECT)
+    docs = put(tmp_path / "docs", render(replace(CONTEXT, submodules=False)))
+    # A PATH of this Python's sphinx-build and scmd and of make, and no uv.
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    scripts = Path(sys.executable).parent
+    for name, found in (
+        ("sphinx-build", scripts / "sphinx-build"),
+        ("scmd", scripts / "scmd"),
+        ("make", Path(shutil.which("make") or "make")),
+        # Sphinx of a git checkout, as in the job of Sphinx dev, asks git.
+        *((("git", Path(git)),) if (git := shutil.which("git")) else ()),
+    ):
+        (bin_ / name).symlink_to(found)
+    path = str(bin_)
+    assert shutil.which("uv", path=path) is None
+    env = {
+        name: value
+        for name, value in os.environ.items()
+        if not name.startswith(("COV_CORE", "COVERAGE", "SPHINXOPTS"))
+    }
+    env["PATH"] = path
+    for command in (
+        ["make", "apidoc"],
+        ["make", "clean", "html", "SPHINXOPTS=-n -W"],
+        ["make", "apidoc-check"],
+        ["make", "matlab-api-check"],
+    ):
+        done = subprocess.run(
+            command, cwd=docs, env=env, capture_output=True, text=True, check=False
+        )
+        assert done.returncode == 0, (command, done.stdout + done.stderr)
+    assert (docs / "_build" / "html" / "API" / "index.html").exists()
+    assert (docs / "_build" / "matlab-api-check" / "api-check.txt").exists()
+
+
 @pytest.mark.skipif(sys.platform != "win32", reason="make.bat")
-def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
-    """The ``SPHINXOPTS`` form of the API check guide, through this make.bat."""
-    docs = comma_project(tmp_path)
+@pytest.mark.parametrize(
+    "folder",
+    [
+        "project",
+        # As a OneDrive folder named after an organization: cmd.exe reads an &
+        # outside quotes as the start of another command.
+        "OneDrive - A & B & C",
+    ],
+)
+def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path, folder):
+    """The ``SPHINXOPTS`` form of the API check guide, through this make.bat.
+
+    It is called from another folder, and changes to its own first.
+    """
+    docs = comma_project(tmp_path / folder)
     context = replace(
         CONTEXT,
         root="../src",
@@ -645,13 +741,14 @@ def test_make_bat_passes_sphinxopts_with_an_option_in_quotes(tmp_path):
     put(docs, render(context))
     set_options = guide_commands("make.bat, from cmd.exe")[0]
     assert set_options.startswith("set SPHINXOPTS=")
-    (docs / "run.bat").write_text(
-        f"@{set_options}\n@.\\make.bat matlab-api-check\n", encoding="ascii"
+    (tmp_path / "run.bat").write_text(
+        f'@{set_options}\n@call "{docs}\\make.bat" matlab-api-check\n',
+        encoding="ascii",
     )
     env = {**shell_env(), "NoDefaultCurrentDirectoryInExePath": "1"}
     done = subprocess.run(
         ["cmd", "/d", "/c", ".\\run.bat"],
-        cwd=docs,
+        cwd=tmp_path,
         env=env,
         capture_output=True,
         text=True,
@@ -789,16 +886,59 @@ def test_missing_and_appended_lines(tmp_path, name, before, lines, missing, afte
     assert missing_lines(path, lines) == ()
 
 
+@pytest.mark.parametrize(
+    ("name", "before", "lines", "removed", "after"),
+    [
+        pytest.param(".gitignore", None, ["a"], (), None, id="no-file"),
+        pytest.param(".gitignore", b"x\n", ["a"], (), b"x\n", id="not-there"),
+        pytest.param(".gitignore", b"x\na\ny\n", ["a"], ("a",), b"x\ny\n", id="lf"),
+        pytest.param(
+            ".gitignore", b"x\r\na\r\ny\r\n", ["a"], ("a",), b"x\r\ny\r\n", id="crlf"
+        ),
+        pytest.param(".gitignore", b"x\na", ["a"], ("a",), b"x\n", id="no-last-end"),
+        # Each copy goes; a line that is only the same as git reads it too.
+        pytest.param(
+            ".gitignore", b"a\nx\na  \n", ["a", "b"], ("a",), b"x\n", id="twice"
+        ),
+        # A space before a pattern is part of it.
+        pytest.param(".gitignore", b" a\n", ["a"], (), b" a\n", id="space-before"),
+        pytest.param(
+            ".gitignore",
+            b"\xef\xbb\xbfa\nx\n",
+            ["a"],
+            ("a",),
+            b"\xef\xbb\xbfx\n",
+            id="bom",
+        ),
+        # Git ends a line at LF alone.
+        pytest.param(".gitignore", b"x\ra\n", ["a"], (), b"x\ra\n", id="lone-cr"),
+        pytest.param(
+            ".gitattributes", b"a   b\nx\n", ["a b"], ("a b",), b"x\n", id="attributes"
+        ),
+    ],
+)
+def test_removed_lines(tmp_path, name, before, lines, removed, after):
+    path = tmp_path / name
+    if before is not None:
+        path.write_bytes(before)
+    assert remove_lines(path, lines) == removed
+    assert (path.read_bytes() if path.exists() else None) == after
+
+
 def test_a_file_that_cannot_be_read_or_written_raises_oserror(tmp_path):
     with pytest.raises(OSError):
         missing_lines(tmp_path, ["a"])
     with pytest.raises(OSError):
         append_lines(tmp_path, ["a"])
+    with pytest.raises(OSError):
+        remove_lines(tmp_path, ["a"])
 
 
 def test_the_files_outside_and_the_line_of_gitattributes():
-    assert OUTSIDE_FILES == ("pyproject.toml", ".gitignore", ".gitattributes")
-    assert GITATTRIBUTES_LINE == "*.bat text eol=crlf"
+    assert OUTSIDE_FILES == ("pyproject.toml",)
+    # It covers the make.bat beside it alone: a .bat file of the project, and
+    # a make.bat below the docs folder, stay as they are.
+    assert GITATTRIBUTES_LINE == "/make.bat text eol=crlf"
 
 
 # --- The docs dependencies ----------------------------------------------------------
@@ -1056,7 +1196,7 @@ def test_run_uv_runs_the_command_in_the_root(tmp_path, monkeypatch, status):
     monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
     root = tmp_path / "project"
     root.mkdir()
-    assert uv_found()
+    assert uv_path() is not None
     ran = run_uv(("uv", "add", "--frozen", "--group", "docs", "furo"), root)
     assert ran == Ran(status, "out é\nerr")
     assert recorded(log) == [
@@ -1066,10 +1206,52 @@ def test_run_uv_runs_the_command_in_the_root(tmp_path, monkeypatch, status):
 
 def test_uv_that_is_not_found(tmp_path, monkeypatch):
     monkeypatch.setenv("PATH", str(tmp_path))
-    assert not uv_found()
+    assert uv_path() is None
     ran = run_uv(("uv", "add"), tmp_path)
     assert ran.status == 127
     assert ran.output
+
+
+@pytest.mark.parametrize(
+    ("program_path", "batch"),
+    [
+        ("C:/bin/uv.exe", False),
+        ("C:/bin/uv.bat", True),
+        ("C:/bin/uv.CMD", True),
+        ("/usr/bin/uv", False),
+        ("/opt/uv.cmd/uv", False),
+        ("C:/bin/uv.bat.exe", False),
+    ],
+)
+def test_a_batch_file(program_path, batch):
+    assert batch_file(program_path) is batch
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="cmd.exe runs batch files")
+def test_what_cmd_exe_does_to_a_requirement(tmp_path, monkeypatch):
+    """Why a batch-file uv is not run (F6): the requirement does not arrive.
+
+    subprocess starts a batch file through cmd.exe, which reads ``>`` as a
+    redirection: the program gets ``sphinx``, and a file of ``8.0`` is made in
+    the working folder.
+    """
+    bin_ = tmp_path / "bin"
+    log = tmp_path / "log.txt"
+    program(bin_, "uv", RECORDER.format(log=str(log), status=0))
+    monkeypatch.setenv("PATH", str(bin_))
+    root = tmp_path / "project"
+    root.mkdir()
+    found = uv_path()
+    assert found is not None
+    assert batch_file(found)
+    run_uv(("uv", "add", "sphinx>=8.0"), root)
+    arguments = recorded(log)[0][0]
+    assert arguments != ["add", "sphinx>=8.0"]
+    assert arguments == ["add", "sphinx"]
+    # cmd.exe takes = as a delimiter too: the file may be 8.0 or =8.0.
+    made = [path.name for path in root.iterdir()]
+    assert len(made) == 1, made
+    assert made[0].endswith("8.0"), made
 
 
 def git_program(state: dict[str, tuple[int, str]]) -> str:
@@ -1121,10 +1303,18 @@ for word in ({", ".join(map(repr, words))}, "config", "rev-parse", "status"):
                 ),
             },
             GitState(
-                True,
-                "A. Person",
-                (".gitattributes", ".gitignore", "old name", "sub/pyproject.toml"),
-                ("ext/b", "x y"),
+                work_tree=True,
+                author="A. Person",
+                dirty=(
+                    ".gitattributes",
+                    ".gitignore",
+                    "old name",
+                    "sub/pyproject.toml",
+                ),
+                # A path both changed and untracked is in both lists, as git
+                # lists it twice.
+                untracked=(".gitignore",),
+                submodules=("ext/b", "x y"),
             ),
             id="dirty-and-submodules",
         ),
@@ -1231,16 +1421,19 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     root = repository / "données"
     root.mkdir(parents=True)
     git(repository, "init", "-q")
-    for name in ("pyproject.toml", ".gitignore", "code.m"):
+    for name in (".gitignore", "code.m"):
         (root / name).write_text("x\n", encoding="utf-8")
     git(repository, "add", ".")
     git(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "start")
     assert git_state(root) == GitState(
         work_tree=True, author="Test Author", submodules=()
     )
+    # An untracked pyproject.toml is listed apart, whatever git shows of such
+    # files. The root's git files are no file of a run.
     git(repository, "config", "status.showUntrackedFiles", "no")
     (root / "pyproject.toml").write_text("y\n", encoding="utf-8")
     (root / ".gitattributes").write_text("y\n", encoding="utf-8")
+    (root / ".gitignore").write_text("y\n", encoding="utf-8")
     (root / "code.m").write_text("y\n", encoding="utf-8")
     index = repository / ".git" / "index"
     os.utime(root / ".gitignore", ns=(10**18, 10**18))
@@ -1248,10 +1441,15 @@ def test_a_work_tree_and_its_uncommitted_files(tmp_path, git_env):
     assert git_state(root) == GitState(
         work_tree=True,
         author="Test Author",
-        dirty=("données/.gitattributes", "données/pyproject.toml"),
+        untracked=("données/pyproject.toml",),
         submodules=(),
     )
     assert index.stat().st_mtime_ns == stamp
+    # Once committed, a change of it is a change.
+    git(repository, "add", "données/pyproject.toml")
+    git(repository, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "uv")
+    (root / "pyproject.toml").write_text("z\n", encoding="utf-8")
+    assert git_state(root).dirty == ("données/pyproject.toml",)
     assert git_state(repository / ".git") == GitState(
         author="Test Author", submodules=()
     )

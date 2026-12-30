@@ -133,9 +133,9 @@ def _docs(root, prefix="files/docs/", names=None):
     fixture="roots/test_quickstart",
     intent="-q -a answers outside git: the report (detected releases, "
     "submodules, project path, inventory, help headings, copyright blocks, next "
-    "steps), the .gitignore and .gitattributes lines only printed, and the "
-    "docs folder it writes (conf.py, index.rst, Makefile, make.bat, "
-    "BUILDING_DOCS.md, API pages)",
+    "steps, with their Windows form), and the docs folder it writes (conf.py, "
+    "index.rst, Makefile, make.bat, BUILDING_DOCS.md, API pages, and a "
+    ".gitignore and a .gitattributes of its own, also outside git)",
     note="make.bat is written with CRLF, shown as LF",
 )
 def test_ch_qstart_01_answers_no_git(tmp_path, snapshot):
@@ -216,15 +216,16 @@ def _dupes(tmp_path, files=None):
 @scenario(
     "CH-QSTART-04",
     fixture="qstart-dupes",
-    intent="the report's inventory: 'Duplicate MATLAB names' for thing.m next "
-    "to the app thing.mlapp and for two global helper.m (also apidoc warnings "
-    "on stderr), a malformed .mlapp (not a zip) left out with a warning of the "
-    "index, and the count nouns (functions, classes, script, apps, "
-    "namespaces)",
+    intent="the report's inventory: the names whose file depends on the order "
+    "of the search path list the two global helper.m of src/a/ and src/b/, and "
+    "not thing.m next to the app thing.mlapp, which lie in one folder (apidoc "
+    "warnings for both names on stderr), a malformed .mlapp (not a zip) left "
+    "out with a warning of the index, and the count nouns (functions, classes, "
+    "script, apps, namespaces)",
     defects=("FT1-R8", "CHF-45"),
 )
-def test_ch_qstart_04_duplicates(tmp_path, snapshot):
-    """A dry run over duplicate names and an app that is no zip file.
+def test_ch_qstart_04_names_in_two_folders(tmp_path, snapshot):
+    """A dry run over names with several files and an app that is no zip file.
 
     ``src/thing.m`` and ``src/thing.mlapp``, ``src/a/helper.m`` and
     ``src/b/helper.m``, two classes, a script, two namespaces and three apps,
@@ -239,7 +240,8 @@ def test_ch_qstart_04_duplicates(tmp_path, snapshot):
     fixture="qstart-dupes",
     intent="the report's inventory with no read permission on thing.m and "
     "on an app: both are unreadable, each with a 'cannot be read' warning of the "
-    "index, and thing.m is no duplicate of thing.mlapp",
+    "index, and the names whose file depends on the order of the search path "
+    "are helper alone",
     defects=(
         "CHF-45",
         "CHF-46",

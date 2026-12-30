@@ -11,7 +11,7 @@ none. Run it in the root of the project:
 
 It looks at the project, asks one question for each choice with what it found
 as the default, writes a docs folder and the first API pages, adds the docs
-dependencies and the lines for git, and prints a report with the next steps.
+dependencies, and prints a report with the next steps.
 Press Enter to take a default. ``-n`` shows what a run would do and writes
 nothing, but for an answers file that you let it save:
 
@@ -30,29 +30,41 @@ project:
   ``apidoc-check``, ``livehtml`` and ``matlab-api-check`` beside those of
   Sphinx;
 * ``BUILDING_DOCS.md``, a build guide for contributors, unless you decline it;
-* ``API/``, the pages that :doc:`scmd apidoc <apidoc>` writes.
+* ``API/``, the pages that :doc:`scmd apidoc <apidoc>` writes;
+* ``.gitignore`` with ``/_build/``, and ``/API/`` when the API pages are
+  generated before each build (with ``-f`` and committed pages, the command
+  takes ``/API/`` out again, so that git sees them), and ``.gitattributes`` with
+  ``/make.bat text eol=crlf``, so that ``make.bat`` keeps the CRLF line ends
+  that ``cmd.exe`` needs. These lines cover the docs folder and no other file
+  of the project, also when the project has batch files of its own. A line
+  that the file has already is not added again.
 
-Outside the docs folder it adds ``<docs>/_build/`` (and ``<docs>/API/`` when
-the API pages are generated before each build) to ``.gitignore``, with a ``\``
-before each character of ``<docs>`` that git reads as a pattern, such as
-``[``, and
-``*.bat text eol=crlf`` to ``.gitattributes``. Outside a git work tree it only
-prints these lines.
+Outside the docs folder it changes only ``pyproject.toml``, through ``uv add``
+(below), and the answers file when you save one. The ``.gitignore`` and
+``.gitattributes`` of the project root are not touched.
 
 In a project that uses uv (it has a ``uv.lock`` or a ``[tool.uv]`` table), has
 a ``pyproject.toml`` in its root and is a git work tree, it runs ``uv add
 --frozen --group docs`` to put the docs dependencies into that
 ``pyproject.toml``. It does not lock or install them. Elsewhere it prints what
-to run.
+to run, and also when the ``uv`` found first on ``PATH`` is a ``.bat`` or
+``.cmd`` file. The command and the ``make.bat`` it writes need uv as a
+program, ``uv.exe`` on Windows, as uv's installers put it on ``PATH``: a
+``uv`` that is a batch file is not supported. Install uv that way, then run
+the printed commands.
 
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
-commits. It stops before writing anything when ``pyproject.toml``,
-``.gitignore`` or ``.gitattributes`` have uncommitted changes, so that ``git
-status`` shows exactly its edits, and when the docs folder already has a
-``conf.py``. To undo a run, ``git restore`` the files that git tracks and it
-changed, and delete those it created, such as the docs folder or a new
-``.gitattributes``: ``git restore`` leaves a file that git does not track. A docs folder that has files but no ``conf.py`` is not used:
-the command asks for another one.
+commits. In a uv project, it stops before writing anything when
+``pyproject.toml`` has uncommitted changes, so that ``git status`` shows
+exactly its edits: the docs folder, and ``pyproject.toml`` after ``uv add``.
+A ``pyproject.toml`` that git does not track yet, as before the first commit,
+does not stop it: the command prints the ``uv add`` commands instead of
+running them, since ``git restore`` could not undo them. It also stops when the docs
+folder already has a ``conf.py``. To undo a run, ``git restore
+pyproject.toml``, and delete the docs folder and an answers file that you
+saved; after ``-f``, ``git restore`` the files of the docs folder instead. A
+docs folder that has files but no ``conf.py`` is not used: the command asks
+for another one.
 
 The search path
 ---------------
@@ -64,6 +76,54 @@ sorts them; else it writes the folders that ``genpath`` gives, in that order. Th
 last is a guess: a comment in ``conf.py`` says so and has the MATLAB code that
 prints the real list. A folder that MATLAB does not find or that is excluded is
 left out, and the report names it.
+
+Where files of one name lie in two folders of the search path, the order of
+the list decides which file the name finds, and changing it changes the link.
+The report lists each such name with the file it finds and the files that file
+shadows, under ``Names whose file depends on the order of the search path``.
+Files of one name in one folder are not listed: there the kind of file
+decides, whatever the order.
+
+Build and look at the result
+----------------------------
+
+The report ends with the next steps, after installing the dependencies.
+
+#. Build in the docs folder, with a warning for each link that does not
+   resolve:
+
+   .. code-block:: console
+
+      $ make clean html SPHINXOPTS="-n"
+
+   On Windows, write ``.\make.bat`` in place of ``make``, here and in the
+   commands below: PowerShell does not run a file of the current folder by its
+   bare name, and ``.\make.bat`` works in ``cmd.exe`` as well. ``make.bat``
+   runs only its first target. In ``cmd.exe``: ``set SPHINXOPTS=-n``, then
+   ``call .\make.bat clean`` and ``call .\make.bat html``; ``call`` lets a
+   batch file go on after ``make.bat``. In PowerShell,
+   ``$env:SPHINXOPTS = "-n"`` takes the place of ``set``, and ``call`` is left
+   out.
+#. Fix or explain each warning; :doc:`../reference/warnings` lists the usual
+   fixes. Then the strict build, which makes each warning an error, is the
+   build for CI:
+
+   .. code-block:: console
+
+      $ make clean html SPHINXOPTS="-n -W"
+
+   On Windows, in ``cmd.exe``: ``set SPHINXOPTS=-n -W``, then
+   ``call .\make.bat clean`` and ``call .\make.bat html``. In PowerShell:
+   ``$env:SPHINXOPTS = "-n -W"``. Then clear it, with ``set SPHINXOPTS=`` or
+   ``Remove-Item Env:SPHINXOPTS``: left set, ``-W`` makes the help-text audit
+   below fail on its warnings.
+#. With committed API pages, commit them. In CI, ``make apidoc-check``
+   fails when they are out of date.
+#. Run ``make matlab-api-check``, the help-text audit; every rule is a warning
+   at first.
+
+The report prints each of these commands, and their form for ``cmd.exe`` and
+PowerShell.
 
 The questions
 -------------
@@ -127,9 +187,12 @@ Without questions
 -----------------
 
 At the end of a run the command offers to save the answers to a file, by
-default ``scmd-quickstart.toml`` in the project root; a dry run offers it with
-yes as the default. ``--answers FILE`` reads them back and asks only what the
-file leaves open. The docs folder is no answer: give ``-o`` again.
+default ``scmd-quickstart.toml`` in the project root, or the file of
+``--answers``; a dry run offers it with yes as the default. When that file
+exists and holds something else, it asks ``<file> exists; write it over?
+[y/N]``, and saves nothing unless you answer yes. ``--answers FILE`` reads
+them back and asks only what the file leaves open. The docs folder is no
+answer: give ``-o`` again.
 
 The file may also have ``search_path`` and ``off_path_folders``, the lists of
 :confval:`matlab_src_search_path` and :confval:`matlab_src_off_path_folders`. The
