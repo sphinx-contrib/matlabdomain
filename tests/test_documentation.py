@@ -153,6 +153,11 @@ AVOID_EXCEPTIONS = {
     "Python package": (
         "a package of Python; GLOSSARY.md avoids the word for a namespace"
     ),
+    "version's copy": (
+        "the folder that sphinx-multiversion builds a version in, as the page on "
+        "projects and versions calls it; GLOSSARY.md avoids the word for a full "
+        "description"
+    ),
 }
 
 
