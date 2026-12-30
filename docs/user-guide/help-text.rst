@@ -48,8 +48,7 @@ MATLAB's ``help`` makes them:
      only that, as ``help`` shows the contents of a namespace. It is text
      when no page describes either, and a file or a member of its name comes
      first: of a class ``Circle`` and a namespace ``Circle.util``,
-     ``Circle.util`` links a static method, a constant or an enumeration
-     member ``util`` of the class.
+     ``Circle.util`` is a member ``util`` of the class, when it has one.
    * In the help of a class, a line that ends in `` Properties:`` or
      `` Methods:``, such as ``Circle Properties:``, starts a list that ends
      at the next blank line. A line of it whose first word is followed by
