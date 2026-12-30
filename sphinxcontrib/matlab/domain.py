@@ -2303,7 +2303,9 @@ class ObjectDirective(_Description):
             and result.other is not None
             and result.other.entry.reference.file is not None
         ):
-            # A file whose object type is not known.
+            # An object of a file, of an object type that the lookup does not
+            # take: a file whose object type is not known, or, for
+            # mat:attribute, a method, which _check_type refuses.
             result = result.other
         if isinstance(result, Found):
             found_type = result.entry.object_type

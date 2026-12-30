@@ -1153,7 +1153,7 @@ NEAR = [
 
 def test_a_near_miss_is_told_what_to_write(make_app, tmp_path):
     """Written by hand, in an auto directive and in a role; the hint finds it."""
-    # A hint is pasted into a directive of its object's kind.
+    # A hint is pasted into a directive that takes its object type.
     directive_of = {
         "/tools/": "folder",
         "a.b": "namespace",
