@@ -62,12 +62,22 @@ DOCTREE = frozenset({"-d", "--doctree-dir"})
 END = re.compile(r"^(?:\d?>|<|\||&&|;|#)")
 
 
-# ghp-import as a command: on a line of its own, or as an inline literal
-# with arguments (``ghp-import -n ...``), which ends at the backtick. It may
-# be run by uvx (ghp-import@latest), from an environment (.venv/bin/ghp-import)
-# or as python -m ghp_import. A mention has no arguments: ``ghp-import``.
+# ghp-import as a command, followed by its arguments. It may be run by uvx
+# (ghp-import@latest), from an environment (.venv/bin/ghp-import, also with
+# .exe) or as python -m ghp_import. A mention has no arguments: ``ghp-import``.
+# `ghp_import_commands` leaves out a URL and a link, and finds where the
+# arguments end.
 GHP_IMPORT = re.compile(
-    r"(?<![\w'=.-])(?:ghp-import(?:@\S+)?|-m[ \t]+ghp_import)[ \t]+([^`\n]*)"
+    r"(?<![\w=.-])(?:ghp-import(?:\.exe)?(?:@[^\s`'\"]+)?|-m[ \t]+ghp_import)(?=[ \t])"
+)
+# What starts a quoted command: an inline literal (a run of backticks), or a
+# string in quotes.
+QUOTE = re.compile(r"`+|'|\"")
+# What a quoted command never runs over: a blank line, or the fence of a
+# Markdown code block, whose lines are commands of their own. A fence may be
+# indented and may follow a list marker (- ```console).
+BREAK = re.compile(
+    r"\n[ \t]*\n|^[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]+)?(?:```|~~~).*$", re.MULTILINE
 )
 # The options of ghp-import that take a value.
 GHP_WITH_VALUE = frozenset(
@@ -168,13 +178,72 @@ def ghp_import_problem(arguments: str) -> str | None:
     return None
 
 
+def quote_before(text: str, start: int) -> str:
+    """Return the quote that opens the literal or string around ``start``.
+
+    The quotes of the paragraph before ``start`` are paired from its start: a
+    pair that closes before ``start`` is passed over (``foo``, ``""``), and of
+    the quotes whose pair closes after ``start``, or never, the last one opens
+    it. So a quote that opens nothing (``ghp-import``'s) and a string around
+    the command's own (``'sh -c "ghp-import ..."'``) are passed over too. A
+    paragraph ends at a blank line and at the fence of a code block. A ``'``
+    right after a letter, a digit or ``_`` opens nothing (don't); a ``"`` there
+    opens a string (``r"..."``). Return ``""`` when no quote is open at
+    ``start``.
+    """
+    at = max((end.end() for end in BREAK.finditer(text, 0, start)), default=0)
+    opener = ""
+    while (quote := QUOTE.search(text, at, start)) is not None:
+        at = quote.end()
+        before = text[quote.start() - 1] if quote.start() > 0 else " "
+        if quote[0] == "'" and (before.isalnum() or before == "_"):
+            continue
+        close = text.find(quote[0], at)
+        if close == -1 or close >= start:
+            opener = quote[0][0]
+        else:
+            at = close + len(quote[0])
+    return opener
+
+
+def ghp_import_commands(text: str) -> list[tuple[str, str]]:
+    """Return each ``ghp-import`` command of ``text`` and its arguments.
+
+    A command on a line of its own ends with the line, or at a backtick, also
+    in a code block. A command in an inline literal or in quotes ends where
+    they close, also on the next line when the paragraph wraps it, and also
+    when words come before it there (``uvx ghp-import ...``). A URL that ends
+    in ghp-import, and a link with its target (``ghp-import <https://...>``),
+    are no command.
+    """
+    commands = []
+    for match in GHP_IMPORT.finditer(text):
+        start = match.start()
+        while start > 0 and text[start - 1] not in " \t\n`'\"":
+            start -= 1
+        if "://" in text[start : match.start()]:
+            continue
+        opener = quote_before(text, start)
+        end = text.find(opener, match.end()) if opener else -1
+        line_end = text.find("\n", match.end())
+        if line_end == -1:
+            line_end = len(text)
+        if end == -1 or BREAK.search(text, match.end(), end):
+            end = line_end
+        arguments = text[match.end() : end].split("`")[0].replace("\n", " ")
+        if arguments.lstrip().startswith("<"):
+            continue
+        commands.append((f"{text[start : match.end()]}{arguments}".strip(), arguments))
+    return commands
+
+
 def ghp_import_problems_in(text: str) -> list[str]:
     """Return a line for each ``ghp-import`` command of ``text`` that is wrong."""
     text = re.sub(r"[\\^]\n", " ", text)
     return [
-        f"{match[0].strip()}: {message}"
-        for match in GHP_IMPORT.finditer(text)
-        if (message := ghp_import_problem(match[1])) is not None
+        f"{command}: {message}"
+        for command, arguments in ghp_import_commands(text)
+        if (message := ghp_import_problem(arguments)) is not None
     ]
 
 
@@ -264,7 +333,7 @@ def test_every_ghp_import_command_publishes_the_html_folder():
 
 def test_the_publishing_page_has_a_ghp_import_command():
     page = ROOT / "docs" / "user-guide" / "publishing.rst"
-    assert GHP_IMPORT.search(page.read_text(encoding="utf-8"))
+    assert ghp_import_commands(page.read_text(encoding="utf-8"))
 
 
 @pytest.mark.parametrize(
@@ -286,6 +355,78 @@ def test_the_publishing_page_has_a_ghp_import_command():
         ),
         pytest.param("uvx ghp-import@latest -n docs/_build/html", id="uvx-version"),
         pytest.param("python -m ghp_import -n docs/_build/html", id="module"),
+        pytest.param(
+            "See https://github.com/c-w/ghp-import for its options.\n",
+            id="url-in-sentence",
+        ),
+        pytest.param(
+            "See `ghp-import <https://github.com/c-w/ghp-import>`_ for its options.",
+            id="link-with-target",
+        ),
+        pytest.param(
+            "Run ``ghp-import -n -p -f\ndocs/_build/html`` there.", id="wrapped"
+        ),
+        pytest.param("run: 'ghp-import -n -p docs/_build/html'", id="quoted-command"),
+        pytest.param("ghp-import.exe -n docs\\_build\\html", id="exe"),
+        pytest.param(
+            "Run ``uvx ghp-import -n -p -f\ndocs/_build/html`` there.",
+            id="wrapped-uvx",
+        ),
+        pytest.param(
+            "Run ``uvx ghp-import@latest -n -p -f\ndocs/_build/html`` there.",
+            id="wrapped-uvx-version",
+        ),
+        pytest.param(
+            "Run ``python -m ghp_import -n -p -f\ndocs/_build/html`` there.",
+            id="wrapped-module",
+        ),
+        pytest.param(
+            "run: 'uvx ghp-import -n -p -f\n  docs/_build/html'\n",
+            id="wrapped-quoted-uvx",
+        ),
+        pytest.param(
+            "```console\nghp-import -n -p -f docs/_build/html\n"
+            "git log -1 gh-pages\n```",
+            id="fence-line-after",
+        ),
+        pytest.param(
+            "```bat\ncall .\\make.bat html\nghp-import -n -p -f docs\\_build\\html\n"
+            "set SPHINXOPTS=\n```\n",
+            id="fence-bat",
+        ),
+        pytest.param(
+            "Run :code:`ghp-import -n -p -f\ndocs/_build/html` there.", id="code-role"
+        ),
+        pytest.param('commands = ["ghp-import -n -p docs/_build/html"]', id="list"),
+        pytest.param('run(cmd="ghp-import -n -p docs/_build/html")', id="keyword"),
+        pytest.param(
+            '$env:SPHINXOPTS = ""\nghp-import -n -p docs\\_build\\html\n'
+            'Write-Host "done"\n',
+            id="empty-string-before",
+        ),
+        pytest.param(
+            "``ghp-import``'s option ``-n``: run ``ghp-import -n -p -f\n"
+            "docs/_build/html`` there.",
+            id="possessive",
+        ),
+        pytest.param(
+            "run: 'sh -c \"ghp-import -n -p -f docs/_build/html\"; echo done'",
+            id="nested",
+        ),
+        pytest.param(
+            'subprocess.run(r"ghp-import -n -p docs\\_build\\html", check=True)',
+            id="prefix",
+        ),
+        pytest.param(
+            "- ```console\n  ghp-import -n -p -f docs/_build/html\n"
+            "  git log -1 gh-pages\n  ```\n",
+            id="fence-list",
+        ),
+        pytest.param(
+            "1. Publish:\n\n   ```console\n   ghp-import -n -p -f docs/_build/html\n"
+            "   git log -1 gh-pages\n   ```\n",
+            id="fence-indented",
+        ),
     ],
 )
 def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
@@ -323,6 +464,59 @@ def test_a_ghp_import_command_that_keeps_the_rule_passes(text):
         ),
         pytest.param(
             "python -m ghp_import -p -f docs/_build", "HTML folder", id="module"
+        ),
+        pytest.param("ghp-import.exe -p -f docs\\_build", "HTML folder", id="exe"),
+        pytest.param(
+            "run: 'ghp-import -p -f docs/_build'", "HTML folder", id="quoted-command"
+        ),
+        pytest.param(
+            "Run ``ghp-import -p -f\ndocs/_build`` there.", "HTML folder", id="wrapped"
+        ),
+        pytest.param(
+            "Run ``ghp-import -n -p\n\ndocs/_build/html``.",
+            "HTML folder",
+            id="unclosed",
+        ),
+        pytest.param(
+            "Run ``uvx ghp-import -p -f\ndocs/_build`` there.",
+            "HTML folder",
+            id="wrapped-uvx",
+        ),
+        pytest.param(
+            "The ``foo`` step: ghp-import -n -p\ndocs/_build/html`` x",
+            "HTML folder",
+            id="closing-quote",
+        ),
+        pytest.param(
+            "Don't run ghp-import -n -p\ndocs/_build/html'.",
+            "HTML folder",
+            id="apostrophe",
+        ),
+        pytest.param(
+            "```console\n$ ghp-import -n -p -f docs/_build\n$ ls docs/_build/html\n```",
+            "HTML folder",
+            id="fence",
+        ),
+        pytest.param(
+            "A ``literal\n\nghp-import -n -p\ndocs/_build/html`` here.",
+            "HTML folder",
+            id="earlier-paragraph",
+        ),
+        pytest.param(
+            "run: 'sh -c \"ghp-import -n -p -f docs/_build\"; ls docs/_build/html'",
+            "HTML folder",
+            id="nested",
+        ),
+        pytest.param(
+            "A 'step\n~~~console\nghp-import -n -p -f docs/_build\n"
+            "ls docs/_build/html'\n~~~",
+            "HTML folder",
+            id="tilde-fence",
+        ),
+        pytest.param(
+            "Run ``ghp-import -n -p\n  \ndocs/_build/html``.",
+            "HTML folder",
+            id="unclosed-spaces",
         ),
     ],
 )

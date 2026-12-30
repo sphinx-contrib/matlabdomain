@@ -32,7 +32,8 @@ project:
 * ``BUILDING_DOCS.md``, a build guide for contributors, unless you decline it;
 * ``API/``, the pages that :doc:`scmd apidoc <apidoc>` writes;
 * ``.gitignore`` with ``/_build/``, and ``/API/`` when the API pages are
-  generated before each build, and ``.gitattributes`` with
+  generated before each build (with ``-f`` and committed pages, the command
+  takes ``/API/`` out again, so that git sees them), and ``.gitattributes`` with
   ``/make.bat text eol=crlf``, so that ``make.bat`` keeps the CRLF line ends
   that ``cmd.exe`` needs. These lines cover the docs folder and no other file
   of the project, also when the project has batch files of its own. A line
@@ -47,15 +48,18 @@ a ``pyproject.toml`` in its root and is a git work tree, it runs ``uv add
 --frozen --group docs`` to put the docs dependencies into that
 ``pyproject.toml``. It does not lock or install them. Elsewhere it prints what
 to run, and also when the ``uv`` found first on ``PATH`` is a ``.bat`` or
-``.cmd`` file: Windows starts such a file through ``cmd.exe``, which would read
-the ``>`` of ``sphinx>=8.0`` as a redirection. Type those commands in
-``cmd.exe``, where their quotes keep the ``>``: PowerShell drops the quotes of
-an argument without a space when it starts a batch file.
+``.cmd`` file. The command and the ``make.bat`` it writes need uv as a
+program, ``uv.exe`` on Windows, as uv's installers put it on ``PATH``: a
+``uv`` that is a batch file is not supported. Install uv that way, then run
+the printed commands.
 
 It never touches the project's MATLAB code, ``uv.lock`` or CI files, and never
-commits. It stops before writing anything when ``pyproject.toml`` has
-uncommitted changes, so that ``git status`` shows exactly its edits: the docs
-folder, and ``pyproject.toml`` after ``uv add``. It also stops when the docs
+commits. In a uv project, it stops before writing anything when
+``pyproject.toml`` has uncommitted changes, so that ``git status`` shows
+exactly its edits: the docs folder, and ``pyproject.toml`` after ``uv add``.
+A ``pyproject.toml`` that git does not track yet, as before the first commit,
+does not stop it: the command prints the ``uv add`` commands instead of
+running them, since ``git restore`` could not undo them. It also stops when the docs
 folder already has a ``conf.py``. To undo a run, ``git restore
 pyproject.toml``, and delete the docs folder and an answers file that you
 saved; after ``-f``, ``git restore`` the files of the docs folder instead. A

@@ -97,9 +97,18 @@ a warning on each link that does not resolve there too, set ``nitpicky = True``
 in ``conf.py``.
 
 For a project without uv, write the docs dependencies into a file of
-requirements, ``docs/requirements.txt``, one on each line: the packages of the
-``pip install`` line that ``scmd quickstart`` printed. Read the Docs installs
-them in its step ``install``:
+requirements, ``docs/requirements.txt``: the packages of the ``pip install``
+line that ``scmd quickstart`` printed, one on each line and without the double
+quotes, which the line has for the shell. For a project with the theme Furo:
+
+.. code-block:: text
+
+   sphinx>=8.0
+   sphinxcontrib-matlabdomain>=1.0
+   furo
+   sphinx-autobuild
+
+Read the Docs installs them in its step ``install``:
 
 .. code-block:: yaml
 

@@ -10,10 +10,11 @@ nothing and prints nothing: ``quickstart.command`` says what to write, whether
 this is a dry run and which commands to run.
 """
 
+import codecs
 import json
 import shutil
 import subprocess
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 from types import MappingProxyType
@@ -317,15 +318,67 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     except FileNotFoundError:
         data = b""
     text = data.decode("utf-8-sig", errors="surrogateescape")
-    # As git reads it: lines end at LF, a CR before it dropped. In .gitignore
-    # spaces at the end do not count, and a space before a pattern is part of
-    # it; in .gitattributes, spaces, tabs and CRs part the words of a line.
-    found = [line.removesuffix("\r") for line in text.split("\n")]
+    # As git reads it: lines end at LF, a CR before it dropped.
+    key = _line_key(path)
+    have = {key(line.removesuffix("\r")) for line in text.split("\n")}
+    return tuple(line for line in lines if key(line) not in have)
+
+
+def remove_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
+    """Remove the whole lines of a file that are one of ``lines``.
+
+    Parameters
+    ----------
+    path : Path
+        The file; one that does not exist holds no line.
+    lines : Sequence of str
+        The lines to remove, compared as `missing_lines` compares them.
+
+    Returns
+    -------
+    tuple of str
+        Those of ``lines`` that the file held, in their order. The file is
+        written only when it held one; its other bytes stay as they were.
+
+    Raises
+    ------
+    OSError
+        When the file exists and cannot be read or written.
+    """
+    try:
+        data = path.read_bytes()
+    except FileNotFoundError:
+        return ()
+    key = _line_key(path)
+    wanted = {key(line) for line in lines}
+    bom = codecs.BOM_UTF8 if data.startswith(codecs.BOM_UTF8) else b""
+    # As git reads it: lines end at LF, and only there.
+    raws = [part + b"\n" for part in data.removeprefix(bom).split(b"\n")]
+    raws[-1] = raws[-1].removesuffix(b"\n")
+    kept: list[bytes] = []
+    found: set[tuple[str, ...] | str] = set()
+    for raw in raws:
+        line = raw.removesuffix(b"\n").removesuffix(b"\r")
+        line_key = key(line.decode("utf-8", errors="surrogateescape"))
+        if raw and line_key in wanted:
+            found.add(line_key)
+        else:
+            kept.append(raw)
+    if found:
+        path.write_bytes(bom + b"".join(kept))
+    return tuple(line for line in lines if key(line) in found)
+
+
+def _line_key(path: Path) -> Callable[[str], tuple[str, ...] | str]:
+    """Return what makes two lines of a git file the same line, as git reads it.
+
+    In ``.gitignore`` spaces at the end do not count, and a space before a
+    pattern is part of it; in ``.gitattributes``, spaces, tabs and CRs part
+    the words of a line.
+    """
     if path.name == ".gitignore":
-        have = {line.rstrip(" ") for line in found}
-        return tuple(line for line in lines if line not in have)
-    have = {_words(line) for line in found}
-    return tuple(line for line in lines if _words(line) not in have)
+        return lambda line: line.rstrip(" ")
+    return _words
 
 
 def _words(line: str) -> tuple[str, ...]:
@@ -587,9 +640,13 @@ class GitState:
     author : str
         ``git config user.name``; ``""`` when it has none.
     dirty : tuple of str
-        The files of `OUTSIDE_FILES` that have uncommitted changes or are
-        untracked, as git prints them: from the top of the work tree, with
-        ``/``; sorted.
+        The files of `OUTSIDE_FILES` that git tracks and that have
+        uncommitted changes, as git prints them: from the top of the work
+        tree, with ``/``; sorted.
+    untracked : tuple of str
+        The files of `OUTSIDE_FILES` that git does not track, in the same
+        form. Git holds no version of them, so ``git restore`` could not
+        undo an edit.
     submodules : tuple of str or None
         The ``path`` of each submodule of ``.gitmodules``, in file order, as
         git reads them; ``()`` without the file or when git refuses it;
@@ -599,6 +656,7 @@ class GitState:
     work_tree: bool = False
     author: str = ""
     dirty: tuple[str, ...] = ()
+    untracked: tuple[str, ...] = ()
     submodules: tuple[str, ...] | None = None
 
 
@@ -655,18 +713,22 @@ def _run(command: Sequence[str], root: Path) -> tuple[int, str, str]:
     return done.returncode, done.stdout, done.stderr
 
 
-def _changed(output: str) -> tuple[str, ...]:
-    """Return the paths of ``git status --porcelain -z``, each once, sorted."""
+def _changed(output: str) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Return the tracked and the untracked paths of ``git status -z``.
+
+    Each list holds a path once, sorted.
+    """
     paths: set[str] = set()
+    untracked: set[str] = set()
     entries = iter(output.split("\0"))
     for entry in entries:
         if len(entry) < 4:  # noqa: PLR2004 - two letters, a space and a path
             continue
-        paths.add(entry[3:])
+        (untracked if entry[:2] == "??" else paths).add(entry[3:])
         if "R" in entry[:2] or "C" in entry[:2]:
             # The path it was renamed or copied from, without status letters.
             paths.add(next(entries))
-    return tuple(sorted(paths))
+    return tuple(sorted(paths)), tuple(sorted(untracked))
 
 
 def _submodule_paths(listed: str) -> tuple[str, ...]:
@@ -717,8 +779,14 @@ def git_state(root: Path) -> GitState:
     icase = ["--icase-pathspecs"] if status == 0 and fold.strip() == "true" else []
     command = ["git", *icase, *_GIT_STATUS, "--", *OUTSIDE_FILES]
     status, changed, _ = _run(command, root)
-    dirty = _changed(changed) if status == 0 else ()
-    return GitState(work_tree=True, author=author, dirty=dirty, submodules=submodules)
+    dirty, untracked = _changed(changed) if status == 0 else ((), ())
+    return GitState(
+        work_tree=True,
+        author=author,
+        dirty=dirty,
+        untracked=untracked,
+        submodules=submodules,
+    )
 
 
 BATCH_SUFFIXES = (".bat", ".cmd")

@@ -80,9 +80,11 @@ scmd quickstart -n
 It asks its questions, writes nothing and prints what it would write, the
 lines it would add to `<docs>/.gitignore` and `<docs>/.gitattributes`, and
 the report. Give `-o <docs>` for another folder than `docs`, and the project
-root as an argument when you run it from elsewhere. Where `pyproject.toml`
-has uncommitted changes, it prints `Would stop:`: the real run stops there,
-so that `git restore pyproject.toml` undoes exactly what `uv add` changed.
+root as an argument when you run it from elsewhere. In a uv project whose
+`pyproject.toml` has uncommitted changes, it prints `Would stop:`: the real
+run stops there, so that `git restore pyproject.toml` undoes exactly what
+`uv add` changed. A `pyproject.toml` that git does not track yet does not
+stop it; the run prints the `uv add` commands instead.
 The root's `.gitignore` and `.gitattributes` may have uncommitted changes:
 the command does not touch them.
 
@@ -147,13 +149,16 @@ scmd quickstart -q -a scmd-quickstart.toml
 The command writes `<docs>/conf.py`, `index.rst`, `_static/`, `Makefile`,
 `make.bat`, `BUILDING_DOCS.md` (unless `guide = false`) and the API pages in
 `<docs>/API`, and `<docs>/.gitignore` (`/_build/`, and `/API/` with
-`api_pages = "generate"`) and `<docs>/.gitattributes`
+`api_pages = "generate"`; with `-f` and committed pages it takes `/API/`
+out) and `<docs>/.gitattributes`
 (`/make.bat text eol=crlf`). Outside `<docs>` it changes only
 `pyproject.toml`, through `uv add` in a uv project, and the answers file;
 `git status` then shows those alone. It stops with exit code 2 and writes
-nothing when `<docs>/conf.py` exists (`-f` writes its own files again) or
-`pyproject.toml` has uncommitted changes. When the `uv` found first is a
-`.bat` or `.cmd` file, it does not run it and prints the commands.
+nothing when `<docs>/conf.py` exists (`-f` writes its own files again) or,
+in a uv project, `pyproject.toml` has uncommitted changes. It and the `make.bat` it writes need uv as a
+program (`uv.exe` on Windows, as uv's installers give): when the `uv` found
+first is a `.bat` or `.cmd` file, it does not run it, says so and prints the
+commands.
 Then, in a uv project:
 
 ```console

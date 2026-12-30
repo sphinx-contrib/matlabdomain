@@ -99,6 +99,16 @@ A run that finds a round in progress ends at once. Failures are in `reviewer.log
 
 A call to GitHub that fails for a reason that passes, such as a lost connection or a fault on GitHub's side, is tried again after 5, 20 and 60 seconds, on both systems. A review, a reply or a comment is tried again only when the call never reached GitHub, so that none is posted twice.
 
+Each such failure of the network, tried again or not, adds a line to `net.log` in `work_dir`, so that the cause can be found later. The line is a JSON object: the time with its offset from UTC, the call, its error, and a probe of `api.github.com` and of `www.google.com`, which is not GitHub's. A probe gives the IPv4 addresses that the name resolved to, and for each of the first three the local address the connection went out from, which names the network adapter, and the milliseconds until TCP and until TLS were up, or the error. So the log tells:
+
+| What the probes show                                | Where the fault likely is                                                    |
+| --------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Both hosts fail                                     | This system or its network: the adapter, the router, the provider.           |
+| GitHub fails, Google answers                        | The way to GitHub, or GitHub itself: compare the time with githubstatus.com. |
+| Some of GitHub's addresses fail, others answer      | Some of GitHub's servers, or the way to them.                                |
+| Both answer, but the call failed                    | The fault passed within seconds, or is in `gh`: see the error.               |
+| The local address changes from one line to the next | Another adapter took over, such as Wi-Fi in place of the cable.              |
+
 To stop the loop: `schtasks /Change /TN "matlabdomain review loop" /DISABLE`. A PR that holds `review:running` is taken up again when the loop is back.
 
 ### Claude Code as the reviewer

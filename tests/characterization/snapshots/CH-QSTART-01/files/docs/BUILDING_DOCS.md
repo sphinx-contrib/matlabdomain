@@ -76,6 +76,10 @@ failed build.
   its place in MATLAB's search path, or to `matlab_src_off_path_folders` when it is
   not on that path. A file in a folder of neither list is not documented. A `+`, `@`
   or `private` folder comes with the folder it is in.
+- **A new folder, or another order of `matlab_src_search_path`:** run
+  `make apidoc` and commit the changes in `docs/API`. As in MATLAB, the
+  order decides which file a name in two folders finds, and so what its API
+  page shows.
 - **Help text:** write it in Google style. Besides `Args:` and `Returns:`,
   the project's own headings work: `Description:`, `Outputs:`, `Inputs:`, `Input:`
   (`napoleon_custom_sections` in `docs/conf.py`). Put a blank line
