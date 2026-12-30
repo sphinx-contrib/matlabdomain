@@ -162,7 +162,10 @@ there and not on :term:`PATH`, so the shell does not find them alone. Write
 command of these docs; the make files that quickstart writes do it for you.
 
 It asks a few questions, each with a default that it found in the project;
-press Enter to take one. Then it writes the ``docs`` folder, with
+press Enter to take one. When the project has a ``docs`` folder already,
+with other files in it, the question of the Sphinx source folder has no
+default: type another name, such as ``sphinx-docs``, and write it in place
+of ``docs`` in the commands below. Then it writes the ``docs`` folder, with
 ``conf.py``, ``index.rst``, the make files and the first :term:`API pages
 <API page>`, and prints a report that ends with the next steps.
 :doc:`../user-guide/quickstart` says what each question means and what
