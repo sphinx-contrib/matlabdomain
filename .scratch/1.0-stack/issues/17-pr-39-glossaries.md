@@ -48,3 +48,4 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-30: added by the maintainer's decision, after PR 37's agent review closed. Left out of PR 37, which was ready to merge: the change is no fault of its pages. The criterion that the stack is done moves here from ticket 15, since tickets 16 and 17 come after it.
+- 2026-12-30: branch `1.0-pr-39-glossaries`, from PR 38 (#436), which waits for the maintainer's merge. PRs 36 (#430) and 37 (#434) merged, so tickets 14 and 15 are done. The lessons of the review of PR 38 are added to `lessons.md`.
