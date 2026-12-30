@@ -272,23 +272,32 @@ def test_the_napoleon_question(tmp_path, monkeypatch, capsys):
 
 
 @pytest.mark.parametrize(
-    ("most", "theme"),
+    ("group", "most", "theme", "pages"),
     [
-        # Five files are two API pages: the root page and that of Global.
-        pytest.param(1, "shibuya", id="above"),
-        pytest.param(2, "furo", id="at-the-limit-with-more-files"),
+        # Five files of one folder are two API pages: the root page and that of
+        # Global.
+        pytest.param("namespace", 1, "shibuya", 2, id="above"),
+        pytest.param("namespace", 2, "furo", 2, id="at-the-limit-with-more-files"),
+        # Five folders are six pages by folder, and two by namespace.
+        pytest.param("folder", 5, "shibuya", 6, id="by-the-answer-folder"),
     ],
 )
-def test_the_theme_by_the_number_of_api_pages(root, monkeypatch, capsys, most, theme):
-    put(root, {f"g{n}.m": f"function g{n}()\nend\n" for n in range(4)})
+def test_the_theme_by_the_number_of_api_pages(
+    root, monkeypatch, capsys, group, most, theme, pages
+):
+    # By folder, each of the four files is in a folder of its own.
+    folder = "{n}/" if group == "folder" else ""
+    files = {f"{folder.format(n=n)}g{n}.m": f"function g{n}()\nend\n" for n in range(4)}
+    put(root, files)
+    put(root, {"a.toml": f'group = "{group}"\n'})
     monkeypatch.setattr(detect, "LARGE_PROJECT_PAGES", most)
     monkeypatch.setattr(report_module, "LARGE_PROJECT_PAGES", most)
     asked = replies(monkeypatch)
-    assert run("-n") == EXIT_OK
+    assert run("-n", "-a", "a.toml") == EXIT_OK
     assert f"> HTML theme [{theme}]: " in asked
     out = capsys.readouterr().out
     assert "5 files indexed" in out
-    assert ("suggested for 2 API pages" in out) == (theme == "shibuya")
+    assert (f"suggested for {pages} API pages" in out) == (theme == "shibuya")
 
 
 # --- The answers file -----------------------------------------------------------
