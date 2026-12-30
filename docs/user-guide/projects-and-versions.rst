@@ -192,18 +192,19 @@ such as `Pagefind`_, which is no dependency of this extension:
    keeps the HTML of a page that is gone (:ref:`what-is-read-again`), and
    the search would still find it.
 #. Copy the HTML folders side by side, ``site/alpha/`` and ``site/beta/``,
-   but leave out the ``mat`` folder of each. It holds the files of the
-   :doc:`stable addresses <stable-addresses>`, which only lead on to the
-   pages; indexed, each would be a result of its own, with the object's name
-   as its whole text.
+   but leave out the ``mat`` folder and the ``404.html`` of each. They are
+   the files of the :doc:`stable addresses <stable-addresses>`, which only
+   lead on to the pages; indexed, each would be a result of its own, a
+   ``mat`` file with the object's name as its whole text and ``404.html``
+   as "Page not found".
 #. Index them, with the package ``pagefind[bin]``:
 
    .. code-block:: console
 
       $ uv run --no-project --with "pagefind[bin]" python -m pagefind --site site
 
-#. Copy each ``mat`` folder into its project's folder now:
-   ``site/alpha/mat/``, ``site/beta/mat/``.
+#. Copy each ``mat`` folder and ``404.html`` into its project's folder now:
+   ``site/alpha/mat/``, ``site/alpha/404.html``, and the same for Beta.
 
 #. Add a search page that loads ``pagefind/pagefind-ui.js`` from the
    ``site`` folder, as `Pagefind's documentation
