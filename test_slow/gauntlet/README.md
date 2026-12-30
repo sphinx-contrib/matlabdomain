@@ -164,21 +164,38 @@ That baseline holds the changes of PR 30, against a run at `54e33389` after PR 2
 
 The variant `inherited` is not in the baseline.
 
-`summaries/windows.json` is a run with `--jobs` of 2026-12-25 at commit
-`54e33389`, the package code of PR 29 with tree-sitter-matlab 1.3.6 (#424), as
-for Linux. Each warning type has the same count as in the Linux baseline of that commit, but
-for the `-j` builds of matpower. It holds:
+`summaries/windows.json` is a run with `--jobs` of 2026-12-29 at commit
+`541b0f47`, the package code after PR 34, with tree-sitter-matlab 1.3.6. Each
+warning type has the same count as in the Linux baseline, but for the `-j` builds
+of matpower. It holds:
 
 - 0 problems across all 15 projects;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
 
-Against the baseline before it, a run at `e4efe871` with tree-sitter-matlab
-1.3.5, one thing changes, as on Linux: fieldtrip has 5 `mat.invalid_matlab` in
-each build, no longer 6. The numbers and bytes of the pages are the same.
+Against the baseline before it, a run of 2026-12-27 at `96a8cf79`, the head of
+PR 30, it holds the changes of PR 31 to 34:
 
-The changes of PR 29 are in it too, against a run at `0503548c` after PR 28:
+- 1 to 16 HTML files more in each project but matlab2tikz, regularizeNd and
+  synthetic: the overview pages and the pages of namespaces without files of
+  their own, as on Linux.
+- matpower has 11 docutils warnings fewer in each build, as on Linux.
+- The API check counts properties under the key `attribute`, no longer
+  `property` (PR 33), with the same counts. The Linux baseline, of PR 31, still
+  has `property`.
+- Every other number of warnings, every exit code and every number of the API
+  check is the same.
+
+That baseline holds the changes of PR 30 listed above for Linux, against a run
+of 2026-12-25 at `54e33389` after PR 29, and the project synthetic, which that
+run did not have. Against the baseline before that one, a run at `e4efe871`
+with tree-sitter-matlab 1.3.5, the run at `54e33389` changes one thing, as on
+Linux: fieldtrip has 5 `mat.invalid_matlab` in each build, no longer 6. The
+numbers and bytes of the pages are the same.
+
+The run at `54e33389` holds the changes of PR 29, against a run at `0503548c`
+after PR 28:
 
 - `mat.ambiguous` is gone, since the search path chooses among files of one
   name. With `all` it was 3168 in matpower, 344 in fieldtrip, 22 in
