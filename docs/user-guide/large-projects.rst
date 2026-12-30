@@ -16,6 +16,20 @@ In short, in this order:
 #. For several thousand pages, lay the site out as the documentation of
    Python's standard library is: no site tree in the sidebar.
 
+How much each step saves depends on where the site is built
+(:ref:`large-projects-processes`):
+
+* **On Windows** a build runs in one process, whatever ``-j`` says. There the
+  three steps hold as they stand. With one page for each file, the layout of
+  the standard library took a half to two thirds of shibuya's time, and furo
+  did not end in 30 minutes for fieldtrip.
+* **On Linux and macOS**, ``-j auto`` spreads the build over the cores. With
+  one page for each file, shibuya and the layout of the standard library then
+  took about the same time on Linux: choose by their look. The layout of the
+  standard library still writes a quarter to a half of shibuya's HTML. furo
+  ends, but takes three to eight times as long as shibuya and writes up to
+  2 GB of HTML.
+
 :confval:`matlab_apidoc_group` ``= "folder"`` is an option when most files are
 in the global namespace: they are then on a page for each folder, in place of
 the ranged pages of Global, a hundred files each. ``scmd quickstart`` suggests
@@ -43,15 +57,42 @@ entries: Sphinx builds the whole tree first and cuts it afterwards. Below,
 shibuya with depth 2 and no collapse took fifteen times as long as with the
 collapsed tree.
 
+.. _large-projects-processes:
+
+One process or several
+----------------------
+
+Sphinx builds in several processes only where Python can fork one, on Linux
+and macOS. There ``-j auto`` starts one process for each core, and the reading
+and the writing of the pages are shared between them. With the make files that
+``scmd quickstart`` writes:
+
+.. code-block:: console
+
+   $ make html SPHINXOPTS="-j auto"
+
+On Windows ``-j`` changes nothing: the build runs in one process. The
+gauntlet of the package's tests, 16 projects with their default pages,
+took as long with ``-j auto`` as without it on a Windows machine, and from 2.0
+to 4.6 times as long as the Linux machine of the tables below took in one
+process, the smallest projects left out.
+
+More processes divide the time of a build; they do not change how it grows. A
+theme that grows with pages × entries stays the slowest, and on Windows a slow
+build has only one core.
+
 What was measured
 -----------------
 
-Each cell is one full build with ``-j 1``: its wall time, and the size of the
-HTML folder. "Pages" is the number of API pages that ``scmd apidoc`` wrote,
-by namespace or by folder, with :confval:`matlab_apidoc_separate` off and on;
-the stable addresses add small files of their own. Most of the pages by
-namespace are ranged pages of Global. Each build ran once, four at a time on a
-machine of 20 cores, so take a time as a rough one.
+Each cell is one full build: its wall time, and the size of the HTML folder.
+"Pages" is the number of API pages that ``scmd apidoc`` wrote, by namespace or
+by folder, with :confval:`matlab_apidoc_separate` off and on; the stable
+addresses add small files of their own. Most of the pages by namespace are
+ranged pages of Global. Each build ran once, on a fast Linux machine of 20
+cores, so take a time as a rough one, and as shorter than on most machines.
+macOS was not measured.
+
+In one process, with ``-j 1``, as on Windows. Four builds ran at a time:
 
 .. list-table:: fieldtrip, 5,332 files
    :header-rows: 1
@@ -95,6 +136,54 @@ machine of 20 cores, so take a time as a rough one.
      - 32 s, 50 MB
      - 22 s, 21 MB
 
+In 20 processes, with ``-j auto``, as on Linux and macOS. One build ran at a
+time, beside other work on the machine:
+
+.. list-table:: fieldtrip, 5,332 files, ``-j auto``
+   :header-rows: 1
+   :widths: 34 22 22 22
+
+   * - Pages
+     - furo
+     - shibuya, collapsed
+     - Standard library layout
+   * - 43, by namespace
+     - 10 s
+     - 9 s
+     - 9 s
+   * - 175, by folder
+     - 11 s
+     - 9 s
+     - 9 s
+   * - 3,872, by namespace, ``separate``
+     - 242 s, 1,966 MB
+     - 31 s
+     - 30 s
+   * - 4,004, by folder, ``separate``
+     - not run
+     - 33 s
+     - 31 s
+
+.. list-table:: mtex, 3,414 files, ``-j auto``
+   :header-rows: 1
+   :widths: 34 22 22 22
+
+   * - Pages
+     - furo
+     - shibuya, collapsed
+     - Standard library layout
+   * - 18, by namespace
+     - 8 s
+     - 8 s
+     - 8 s
+   * - 1,504, by namespace, ``separate``
+     - 44 s
+     - 14 s
+     - 14 s
+
+The HTML folders have the same size as in one process, but for furo's 3,872
+pages, which one process did not finish.
+
 "shibuya, collapsed" is what ``scmd quickstart`` writes for shibuya:
 
 .. code-block:: python
@@ -111,8 +200,9 @@ Without ``toctree_collapse``, shibuya shows the whole tree: with
 
 With :confval:`matlab_apidoc_separate` off, the theme matters less: the two
 projects have 18 to 175 pages, and furo took at most 1.6 times as long as
-shibuya. With it on, fieldtrip has about ninety times as many pages, and the
-build grows with them by a factor that depends on the theme.
+shibuya in one process, and 1.2 times in 20. With it on, fieldtrip has about
+ninety times as many pages, and the build grows with them by a factor that
+depends on the theme.
 
 furo
 ----
@@ -120,7 +210,8 @@ furo
 furo shows the whole site tree on every page, every branch open, and builds
 it for every page even where the sidebar does not show it. It has no option
 against that. With one page for each file of fieldtrip, its build did not end
-in 30 minutes. With few pages it is fine, also for a large project: with
+in 30 minutes in one process; in 20 it took 242 s and wrote 1,966 MB of HTML,
+eight times shibuya's time. With few pages it is fine, also for a large project: with
 :confval:`matlab_apidoc_separate` off, fieldtrip's 43 pages took 22 s.
 ``scmd quickstart`` suggests furo up to 50 API pages: at 43 pages it took 1.16
 times as long as shibuya, at 175 pages 1.6 times.
@@ -154,8 +245,8 @@ that ``scmd quickstart`` writes for more than 50 API pages: alabaster warns of
 each one, and a build with ``-W`` fails. A build then costs about the same for
 each page, however large the site.
 
-In the tables above it is the fastest layout, and its HTML folder the
-smallest.
+In one process it is the fastest layout, and in 20 as fast as shibuya. Its
+HTML folder is the smallest in both.
 
 Contents entries of objects
 ---------------------------
