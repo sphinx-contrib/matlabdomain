@@ -179,7 +179,8 @@ Other pages link their words here.
       for a project. The relative paths of some settings, such as that of
       the :term:`project root`, start there, and those of others at the
       :term:`configuration folder`; the definition of that word lists both.
-      It is not the folder of the MATLAB code.
+      It need not be the folder of the MATLAB code: the word says nothing
+      about where the code is.
 
    theme
       The look and the navigation of the HTML site, chosen by

@@ -220,7 +220,7 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 ### The Sphinx project
 
 **Sphinx source folder**:
-The folder of a Sphinx project's pages, which Sphinx calls the source directory, usually `docs`: the first folder that `sphinx-build` takes, which sphinx-multiversion takes from the checkout of each version, or a folder that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It is not the **project root**, the folder of the MATLAB code.
+The folder of a Sphinx project's pages, which Sphinx calls the source directory, usually `docs`: the first folder that `sphinx-build` takes, which sphinx-multiversion takes from the checkout of each version, or a folder that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It need not be the **project root**, the folder of the MATLAB code: the word says nothing about where the code is.
 _Avoid_: source directory, source dir
 
 **Configuration folder**:
