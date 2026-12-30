@@ -309,3 +309,13 @@ PR 35 started before these rounds; their lessons come here.
 - A recipe that copies or indexes a built site counts the files of the stable addresses (`mat/`) apart from the pages.
 - A sentence about where a relative path starts names the settings it covers (`matlab_*` from the source folder, Sphinx's own from the configuration folder) and is tried with `-c`.
 - A definition that lists kinds (an object) is read against the table of directives and roles.
+
+## From PR 38 (#436), all rounds
+
+- A new target of a link in help text (a namespace in "See also") is tried in MATLAB's `help` before it is built, with each letter case and depth (a top-level `plot` beside `geom.util`), with an object only off the search path, and with a name that a plain folder shares.
+- A role that the package now writes for the user (a link in help text) is built with `-n -W` on a project with folder-grouped API pages, beside the base: a strict build that passed must still pass.
+- A refusal of a hand-written directive is tried with each object that reaches it by another way (an old-style class folder, a class in a P-file), and the page a user reads names the way out.
+- A release note or a page that promises what a warning says is tried with each form of the argument (a MATLAB name, a path, a bare name after `mat:namespace` or `mat:class`), and the row of the warning in `docs/reference/warnings.rst` is changed with it.
+- Each branch of a new check is deleted alone in a copy of the code, and a test fails for each one.
+- A sentence of a spec that says what a lookup finds ("the path `/tools` finds a plain folder") is a row of a test that runs it.
+- New code, specs and docs are searched for the words that `GLOSSARY.md` lists under _Avoid_ before the push; a new term is added to `GLOSSARY.md` in the same PR.

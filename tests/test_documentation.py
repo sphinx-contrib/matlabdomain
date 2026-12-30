@@ -104,3 +104,261 @@ def test_the_known_issues_page_has_an_entry_for_each_open_known_issue():
     issues = {path: issue_id(path) for path in ROOT.glob(".scratch/*/issues/*.md")}
     known = {each for path, each in issues.items() if is_open_known_issue(path)}
     assert set(entries) == known
+
+
+# The two glossaries: GLOSSARY.md for the people who work on the package, the
+# glossary page of the docs for users. For a word that both define,
+# GLOSSARY.md is the authority, and the page never says otherwise.
+GLOSSARY = ROOT / "GLOSSARY.md"
+GLOSSARY_PAGE = ROOT / "docs" / "reference" / "glossary.rst"
+
+# The words that both define. A word added to both fails the test below until
+# it is added here, which is the moment to read the two definitions side by
+# side.
+IN_BOTH = (
+    "API page",
+    "configuration folder",
+    "help text",
+    "MATLAB name",
+    "object",
+    "path reference",
+    "project root",
+    "search path",
+    "sidecar doc",
+    "signature",
+    "Sphinx source folder",
+)
+
+# The words of an _Avoid_ list of GLOSSARY.md that the glossary page uses, as
+# the text around them, each with its reason. Every other page is left out:
+# words such as "entry", "module" and "kind" are common there in other senses.
+AVOID_EXCEPTIONS = {
+    "which Sphinx calls the source directory": (
+        "Sphinx's own name for the Sphinx source folder"
+    ),
+    "which Sphinx calls the configuration directory": (
+        "Sphinx's own name for the configuration folder"
+    ),
+    # GLOSSARY.md avoids "extension" for a file type; the page uses Sphinx's
+    # word, for a package that adds to Sphinx.
+    "this extension": "the package itself, an extension in Sphinx's sense",
+    "Sphinx extension": "an extension in Sphinx's sense",
+    "``extensions``": "the setting of conf.py",
+    # Sphinx loads an extension as a module, and many are one module only,
+    # such as sphinx.ext.githubpages; GLOSSARY.md avoids "module" for a plain
+    # folder and a namespace.
+    "extension A Python package or module that adds to what Sphinx does": (
+        "the page's own word for an extension in Sphinx's sense, a module of Python"
+    ),
+    "Python package": (
+        "a package of Python; GLOSSARY.md avoids the word for a namespace"
+    ),
+    "version's copy": (
+        "the folder that sphinx-multiversion builds a version in, as the page on "
+        "projects and versions calls it; GLOSSARY.md avoids the word for a full "
+        "description"
+    ),
+}
+
+
+def glossary_terms(text):
+    """Return the terms of GLOSSARY.md: its ``**Term**:`` lines."""
+    return re.findall(r"^\*\*(.+?)\*\*:$", text, re.MULTILINE)
+
+
+def glossary_page_terms(text):
+    """Return the terms of the ``glossary`` directive, aliases included."""
+    body = text.split(".. glossary::\n", 1)[1]
+    terms = []
+    for line in body.splitlines():
+        if line and not line.startswith(" "):
+            break  # The directive's block ends.
+        if re.match(r"   \S", line) and not line.startswith("   :"):
+            terms.append(line.strip())
+    return terms
+
+
+def overlap_faults(glossary, page, listed):
+    """Return what keeps the words in both from being exactly ``listed``."""
+    in_both = {term.casefold() for term in glossary_terms(glossary)} & {
+        term.casefold() for term in glossary_page_terms(page)
+    }
+    expected = {term.casefold() for term in listed}
+    return [f"in both, not listed: {term}" for term in sorted(in_both - expected)] + [
+        f"listed, not in both: {term}" for term in sorted(expected - in_both)
+    ]
+
+
+def avoid_words(glossary):
+    """Return the words of the _Avoid_ lists, without their notes in ()."""
+    words = set()
+    for line in re.findall(r"^_Avoid_: (.*)$", glossary, re.MULTILINE):
+        # A comma inside a note in parentheses separates no words.
+        for item in re.split(r",(?![^()]*\))", line):
+            words.add(re.sub(r"\(.*\)", "", item).strip().strip("`"))
+    return words
+
+
+def phrase(text):
+    """Return a pattern of ``text`` as whole words, over line breaks too.
+
+    The last word may be plural: "entries" is "entry", "modules" "module",
+    "classes" "class" and "displays" "display".
+    """
+    words = [re.escape(word) for word in text.split()]
+    # A "y" after a consonant becomes "ies"; after a vowel it takes "s".
+    if re.search(r"[^\W_aeiou]y$", words[-1], re.IGNORECASE):
+        words[-1] = words[-1][:-1] + "(?:y|ies)"
+    else:
+        words[-1] += "(?:e?s)?"
+    pattern = r"\s+".join(words)
+    return re.compile(rf"(?<![\w-]){pattern}(?![\w-])", re.IGNORECASE)
+
+
+def avoided_words_on(page, glossary, exceptions):
+    """Return the _Avoid_ words that ``page`` uses outside its exceptions."""
+    for text in exceptions:
+        page = phrase(text).sub(" ", page)
+    return sorted(
+        (word for word in avoid_words(glossary) if phrase(word).search(page)),
+        key=str.casefold,
+    )
+
+
+def test_the_glossaries_define_the_listed_words_in_both():
+    glossary = GLOSSARY.read_text(encoding="utf-8")
+    page = GLOSSARY_PAGE.read_text(encoding="utf-8")
+    assert overlap_faults(glossary, page, IN_BOTH) == []
+
+
+GLOSSARY_TEXT = "**Signature**:\nThe outputs.\n\n**Lookup**:\nFinding.\n"
+GLOSSARY_PAGE_TEXT = """\
+.. glossary::
+   :sorted:
+
+   reStructuredText
+   reST
+      The format.
+
+   signature
+      The outputs.
+
+Text after the directive.
+
+   lookup
+"""
+
+
+@pytest.mark.parametrize(
+    ("glossary", "page", "faults"),
+    [
+        pytest.param(GLOSSARY_TEXT, GLOSSARY_PAGE_TEXT, [], id="as-listed"),
+        pytest.param(
+            GLOSSARY_TEXT + "\n**Role**:\nMarkup.\n",
+            GLOSSARY_PAGE_TEXT.replace("   signature\n", "   role\n   signature\n"),
+            ["in both, not listed: role"],
+            id="a-word-added-to-both",
+        ),
+        pytest.param(
+            GLOSSARY_TEXT + "\n**reST**:\nThe format.\n",
+            GLOSSARY_PAGE_TEXT,
+            ["in both, not listed: rest"],
+            id="an-alias-of-the-page",
+        ),
+        pytest.param(
+            GLOSSARY_TEXT.replace("**Signature**:", "**Signatures**:"),
+            GLOSSARY_PAGE_TEXT,
+            ["listed, not in both: signature"],
+            id="a-listed-word-leaves-glossary-md",
+        ),
+        pytest.param(
+            GLOSSARY_TEXT,
+            GLOSSARY_PAGE_TEXT.replace("   signature\n", ""),
+            ["listed, not in both: signature"],
+            id="a-listed-word-leaves-the-page",
+        ),
+    ],
+)
+def test_the_overlap_of_the_glossaries_is_held(glossary, page, faults):
+    assert overlap_faults(glossary, page, ["Signature"]) == faults
+
+
+def test_the_terms_of_the_page_are_those_of_its_directive():
+    # Not its option, and not "lookup" after the end of the directive.
+    terms = glossary_page_terms(GLOSSARY_PAGE_TEXT)
+    assert terms == ["reStructuredText", "reST", "signature"]
+
+
+def test_the_glossary_page_uses_no_word_that_glossary_md_avoids():
+    glossary = GLOSSARY.read_text(encoding="utf-8")
+    page = GLOSSARY_PAGE.read_text(encoding="utf-8")
+    assert avoided_words_on(page, glossary, AVOID_EXCEPTIONS) == []
+    for text in AVOID_EXCEPTIONS:
+        # An exception that the page no longer uses goes.
+        assert phrase(text).search(page), text
+    # The exceptions pass the word only in the sense that they name.
+    other_sense = "A file of another extension, such as .mlx."
+    assert avoided_words_on(other_sense, glossary, AVOID_EXCEPTIONS) == ["extension"]
+
+
+@pytest.mark.parametrize(
+    "text", [pytest.param(text, id=reason) for text, reason in AVOID_EXCEPTIONS.items()]
+)
+def test_an_exception_passes_an_avoided_word(text):
+    glossary = GLOSSARY.read_text(encoding="utf-8")
+    page = f"Text {text} text."
+    assert avoided_words_on(page, glossary, {}) != []
+    assert avoided_words_on(page, glossary, AVOID_EXCEPTIONS) == []
+
+
+AVOIDING = """\
+**Plain folder**:
+A folder.
+_Avoid_: module, source directory
+
+**Attribute**:
+A value.
+_Avoid_: modifier, flag (what a page shows of one)
+
+**Object**:
+Anything.
+_Avoid_: entity, entry
+
+**Documenter**:
+What writes.
+_Avoid_: autodocumenter (Sphinx's registry, which the package does not use)
+
+**Project root**:
+The folder.
+_Avoid_: `matlab_src_dir`
+
+**Superclass**:
+A class.
+_Avoid_: parent class, display, QUERY
+"""
+
+
+@pytest.mark.parametrize(
+    ("page", "found"),
+    [
+        pytest.param("A module of Python.", ["module"], id="a-word"),
+        pytest.param("Two modules.", ["module"], id="a-plural"),
+        pytest.param("Two entries.", ["entry"], id="a-plural-in-ies"),
+        pytest.param("Two parent classes.", ["parent class"], id="a-plural-in-es"),
+        pytest.param("Two displays.", ["display"], id="a-plural-of-a-vowel-and-y"),
+        pytest.param("Two queries.", ["QUERY"], id="a-plural-in-ies-of-capitals"),
+        pytest.param("The Source\n   Directory.", ["source directory"], id="case"),
+        pytest.param("A flag.", ["flag"], id="a-word-with-a-note"),
+        pytest.param("An autodocumenter.", ["autodocumenter"], id="a-comma-in-a-note"),
+        pytest.param("Set ``matlab_src_dir``.", ["matlab_src_dir"], id="code"),
+        pytest.param(
+            "A submodule, a modifier-free flagship of the entryway.",
+            [],
+            id="inside-other-words",
+        ),
+        pytest.param("which the package does not use", [], id="not-a-note"),
+        pytest.param("A non-module file.", [], id="after-a-hyphen"),
+    ],
+)
+def test_an_avoided_word_is_found_on_the_page(page, found):
+    assert avoided_words_on(page, AVOIDING, {}) == found

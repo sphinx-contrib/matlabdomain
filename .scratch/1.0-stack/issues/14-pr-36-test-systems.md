@@ -6,7 +6,7 @@ Blocked by: none. It comes this late on purpose: macOS runners are scarce and he
 
 In the stack it follows PR 35, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-36-test-systems`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -50,3 +50,4 @@ For every PR of the stack:
   - **3.15 is the fastest**, 2.8 minutes from the request to the end (median since 2026-12-21), then 3.14 with 3.0, 3.13 with 3.7, 3.11 with 4.3 and 3.12 with 4.9.
   - **One job, not two**, because each job has to get a runner. A job that gets none still fails the checks, and is run again by hand. The shortages came in spells on 2026-12-14, 17, 21 and 28, and in one of them a single job got no runner either.
 - 2026-12-29, decided by the maintainer on question 1 of the contract pass of round 1: `passed` is set only when `needs.test.result` is `success`. Before, a run with one test job failed and another cancelled could set it once the report reached 100% without them, and "PR checks" then rested on what the caller sees of `tests.yml`, which counted a run with a cancelled job as passed. If a failed experimental job made the result `failure`, the gate would block PRs and not let one through. Question 2, an experimental job that is cancelled now fails "PR checks", is accepted: those jobs run on Ubuntu, so only a hang reaches it.
+- 2026-12-30: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/430.

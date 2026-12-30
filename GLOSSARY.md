@@ -1,6 +1,6 @@
 # matlabdomain
 
-A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed. A MATLAB word that is not listed has the meaning it has in the MathWorks documentation. An entry says so where MathWorks uses the word for something else.
+A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed. A MATLAB word that is not listed has the meaning it has in the MathWorks documentation. An entry says so where MathWorks uses the word for something else. The glossary page of the docs, `docs/reference/glossary.rst`, is for users: Sphinx's words, and the first words of the extension that a user meets. For a word that both define, this file is the authority. The page says the same in plainer words, may leave out what a user does not need, and never says otherwise. A change of such a word changes both, in one commit; `tests/test_documentation.py` holds the list of the words in both.
 
 ## Language
 
@@ -176,7 +176,7 @@ _Avoid_: dotted name, ref (in prose), quoted reference
 A path a page writes from the **current folder**, starting with `./` or `../`: `./f.m`, `../lib/`. It resolves to a **path reference**.
 
 **MATLAB name**:
-The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Unlike a **path reference**, it need not be unique.
+The name MATLAB uses for an **object** (`pkg.Cls.method`), shown to readers. Objects often share one, such as two files `f.m` in different folders; they share a **path reference** only in the case that **Anchor** names.
 _Avoid_: display name, qualified name, dotted name
 
 **Ambiguous name**:
@@ -216,6 +216,16 @@ Of the pages that describe one **object**, the description that links, the inven
 
 **Parse-stage warning**:
 A warning that a file type or `objects` gives while it parses a file, as opposed to a warning of the index stage. It is reported in every build while a page holds the file as rendered.
+
+### The Sphinx project
+
+**Sphinx source folder**:
+The folder of a Sphinx project's pages, which Sphinx calls the source directory, usually `docs`: the first folder that `sphinx-build` takes, the same folder in each version's copy under sphinx-multiversion, or a folder that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It need not be the **project root**, the folder of the MATLAB code: the word says nothing about where the code is.
+_Avoid_: source directory, source dir
+
+**Configuration folder**:
+The folder of the `conf.py` that `sphinx-build` reads first, which Sphinx calls the configuration directory: the first folder that `sphinx-build` takes, unless its `-c` option names another one. The relative paths of `html_static_path` and `templates_path` start there. It differs from the **Sphinx source folder** of a build in three cases: with `-c`; under sphinx-multiversion, which builds each version in that version's copy, with the configuration folder of the checkout that it runs in; and under sphinx-multiproject, which sets a Sphinx source folder for each project and keeps the configuration folder, also for a path that the `conf.py` of a project sets.
+_Avoid_: configuration directory, config folder
 
 ### Documentation output
 

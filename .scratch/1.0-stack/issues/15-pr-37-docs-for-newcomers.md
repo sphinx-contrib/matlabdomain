@@ -6,7 +6,7 @@ Blocked by: 05 (PR 27), 07 (PR 29) and 12 (PR 34): the paths, the settings and t
 
 In the stack it follows PR 36, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-37-docs-for-newcomers`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -65,3 +65,4 @@ For every PR of the stack:
 - 2026-12-29: a fresh agent reviewed the diff. Fixed: the glossary said that no two objects share a path reference (CHF-19 has two) and that the search path decides which files are documented (off-path folders are listed apart); the installation page said that every Python runs on macOS before a merge (one does); the recipe of a throwaway clone wrote `conf.py` outside the clone, named `docs/api` where quickstart writes `API`, and named no shell; the new test only repeated what the test of the docs files checks, and is now two names in that test's set. Left:
   - **`>=1.0` keeps out a release candidate**: someone who tries `1.0.0rc1` from PyPI writes `>=1.0.0rc1`. The pages are for the release.
   - **"When this PR merges, the stack is done"** no longer holds: ticket 16 (PR 38) was added on 2026-12-24 and comes after this PR. The stack is done when PR 38 merges.
+- 2026-12-30: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/434.
