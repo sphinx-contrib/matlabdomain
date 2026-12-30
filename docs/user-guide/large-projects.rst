@@ -186,6 +186,27 @@ time, beside other work on the machine:
 The HTML folders have the same size as in one process, but for furo's 3,872
 pages, which one process did not finish.
 
+"shibuya, collapsed" is what ``scmd quickstart`` writes for shibuya:
+
+.. code-block:: python
+
+   html_theme = "shibuya"
+   html_theme_options = {"toctree_collapse": True, "toctree_maxdepth": 8}
+
+With depth 8 the tree opens the chain of pages above the page and marks it,
+down to the files of a namespace six levels deep with
+:confval:`matlab_apidoc_separate` (below).
+Without ``toctree_collapse``, shibuya shows the whole tree: with
+``toctree_maxdepth`` 2 the build of fieldtrip's 3,872 pages took 1,012 s and
+48 MB, and with shibuya's defaults it was not done after 30 minutes.
+
+With :confval:`matlab_apidoc_separate` off, the theme matters less: the two
+projects have 18 to 175 pages, and furo took at most 1.6 times as long as
+shibuya in one process, and 1.2 times in 20. With a page for each of 300
+namespaces it took about twice as long in one process (below). With
+:confval:`matlab_apidoc_separate` on, fieldtrip has about ninety times as many
+pages, and the build grows with them by a factor that depends on the theme.
+
 .. _large-projects-namespaces:
 
 Many namespaces
@@ -195,8 +216,8 @@ fieldtrip and mtex have three namespaces between them. A project of 300
 namespaces, each with seven functions and three classes, was generated in two
 shapes: **flat**, all 300 at the top, so that the root page lists 300 pages,
 and **nested**, ten namespaces with 30 below each. Each cell gives the time in
-one process and with ``-j auto``. One build ran at a time; those in one process
-ran beside other work, so take them as rough.
+one process and with ``-j auto``. One build ran at a time, and each ran once,
+so take the times as rough.
 
 .. list-table:: 300 namespaces, 3,000 files
    :header-rows: 1
@@ -223,34 +244,16 @@ ran beside other work, so take them as rough.
      - 35 s; 26 s, 61 MB
      - 26 s; 25 s, 28 MB
 
-* With a page for each namespace, furo took about twice shibuya's time, and
-  the three themes ended within 40 s in one process.
-* With a page for each file as well, furo did not end in one process, and in
-  20 it wrote 1.4 to 1.7 GB of HTML.
-* The flat shape made shibuya's build in one process 2.6 times as long as the
-  nested one, and its HTML 2.3 times as large: every page holds the 300 entries
-  of the root page (:ref:`large-projects-wide-level`). The layout of the
-  standard library took the same time in both shapes.
-
-"shibuya, collapsed" is what ``scmd quickstart`` writes for shibuya:
-
-.. code-block:: python
-
-   html_theme = "shibuya"
-   html_theme_options = {"toctree_collapse": True, "toctree_maxdepth": 8}
-
-With depth 8 the tree opens the chain of pages above the page and marks it,
-down to the files of a namespace six levels deep with
-:confval:`matlab_apidoc_separate` (below).
-Without ``toctree_collapse``, shibuya shows the whole tree: with
-``toctree_maxdepth`` 2 the build of fieldtrip's 3,872 pages took 1,012 s and
-48 MB, and with shibuya's defaults it was not done after 30 minutes.
-
-With :confval:`matlab_apidoc_separate` off, the theme matters less: the two
-projects have 18 to 175 pages, and furo took at most 1.6 times as long as
-shibuya in one process, and 1.2 times in 20. With it on, fieldtrip has about
-ninety times as many pages, and the build grows with them by a factor that
-depends on the theme.
+* With a page for each namespace, furo took about twice shibuya's time in one
+  process (1.8 and 2.3 times), and 1.2 and 1.4 times with ``-j auto``. The
+  three themes ended within 40 s in one process.
+* With a page for each file as well, furo did not end in one process, and with
+  ``-j auto`` it wrote 1.4 to 1.7 GB of HTML.
+* With a page for each file, the flat shape made shibuya's build 2.6 times as
+  long as the nested one in one process, and 1.1 times with ``-j auto``; its
+  HTML was 2.3 times as large: every page holds the 300 entries of the root
+  page (:ref:`large-projects-wide-level`). The layout of the standard library
+  took about the same time in both shapes.
 
 furo
 ----
