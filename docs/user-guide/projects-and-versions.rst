@@ -191,12 +191,19 @@ such as `Pagefind`_, which is no dependency of this extension:
 #. Build every project from an empty build folder: an incremental build
    keeps the HTML of a page that is gone (:ref:`what-is-read-again`), and
    the search would still find it.
-#. Copy the HTML folders side by side: ``site/alpha/``, ``site/beta/``.
+#. Copy the HTML folders side by side, ``site/alpha/`` and ``site/beta/``,
+   but leave out the ``mat`` folder of each. It holds the files of the
+   :doc:`stable addresses <stable-addresses>`, which only lead on to the
+   pages; indexed, each would be a result of its own, with the object's name
+   as its whole text.
 #. Index them, with the package ``pagefind[bin]``:
 
    .. code-block:: console
 
       $ uv run --no-project --with "pagefind[bin]" python -m pagefind --site site
+
+#. Copy each ``mat`` folder into its project's folder now:
+   ``site/alpha/mat/``, ``site/beta/mat/``.
 
 #. Add a search page that loads ``pagefind/pagefind-ui.js`` from the
    ``site`` folder, as `Pagefind's documentation
