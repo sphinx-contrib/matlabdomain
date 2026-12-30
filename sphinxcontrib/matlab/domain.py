@@ -1721,16 +1721,17 @@ def _type_advice(
         ``/Cls.m.f`` for the constant ``f`` of the class ``Cls`` beside a
         function ``f`` of the namespace ``Cls``. An inherited member whose
         path under the class is another member's is named by the class that
-        declares it, as `name_of_declared` names it. ``""`` for a path, and
-        when there is none.
+        declares it, as `name_of_declared` names it where the text stands.
+        ``""`` for a path, and when there is none.
     """
     owner_text, dot, key = text.rpartition(".")
     if is_path(text) or not (dot or here.namespace):
         return ""
+    # The current namespace, written in full; the name is still read from here.
+    at = here
     if not dot:
-        # The current namespace, written in full.
-        owner_text, here = here.namespace or "", replace(here, namespace=None)
-    owner = _object_of(look_up(env, owner_text, here))
+        owner_text, at = here.namespace or "", replace(here, namespace=None)
+    owner = _object_of(look_up(env, owner_text, at))
     entry = None if owner is None or owner.member is not None else owner.entry
     if (
         entry is None

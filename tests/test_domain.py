@@ -1244,6 +1244,8 @@ TWINS = {
     "function drain(t)\nend\nfunction vent(t)\nend\nend\nend\n",
     "Boiler.m": "classdef Boiler < Tank\nproperties\nlevel\nvent\nend\nend\n",
     "+Boiler/vent.m": FUNCTION.format(name="vent"),
+    # In the namespace Boiler, Tank.vent names this class, which has no vent.
+    "+Boiler/Tank.m": "classdef Tank\nend\n",
     # Pot has a property level and inherits the method level; its namespace
     # has a function level.
     "Pot.m": "classdef Pot < Tank\nproperties\nlevel\nend\nend\n",
@@ -1795,6 +1797,18 @@ PLACES += [
             _cannot(
                 "method", "/+Boiler/vent.m", "function", "method or static method"
             ).replace(" [", "; for the member vent of Boiler, write Tank.vent [")
+        ],
+    ),
+    # The name by the class that declares it is read in the current namespace,
+    # where Tank is /+Boiler/Tank.m, so the advice is the path.
+    (
+        ".. mat:namespace:: Boiler\n.. mat:method:: vent\n"
+        ".. mat:method:: /Tank.m.vent\n",
+        ["mat-/+Boiler namespace Boiler", "- vent", "mat-/Tank.m.vent Tank.vent()"],
+        [
+            _cannot(
+                "method", "/+Boiler/vent.m", "function", "method or static method"
+            ).replace(" [", "; for the member vent of Boiler, write /Tank.m.vent [")
         ],
     ),
     # Of a property and an inherited method of one name, mat:attribute names
