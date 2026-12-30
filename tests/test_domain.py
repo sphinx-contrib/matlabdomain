@@ -1772,6 +1772,16 @@ PLACES += [
             )
         ],
     ),
+    # A name without a dot stands for the current namespace, then the name.
+    (
+        ".. mat:namespace:: Cls\n.. mat:attribute:: c\n",
+        ["mat-/+Cls namespace Cls", "- c"],
+        [
+            _cannot("attribute", "/+Cls/c.m", "function", "attribute").replace(
+                " [", "; for the member c of Cls, write /Cls.m.c ["
+            )
+        ],
+    ),
     # An inherited member whose path under the class is that of a property is
     # named by the class that declares it.
     (

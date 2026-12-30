@@ -188,7 +188,8 @@ through the inventories of intersphinx
   mat:class:: scale`` for a function. It described the object under the wrong
   object type, without a warning; a build with ``-W`` now fails for it. When
   the class has a member of the name that the directive takes, the warning
-  says what to write, such as ``/Circle.m.fit``. ``mat:method`` and
+  says what to write, such as ``/Circle.m.fit``, also for ``fit`` after ``..
+  mat:namespace:: Circle``. ``mat:method`` and
   ``mat:staticmethod`` take each other's objects, and so do ``mat:script`` and
   ``mat:data``.
 * A class ``/Circle.m`` and a namespace ``/+Circle/`` of one name can both be

@@ -1716,7 +1716,8 @@ def _type_advice(
     str
         ``; for the member <key> of <class>, write <text>``, when the text
         before the last dot finds a class with a member of the key after it,
-        of an object type that the directive takes (`_taken_types`). Such as
+        of an object type that the directive takes (`_taken_types`). A name
+        without a dot stands for the current namespace, then the name. Such as
         ``/Cls.m.f`` for the constant ``f`` of the class ``Cls`` beside a
         function ``f`` of the namespace ``Cls``. An inherited member whose
         path under the class is another member's is named by the class that
@@ -1724,8 +1725,11 @@ def _type_advice(
         when there is none.
     """
     owner_text, dot, key = text.rpartition(".")
-    if is_path(text) or not dot:
+    if is_path(text) or not (dot or here.namespace):
         return ""
+    if not dot:
+        # The current namespace, written in full.
+        owner_text, here = here.namespace or "", replace(here, namespace=None)
     owner = _object_of(look_up(env, owner_text, here))
     entry = None if owner is None or owner.member is not None else owner.entry
     if (
