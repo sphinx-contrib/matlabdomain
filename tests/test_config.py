@@ -224,7 +224,7 @@ def test_the_removed_names():
     assert dict(REMOVED) == {
         "matlab_src_dir": Removed(
             "use matlab_src_code_project_root (relative to the Sphinx source "
-            "directory) and list the folders to document in matlab_src_search_path "
+            "folder) and list the folders to document in matlab_src_search_path "
             "and matlab_src_off_path_folders",
             "matlab_src_code_project_root",
         ),

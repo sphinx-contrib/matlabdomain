@@ -230,7 +230,7 @@ _GROUPS = ("namespace", "folder")
 REMOVED: Mapping[str, Removed] = MappingProxyType(
     {
         "matlab_src_dir": Removed(
-            f"use {_ROOT} (relative to the Sphinx source directory) and list the "
+            f"use {_ROOT} (relative to the Sphinx source folder) and list the "
             f"folders to document in {SEARCH_PATH_SETTING} and {OFF_PATH_SETTING}",
             _ROOT,
         ),

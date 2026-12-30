@@ -122,7 +122,7 @@ A wrong ``matlab_*`` name or value stops the build with exit status 2 and a
 ``ConfigError`` that says what to change, for example::
 
    matlab_src_dir was removed: use matlab_src_code_project_root (relative to
-   the Sphinx source directory) and list the folders to document in
+   the Sphinx source folder) and list the folders to document in
    matlab_src_search_path and matlab_src_off_path_folders. Remove it from
    conf.py.
 
