@@ -1184,7 +1184,11 @@ def repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     commit(trees / "merged-then-more", "later")
     git(main, "worktree", "lock", str(trees / "merged-locked"))
     (trees / "merged-missing").rename(tmp_path / "moved-away")
-    (trees / "merged-broken" / ".git").write_text("not a git file\n")
+    # Git for Windows hides a worktree's .git file, and Windows refuses to
+    # open a hidden file for writing, so remove the file before writing it.
+    broken = trees / "merged-broken" / ".git"
+    broken.unlink()
+    broken.write_text("not a git file\n")
     git(main, "config", "status.showUntrackedFiles", "no")
     # What this clone knows of the remote is old: 1.0-rc before the merges,
     # and a branch that is gone there.
