@@ -4,8 +4,9 @@ Large projects
 The HTML build of a project with thousands of files can take minutes where it
 should take seconds, and write a site of hundreds of megabytes. This page says
 why, and which settings and which theme keep the build fast. Its numbers come
-from two projects with ``scmd apidoc`` pages: fieldtrip, with 5,332 MATLAB
-files, and mtex, with 3,414.
+from ``scmd apidoc`` pages of two projects, fieldtrip, with 5,332 MATLAB files,
+and mtex, with 3,414, and of a generated project of 300 namespaces
+(:ref:`large-projects-namespaces`).
 
 In short, in this order:
 
@@ -21,12 +22,13 @@ How much each step saves depends on where the site is built
 
 * **On Windows** a build runs in one process, whatever ``-j`` says. There the
   three steps hold as they stand. With one page for each file, the layout of
-  the standard library took a half to two thirds of shibuya's time, and furo
-  did not end in 30 minutes for fieldtrip.
+  the standard library took about a third to three quarters of shibuya's
+  time, and furo did not end: not in 30 minutes for fieldtrip, nor in 15 for
+  300 namespaces.
 * **On Linux and macOS**, ``-j auto`` spreads the build over the cores. With
   one page for each file, shibuya and the layout of the standard library then
   took about the same time on Linux: choose by their look. The layout of the
-  standard library still writes a quarter to a half of shibuya's HTML. furo
+  standard library still writes a fifth to a half of shibuya's HTML. furo
   ends, but takes three to eight times as long as shibuya and writes up to
   2 GB of HTML.
 
@@ -184,6 +186,52 @@ time, beside other work on the machine:
 The HTML folders have the same size as in one process, but for furo's 3,872
 pages, which one process did not finish.
 
+.. _large-projects-namespaces:
+
+Many namespaces
+~~~~~~~~~~~~~~~
+
+fieldtrip and mtex have three namespaces between them. A project of 300
+namespaces, each with seven functions and three classes, was generated in two
+shapes: **flat**, all 300 at the top, so that the root page lists 300 pages,
+and **nested**, ten namespaces with 30 below each. Each cell gives the time in
+one process and with ``-j auto``. One build ran at a time; those in one process
+ran beside other work, so take them as rough.
+
+.. list-table:: 300 namespaces, 3,000 files
+   :header-rows: 1
+   :widths: 28 24 24 24
+
+   * - Pages
+     - furo
+     - shibuya, collapsed
+     - Standard library layout
+   * - 301, flat
+     - 35 s; 9 s
+     - 20 s; 8 s
+     - 15 s; 7 s
+   * - 311, nested
+     - 37 s; 10 s
+     - 16 s; 7 s
+     - 15 s; 8 s
+   * - 3,301, flat, ``separate``
+     - not done after 15 min; 180 s, 1,449 MB
+     - 92 s; 29 s, 141 MB
+     - 27 s; 24 s, 25 MB
+   * - 3,311, nested, ``separate``
+     - not done after 15 min; 191 s, 1,655 MB
+     - 35 s; 26 s, 61 MB
+     - 26 s; 25 s, 28 MB
+
+* With a page for each namespace, furo took about twice shibuya's time, and
+  the three themes ended within 40 s in one process.
+* With a page for each file as well, furo did not end in one process, and in
+  20 it wrote 1.4 to 1.7 GB of HTML.
+* The flat shape made shibuya's build in one process 2.6 times as long as the
+  nested one, and its HTML 2.3 times as large: every page holds the 300 entries
+  of the root page (:ref:`large-projects-wide-level`). The layout of the
+  standard library took the same time in both shapes.
+
 "shibuya, collapsed" is what ``scmd quickstart`` writes for shibuya:
 
 .. code-block:: python
@@ -310,6 +358,8 @@ without walking down, use the MATLAB Folder Index, which lists every folder
 and namespace that a page describes, at any depth. The root page of the API
 pages links to it.
 
+.. _large-projects-wide-level:
+
 A wide level
 ------------
 
@@ -317,7 +367,10 @@ No page groups the folders or namespaces of one level: a folder with 70
 folders below it has a toctree of 70 entries. In the layout of the standard
 library that costs only the page that lists them. In a theme that collapses
 the tree, every page below that level pays for the 70 entries, so the build
-still grows with the pages, but faster. Where a level is wide:
+still grows with the pages, but faster. With 300 namespaces at the top and one
+page for each file, shibuya took 92 s in one process and wrote 141 MB of HTML;
+the same namespaces, nested ten by 30, took 35 s and 61 MB
+(:ref:`large-projects-namespaces`). Where a level is wide:
 
 * Leave out what does not need documenting. A wide folder is often third-party
   code, such as ``external/`` in fieldtrip, with 70 folders below it. The
