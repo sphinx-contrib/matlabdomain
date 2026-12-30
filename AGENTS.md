@@ -7,3 +7,4 @@
 - When they use a word the glossary lists under _Avoid_, a defined term with another meaning, or a loose word for a defined term, say so right away, name the glossary term, and use that term from then on.
 - When no term fits what they mean, propose one. Once it settles, add it to `GLOSSARY.md`.
 - Use the glossary's words yourself, in conversation, code, docs, specs and tickets.
+- The glossary page of the docs, `docs/reference/glossary.rst`, is for users. For a word that both define, `GLOSSARY.md` is the authority, and the page never says otherwise. A change of such a word changes both, in one commit.

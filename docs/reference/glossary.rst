@@ -5,6 +5,9 @@ The words of Sphinx that these docs use, in other words than the `Sphinx
 glossary <https://www.sphinx-doc.org/en/master/glossary.html>`_, and the words
 of this extension that a MATLAB user meets first. Where this page and the
 Sphinx glossary differ on a word of Sphinx, the Sphinx glossary is right.
+The words of this extension mean here what they mean to the people who work
+on it, whose glossary in the repository is exact where this page is plain:
+this page leaves out what a user does not need, and never says otherwise.
 
 Other pages link their words here.
 
@@ -68,7 +71,7 @@ Other pages link their words here.
       resolve links and read only the pages that changed.
 
    extension
-      A Python package or module that adds to what Sphinx does. This one,
+      A Python package that adds to what Sphinx does. This one,
       ``sphinxcontrib.matlab``, adds the ``mat`` domain.
 
    help text
@@ -93,7 +96,7 @@ Other pages link their words here.
 
    MyST
       A Markdown that can write Sphinx's directives and roles, read by the
-      package ``myst-parser``. It takes the place of
+      Python package ``myst-parser``. It takes the place of
       :term:`reStructuredText` on the pages that use it.
 
    napoleon
@@ -105,7 +108,8 @@ Other pages link their words here.
    object
       Anything that a page documents: a function, a class, a script, an App
       Designer app, a member of a class, a folder or a namespace. A
-      directive describes it, and a role links to it.
+      directive describes it, and a role links to it. It is not an instance
+      of a class, which MATLAB also calls an object.
 
    path reference
       The name of an object by its path from the :term:`project root`, which
@@ -139,8 +143,11 @@ Other pages link their words here.
    search path
       The project's folders on MATLAB's search path, in MATLAB's order, which
       :confval:`matlab_src_search_path` lists. It decides which file a
-      :term:`MATLAB name` finds. Folders off the path, such as those of
-      examples, are listed apart, in :confval:`matlab_src_off_path_folders`
+      :term:`MATLAB name` finds. A folder on it brings its own files and
+      those of its ``+``, ``@`` and ``private`` folders, not those of its
+      other subfolders, which the setting lists too when they are on the
+      path. Folders off the path, such as those of examples, are listed
+      apart, in :confval:`matlab_src_off_path_folders`
       (:doc:`../user-guide/search-path`).
 
    sidecar doc
@@ -153,17 +160,17 @@ Other pages link their words here.
       shows it above the description.
 
    Sphinx
-      The Python program that this package extends. It reads pages in
-      reStructuredText or Markdown and writes HTML or another output through
-      a :term:`builder`.
+      The Python program that ``sphinxcontrib.matlab`` extends. It reads
+      pages in reStructuredText or Markdown and writes HTML or another output
+      through a :term:`builder`.
 
    Sphinx source folder
       The folder of a Sphinx project's pages, usually ``docs``, which Sphinx
       calls the source directory. It is the first folder that
       ``sphinx-build`` takes. The relative paths of some settings, such as
       that of the :term:`project root`, start there, and those of others at
-      the :term:`configuration folder`; that entry names them. It is not the
-      folder of the MATLAB code.
+      the :term:`configuration folder`; the definition of that word lists
+      both. It is not the folder of the MATLAB code.
 
    theme
       The look and the navigation of the HTML site, chosen by
