@@ -169,7 +169,7 @@ The variant `inherited` is not in the baseline.
 warning type has the same count as in the Linux baseline, but for the `-j` builds
 of matpower. It holds:
 
-- 0 problems across all 15 projects;
+- 0 problems across all 16 projects, synthetic included;
 - the same exit codes, generated pages and warning counts as the serial run
   for every `-j` build, including matpower because Windows builds it serially;
 - the Windows-specific HTML file counts and sizes.
@@ -180,6 +180,9 @@ PR 30, it holds the changes of PR 31 to 34:
 - 1 to 16 HTML files more in each project but matlab2tikz, regularizeNd and
   synthetic: the overview pages and the pages of namespaces without files of
   their own, as on Linux.
+- Every project has fewer bytes of HTML, 1% in synthetic to 13% in
+  vhlab-toolbox-matlab: the toctrees show pages and not the sections in them,
+  as on Linux.
 - matpower has 11 docutils warnings fewer in each build, as on Linux.
 - The API check counts properties under the key `attribute`, no longer
   `property` (PR 33), with the same counts. The Linux baseline, of PR 31, still
