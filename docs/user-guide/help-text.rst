@@ -43,6 +43,13 @@ MATLAB's ``help`` makes them:
      in MATLAB. Each entry, split at commas, becomes a link to the object it
      names; an entry that names nothing is shown as code. An entry with a
      backquote, such as a role, and a URL are kept as you wrote them.
+   * An entry that names a namespace, such as ``geom.util``, links to the
+     description of the namespace, or of its folder when a page describes
+     only that, as ``help`` shows the contents of a namespace. It is text
+     when no page describes either, and a file or a member of its name comes
+     first: of a class ``Circle`` and a namespace ``Circle.util``,
+     ``Circle.util`` links a static method, a constant or an enumeration
+     member ``util`` of the class.
    * In the help of a class, a line that ends in `` Properties:`` or
      `` Methods:``, such as ``Circle Properties:``, starts a list that ends
      at the next blank line. A line of it whose first word is followed by
@@ -69,7 +76,7 @@ leading ``/``, as in MATLAB: ``tools/scale.m``. These are never linked:
 
 * the object's own name, in its own help text; that of a file that another one
   shadows is a link to the other one, which MATLAB runs;
-* a folder or a namespace;
+* a folder, and a namespace outside "See also";
 * a name in inline markup, such as ````scale````, ``*the scale*`` or
   ``|scale|``, or in a literal block after ``::``, also one whose lines
   start with ``>``;

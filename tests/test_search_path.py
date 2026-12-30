@@ -262,19 +262,25 @@ def test_a_class_and_a_namespace_of_one_name(built, own, other, path):
         ("Cls.csub", f"{member}.csub", "attribute"),
         ("Cls.esub", f"{member}.esub", "attribute"),
         *((f"Cls.{n}.x", f"{space}/+{n}/x.m", "function") for n in _NESTED),
+        # A namespace that no member hides: "See also" links it too, as help
+        # shows its contents (section 5).
+        ("Cls.sub", "/+Cls/+sub", "namespace"),
     ]
     see_also = f"See also {', '.join(text for text, _, _ in finds)}."
     code = {
         f"{own}Cls.m": TWIN_CLASS,
         **{f"{other}+Cls/{f}.m": function(f) for f in _FUNCTIONS},
         **{f"{other}+Cls/{c}.m": f"classdef {c}\nend\n" for c in _CLASSES},
-        **{f"{other}+Cls/+{n}/x.m": function("x") for n in _NESTED},
+        **{f"{other}+Cls/+{n}/x.m": function("x") for n in (*_NESTED, "sub")},
         "zz_caller.m": function("zz_caller", see_also),
     }
     page = (
         f".. mat:autoclass:: {member}\n   :members:\n   :undoc-members:\n\n"
         ".. mat:autonamespace:: Cls\n   :members:\n   :undoc-members:\n\n"
-        + "".join(f".. mat:autonamespace:: Cls.{n}\n   :members:\n\n" for n in _NESTED)
+        + "".join(
+            f".. mat:autonamespace:: Cls.{n}\n   :members:\n\n"
+            for n in (*_NESTED, "sub")
+        )
         + ".. mat:autofunction:: /zz_caller.m\n\n.. mat:currentfolder:: None\n"
         + bullets(
             *(f":mat:obj:`{text}`" for text, _, _ in finds),
@@ -307,6 +313,46 @@ def test_a_class_and_a_namespace_of_one_name(built, own, other, path):
     auto = built(code, page, **settings)
     assert auto.anchors() == [target for _, target, _ in finds]
     assert auto.warnings == []
+
+
+# What a page describes of /+geom/ and /+geom/+sub/, and where "See also" leads.
+DESCRIBED = [
+    pytest.param(
+        ".. mat:namespace:: geom\n.. mat:namespace:: geom.sub\n",
+        {"geom": "/+geom", "geom.sub": "/+geom/+sub"},
+        id="namespace",
+    ),
+    pytest.param(
+        ".. mat:folder:: /+geom/\n.. mat:folder:: /+geom/+sub/\n",
+        {"geom": "/+geom/", "geom.sub": "/+geom/+sub/"},
+        id="folder",
+    ),
+    pytest.param("", {}, id="nothing"),
+]
+
+
+@pytest.mark.parametrize(("described", "linked"), DESCRIBED)
+def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
+    """A namespace without a class, ``matlab-checks-20.md`` section 5.
+
+    A plain folder stays text, and so does a namespace elsewhere in the text.
+    """
+    code = {
+        "+geom/g.m": function("g"),
+        "+geom/+sub/k.m": function("k"),
+        "tools/t.m": function("t"),
+        "use.m": function("use", "Uses geom.sub.", "See also geom, geom.sub, tools."),
+    }
+    page = f"{described}\n.. mat:autofunction:: /use.m\n"
+    result = built(code, page, path=("/", "/tools/"))
+    assert result.see_also() == linked
+    assert not any(
+        link.astext() == "geom.sub"
+        for paragraph in result.tree.findall(nodes.paragraph)
+        if paragraph.astext().startswith("Uses")
+        for link in paragraph.findall(nodes.reference)
+    )
+    assert result.warnings == []
 
 
 # --- A plain folder below a private folder ------------------------------------

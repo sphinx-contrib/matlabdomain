@@ -52,7 +52,7 @@ class HelpContext:
 ```
 
 - `reference`: the **path reference** of the object whose help text it is. A name that finds this object is not linked.
-- `lookup`: the `resolution.Context` every name is looked up with. It is `index.text_context` of the object's file, so a name finds from there what MATLAB finds when it runs the code of the file. The documenter sets `current_class` to the file of the class when the object is a class or a **member** of one, and `accepts` to the object types of the file types, so the name of a folder or a namespace is not linked.
+- `lookup`: the `resolution.Context` every name is looked up with. It is `index.text_context` of the object's file, so a name finds from there what MATLAB finds when it runs the code of the file. The documenter sets `current_class` to the file of the class when the object is a class or a **member** of one, and `accepts` to the object types of the file types, so the name of a folder or a namespace finds an object that it does not accept: only "See also" links a namespace object (below).
 - `member`: gives the parsed member with that reference, or `None` when its class has no such member. Which members a class has is the documenter's: they include those it inherits, whatever the settings. With `member=None` no member is linked. A call can parse a file, so the documenter notes the file of every reference asked for as rendered.
 - `members`: gives a lookup the member keys of a file, as `resolution.resolve` takes them. With `None` a file is taken to have every member.
 
@@ -118,7 +118,7 @@ See also scale, nothing                    ->  See also :mat:func:`scale() </too
 
 ### What a name links to
 
-A name finds what `resolution.resolve` finds for it with `context.lookup` and `context.members`: the object that MATLAB finds from the code of the file. So it finds one object, also where several files have the name, and that object is linked: a file with an object type, or a member for which `context.member(found.reference)` gives an object. An object that `context.lookup` does not accept, such as a folder or a **namespace object**, is no link.
+A name finds what `resolution.resolve` finds for it with `context.lookup` and `context.members`: the object that MATLAB finds from the code of the file. So it finds one object, also where several files have the name, and that object is linked: a file with an object type, or a member for which `context.member(found.reference)` gives an object. An object that `context.lookup` does not accept, such as a folder or a **namespace object**, is no link, but for an entry of "See also": there a namespace object is linked, as `help` shows the contents of a namespace (`tests/matlab_runs/matlab-checks-20.md`, section 5). It is what the lookup finds when no file and no member has the name, so `Cls.sub` links a static method, a constant or an enumeration member `sub` of the class `Cls` before the namespace `Cls.sub`, and `Cls` is the class. A plain folder, such as `tools`, which the path `/tools` of step 2 finds, is no link in "See also" either, and no namespace is linked elsewhere in the text.
 
 An entry of "See also" (step 3) may be written in more ways, as in MATLAB's `help`. The first of these that finds something decides:
 
@@ -132,6 +132,7 @@ Step 4 uses the members of the current class only: `lookup.current_class` is set
 The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
 - The role is the `ObjectType.role` of the object found, never a typed-in name.
+- The reference of a namespace object is its MATLAB name, `` :mat:namespace:`geom.sub <geom.sub>` ``, as a namespace is written. Whether the link goes to the namespace's description or to that of its folder, and that it stays text when a page describes neither, is the domain's, as for the role.
 - `()` follows the text when that type's `parentheses` and `options.parentheses` are both true.
 - The reference is written as it is. In the text a backslash, a backquote and `<` are escaped with a backslash, and in the reference a backslash and a backquote, so the role reads back the text and the reference as they are.
 - Where a link or a literal touches text that docutils does not allow beside inline markup, `\ ` is put between them. Before it, docutils allows white space, one of `- : / ' " < ( [ {` and a character of the Unicode categories Ps, Pi, Pf, Pd and Po; after it, white space, one of `- . , : ; ! ? \ / ' " ) ] } >` and a character of Pe, Pi, Pf, Pd and Po.

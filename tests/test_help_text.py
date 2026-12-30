@@ -25,11 +25,16 @@ from sphinxcontrib.matlab.model import (
     CLASS,
     FUNCTION,
     METHOD,
+    NAMESPACE,
     SCRIPT,
     AttributeMember,
     Method,
 )
-from sphinxcontrib.matlab.naming import ReferenceSyntax, parse_reference
+from sphinxcontrib.matlab.naming import (
+    ReferenceSyntax,
+    namespace_reference,
+    parse_reference,
+)
 from sphinxcontrib.matlab.resolution import Context, Entry, NameTable
 
 SYNTAX = ReferenceSyntax(((".m", "."),))
@@ -66,6 +71,12 @@ OTHERS = [
     Entry(ref("/a/+Disk/Turn.m"), "Disk.Turn", FUNCTION),
     Entry(ref("/a/+Disk/turn.m"), "Disk.turn", FUNCTION),
     Entry(ref("/geom/@Pair/Pair.m"), "Pair", CLASS, "."),
+    # Namespace objects: one of the class Disk, one nested in it, one beside a
+    # constant of the class, and one without a class.
+    *(
+        Entry(namespace_reference(name), name, NAMESPACE)  # type: ignore[arg-type]
+        for name in ("Disk", "Disk.sub", "Disk.lim", "pkg", "pkg.sub")
+    ),
 ]
 PATH = [ref(f"/{name}/") for name in ("tools", "geom", "a", "b")]
 PATH += [ref(folder) for folder in ("/we`ird/", "/back\\slash/", "/two  sp/", "/a<b/")]
@@ -83,14 +94,19 @@ MEMBERS = {
     CIRCLE.with_member("area", "."): Method(object_type=METHOD, key="area"),
     CIRCLE.with_member("r", "."): AttributeMember(object_type=ATTRIBUTE, key="r"),
     ref("/geom/Disk.m.turn"): Method(object_type=METHOD, key="turn"),
+    ref("/geom/Disk.m.lim"): AttributeMember(object_type=ATTRIBUTE, key="lim"),
     PAIR.with_member("size", "."): AttributeMember(object_type=ATTRIBUTE, key="size"),
     PAIR_FILE: Method(object_type=METHOD, key="size", file=PAIR_FILE),
 }
 
 
+# As the documenter sets it: the object types of the file types.
+ACCEPTS = frozenset({FUNCTION, CLASS, SCRIPT, METHOD, ATTRIBUTE})
+
+
 def function_context(reference: str = "/tools/other.m", **kwargs) -> HelpContext:
     reference_ = ref(reference)
-    lookup = Context(own_folder=reference_.folder)
+    lookup = Context(own_folder=reference_.folder, accepts=ACCEPTS)
     return HelpContext(
         reference=reference_,
         lookup=lookup,
@@ -106,7 +122,9 @@ def member_keys(file):
 
 
 def class_context(reference=CIRCLE, current_class=CIRCLE, member=MEMBERS.get):
-    lookup = Context(own_folder=CIRCLE.folder, current_class=current_class)
+    lookup = Context(
+        own_folder=CIRCLE.folder, current_class=current_class, accepts=ACCEPTS
+    )
     members = None if member is None else member_keys
     return HelpContext(
         reference=reference, lookup=lookup, member=member, members=members
@@ -232,6 +250,24 @@ def test_without_auto_link_nothing_is_looked_up():
         ("See also h", ["See also :mat:func:`h() </a/h.m>`"]),
         ("See also fit", ["See also :mat:func:`fit() </tools/private/fit.m>`"]),
         ("See also demo", ["See also ``demo``"]),
+        # A namespace that no file or member of its name hides, which help
+        # shows: tests/matlab_runs/matlab-checks-20.md, section 5, ZqT.sub. A
+        # constant comes first, the class is the class, and a plain folder
+        # stays text.
+        (
+            "See also Disk.sub, pkg, pkg.sub",
+            [
+                "See also :mat:namespace:`Disk.sub <Disk.sub>`, "
+                ":mat:namespace:`pkg <pkg>`, :mat:namespace:`pkg.sub <pkg.sub>`"
+            ],
+        ),
+        (
+            "See also Disk.lim, Disk, tools",
+            [
+                "See also :mat:attr:`Disk.lim </geom/Disk.m.lim>`, "
+                ":mat:class:`Disk </geom/Disk.m>`, ``tools``"
+            ],
+        ),
         (
             "See also /two  sp/sp.m",
             ["See also :mat:func:`/two  sp/sp.m() </two  sp/sp.m>`"],
@@ -310,6 +346,8 @@ def test_without_auto_link_nothing_is_looked_up():
         "two-folders",
         "private",
         "off-path",
+        "namespace",
+        "member-class-and-folder-before-a-namespace",
         "path-with-white-space",
         "path-without-a-leading-slash",
         "path-of-a-member-and-of-nothing",
@@ -467,6 +505,8 @@ def test_member_lists(text, context, expected):
         ("Use scale here.", [f"Use {SCALE} here."]),
         ("Use scale() here.", [f"Use {SCALE} here."]),
         ("Use run, raw, nothing.", [f"Use {RUN}, raw, nothing."]),
+        # Only "See also" links a namespace.
+        ("Use pkg.sub and Disk.sub.", None),
         ("x.scale +scale <scale @scale *scale /scale |scale", None),
         # A link that ends before an @ is no markup in reST: a superclass's
         # method, and an email address.
@@ -613,6 +653,7 @@ def test_member_lists(text, context, expected):
         "name",
         "called",
         "every-object-type",
+        "no-namespace",
         "not-after",
         "not-before",
         "no-break-space",

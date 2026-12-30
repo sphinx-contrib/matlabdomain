@@ -145,8 +145,9 @@ through the inventories of intersphinx
   is named by its path. See :ref:`which-file-a-name-finds`.
 * A superclass and the names in help text are found the same way. A name that
   only a file off the search path has warns ``mat.off_path``. "See also" finds a
-  name without regard to letter case when no file has the exact name, and reads
-  ``geom.Circle/area`` as ``geom.Circle.area``, as ``help`` does.
+  name without regard to letter case when no file has the exact name, reads
+  ``geom.Circle/area`` as ``geom.Circle.area``, and links a namespace, such as
+  ``geom.util``, as ``help`` does.
 * A name whose file no page describes stays text and warns ``mat.undescribed``
   when a page describes a file that it shadows. A build with ``-W`` fails for
   ``mat.off_path`` and ``mat.undescribed``. With :confval:`matlab_warn_shadowed`

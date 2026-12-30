@@ -63,12 +63,6 @@ A namespace off the search path is found by its name
    ``low.m``, ``LOW`` stays text, where ``help`` links one of the two. Nothing in
    the text says which one its author meant.
 
-"See also" does not link a namespace
-   ``help`` finds a namespace that a "See also" line names, such as ``geom`` or
-   ``geom.util``, and shows its contents. In help text the name stays text, also
-   when a page describes the namespace: the lookup of help text finds files and
-   their members only. On a page, write ``:mat:namespace:`geom.util```.
-
 A path on a page starts with ``/``, ``./`` or ``../``
    ``help tools/scale`` finds ``/tools/scale.m`` in MATLAB. On a page
    ``tools/scale.m`` is read as a MATLAB name and finds nothing: the first

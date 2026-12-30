@@ -19,8 +19,8 @@ from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass
 from enum import Enum
 
-from sphinxcontrib.matlab.model import Object, ObjectType
-from sphinxcontrib.matlab.naming import PathReference, is_path
+from sphinxcontrib.matlab.model import NAMESPACE, Object, ObjectType
+from sphinxcontrib.matlab.naming import PathReference, is_path, namespace_name
 from sphinxcontrib.matlab.resolution import (
     Context,
     Found,
@@ -572,9 +572,12 @@ class _Linker:
     # What a name links to.
 
     def _look_up(
-        self, written: str, *, fold: bool = False
+        self, written: str, *, fold: bool = False, see_also: bool = False
     ) -> tuple[Found | None, bool]:
-        """Return what a text finds, and whether it is an object to link."""
+        """Return what a text finds, and whether it is an object to link.
+
+        In "See also" a namespace object is one, as ``help`` shows its contents.
+        """
         self.looked_up = True
         context = self.context
         result = resolve(
@@ -582,7 +585,9 @@ class _Linker:
         )
         if isinstance(result, Found):
             return result, True
-        return result.other, False
+        other = result.other
+        namespace = other is not None and other.entry.object_type == NAMESPACE
+        return other, see_also and namespace
 
     def _resolve(self, text: str, *, see_also: bool) -> tuple[Found | None, bool]:
         """Return what a name of the help text finds, and whether to link it."""
@@ -590,7 +595,7 @@ class _Linker:
         if key not in self._resolved:
             found: tuple[Found | None, bool] = None, False
             for written, fold in _tries(text, see_also):
-                found = self._look_up(written, fold=fold)
+                found = self._look_up(written, fold=fold, see_also=see_also)
                 if found[0] is not None:
                     break
             self._resolved[key] = found
@@ -647,7 +652,9 @@ class _Linker:
         if target.reference == self.context.reference:
             return None
         text = f"{name}()" if self._parentheses(target) else name
-        return link_role(target.object_type.role, text, str(target.reference))
+        # A namespace is written by its MATLAB name.
+        written = namespace_name(target.reference) or str(target.reference)
+        return link_role(target.object_type.role, text, written)
 
     # Step 3: "See also".
 
