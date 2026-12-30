@@ -137,3 +137,80 @@ Other tags can describe the PR content :
 - [STY] for code style changes
 - [REF] for refactoring
 - [MAINT] for maintenance changes.
+
+
+Making a release
+----------------
+
+Versions follow semantic versioning, written the PEP 440 way: ``1.0.0``, and
+``1.0.0rc1`` for a release candidate. A tag is the bare version, with no
+``v``. The version of a build comes from the tag, through setuptools-scm; no
+file holds it.
+
+Who owns what:
+
+- **GitHub:** a repository admin adds and removes the bypass of the ruleset
+  ``release-tags``, and approves the deployment ``pypi``, whose required
+  reviewer they are.
+- **PyPI:** the owners of the project ``sphinxcontrib-matlabdomain``. PyPI
+  trusts the workflow ``push-master.yml`` with the environment ``pypi``
+  (trusted publishing); there is no token. Before a tag, its list of trusted
+  publishers has that one only: remove any other, such as the old
+  ``python-package.yml``.
+- **Read the Docs:** the maintainers of the project there. It builds
+  ``latest`` from ``master`` and ``stable`` from the newest tag that is no
+  pre-release. A tag has no version of its own there unless a maintainer
+  switches one on.
+- **Zenodo:** the account that holds the record of the repository. Zenodo's
+  GitHub integration makes a new version of the record for each GitHub
+  release. Before a tag, check in Zenodo's GitHub settings that the repository
+  is switched on.
+
+The steps:
+
+#. In a pull request to ``master``: in ``docs/CHANGES.rst``, the date of the
+   release in the heading of the version; in ``CITATION.bib``, ``title``,
+   ``version``, ``month`` and ``year`` of the release. ``doi`` is the concept
+   DOI of the Zenodo record, which names every version, and stays as it is.
+#. Merge it. ``PR checks`` was green on the pull request; wait until the run
+   of ``Push master`` on the merge commit is green as well. Then run the
+   workflow ``Tests`` by hand on ``master`` (Actions, Tests, Run workflow), and
+   wait until it is green on Linux, Windows and macOS.
+#. The release candidate first: the steps below with the tag ``1.0.0rc1``.
+   Then, when it is right, again with ``1.0.0`` on the same commit. When it is
+   not, fix it in a pull request to ``master``, with the date if the release
+   moves, and tag the next candidate, ``1.0.0rc2``, on the new merge commit.
+#. In the settings of the repository on GitHub: Rules, Rulesets,
+   ``release-tags``, Bypass list: add Repository admin. The ruleset blocks
+   every tag for everyone else, and has no bypass between releases.
+#. Tag the merge commit and push the tag to the upstream repository:
+
+   .. code-block:: bash
+
+       git tag -a 1.0.0rc1 <sha> -m "1.0.0rc1"
+       git push <upstream remote> 1.0.0rc1
+
+#. Remove the bypass again.
+#. In Actions, open the run of ``Push master`` for the tag. It checks that the
+   tag is on ``master``, builds the sdist and the wheel and smoke-tests the
+   installed wheel. Then the job ``Publish to PyPI`` waits: Review
+   deployments, ``pypi``, approve. The job ``Release to GitHub`` follows and
+   makes the GitHub release, as a pre-release for a version with ``a``, ``b``,
+   ``rc`` or ``.dev``.
+#. Check the release. pip installs a pre-release only when it is asked for by
+   its version or with ``--pre``:
+
+   .. code-block:: bash
+
+       uv venv /tmp/rc
+       uv pip install --python /tmp/rc "sphinxcontrib-matlabdomain==1.0.0rc1"
+       uv run --no-project --python /tmp/rc python -I -c "import sphinxcontrib.matlab"
+
+   The third line runs the environment's Python on every system, where Windows
+   has ``Scripts`` in place of ``bin``. ``-I`` keeps the working folder off
+   ``sys.path``: without it, in the repository root, the line imports the
+   checkout and not the release.
+
+   GitHub shows the release, as a pre-release for a candidate. In Zenodo, check
+   that the release arrived as a new version of the record. After the release,
+   not the candidate, Read the Docs builds ``stable`` from the new tag.

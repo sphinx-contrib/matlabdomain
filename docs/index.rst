@@ -31,6 +31,8 @@ directives that read the help text of MATLAB files.
    user-guide/stable-addresses
    user-guide/apidoc
    user-guide/api-check
+   user-guide/large-projects
+   user-guide/publishing
    user-guide/skills
    user-guide/differences-from-matlab
 
@@ -47,6 +49,7 @@ directives that read the help text of MATLAB files.
    :caption: Developer guide
 
    developer-guide/architecture
+   developer-guide/roadmap
 
 .. toctree::
    :maxdepth: 1

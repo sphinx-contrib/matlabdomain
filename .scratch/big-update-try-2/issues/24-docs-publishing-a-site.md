@@ -4,7 +4,7 @@
 
 Blocked by: 15 (PR 14), 20 (PR 19): the page names `scmd apidoc` and the make files the quickstart writes.
 
-Status: ready-for-agent
+Status: done
 
 **Modules and their specs:** none.
 
@@ -27,3 +27,7 @@ Status: ready-for-agent
 
 - The facts and their sources are in [notes/build-commands-and-publishing.md](../notes/build-commands-and-publishing.md).
 - Asked for by the maintainer on 2026-12-13, as an issue that can be done later. It is outside the series PR 0 to PR 21 and brings no scenario.
+
+## Comments
+
+- 2026-12-28: done in PR 35 of the stack, https://github.com/sphinx-contrib/matlabdomain/pull/429.

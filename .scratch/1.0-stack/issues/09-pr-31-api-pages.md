@@ -6,7 +6,7 @@ Blocked by: 07 (PR 29): it decides which file a name finds.
 
 In the stack it follows PR 30, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-31-api-pages`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -70,6 +70,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-28: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/423.
 - 2026-12-25: built on `1.0-rc` with PRs 24 to 29 merged in, in two commits: `9f2c22ac` (the advice texts) and `00577c43` (the pages, the templates and `matlab_apidoc_tocfile`). How points that the ticket leaves open were read, for the maintainer to check. The first two freeze at 1.0.0:
   - `children` is empty on a ranged page, and `parts` is the same on every page of a split group.
   - The root template has a new variable, `folder_index`: whether a page describes a folder or a namespace. Without it the root page of a project with only Global would link to an index that is not written.

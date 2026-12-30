@@ -60,7 +60,8 @@ The script serves an address that was kept from an earlier build, such as
 ``api/global.html#mat-/util/scale.m`` after ``scale.m`` moved to another page:
 when the page has no such anchor, it opens the object's stable address. On
 the ``404.html`` page it does the same for a page that is gone, and it points
-the page's start link to the site's root.
+the page's start link to the site's root. GitHub Pages shows the ``404.html`` at
+the root of a site for an address that has no page (:doc:`publishing`).
 
 Names that differ only in letter case
 -------------------------------------
