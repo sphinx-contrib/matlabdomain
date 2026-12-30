@@ -70,6 +70,14 @@ A namespace off the search path is found by its name
    stays text: a folder has no MATLAB name, and a description of the folder is
    not what ``help`` shows. On a page, write ``:mat:folder:`/tools/```.
 
+"See also" does not link a namespace by its folder or from inside it
+   ``help`` links ``+geom`` and ``+geom/+util`` to the namespace that the
+   folder holds, and in the help of ``geom.area`` it links ``tools`` to the
+   namespace ``geom.tools``. In help text all three stay text: "See also"
+   links a namespace only by its full name, with a dot. Write
+   ``geom.util`` or ``geom.tools``. A name without a dot, such as ``geom``,
+   is text in ``help`` too; on a page, write ``:mat:namespace:`geom```.
+
 A path on a page starts with ``/``, ``./`` or ``../``
    ``help tools/scale`` finds ``/tools/scale.m`` in MATLAB. On a page
    ``tools/scale.m`` is read as a MATLAB name and finds nothing: the first
