@@ -48,14 +48,15 @@ MATLAB's ``help`` makes them:
      folder when a page describes only that, as ``help`` shows the contents
      of a namespace. As in ``help``, a name without a dot, such as ``geom``,
      is text: ``See also PLOT`` means MATLAB's ``plot``, also beside a
-     namespace ``plot``. A namespace entry is text when no folder of the
-     namespace is on the search path, when no page describes the namespace
-     or its folder, or when a page describes two of its folders and not the
-     namespace; it then gives no warning, also under ``-n``, and
-     ``.. mat:namespace:: geom.util`` on a page makes it a link. A file or a
-     member of its name comes first: of a class ``Circle`` and a namespace
-     ``Circle.util``, ``Circle.util`` is a member ``util`` of the class, when
-     it has one.
+     namespace ``plot``. A namespace entry is text, and gives no warning,
+     also under ``-n``, when no folder of the namespace is on the search
+     path, when no page describes the namespace or its folder, or when a page
+     describes two of its folders and not the namespace. In the last two,
+     ``.. mat:namespace:: geom.util`` on a page makes it a link. A
+     ``:mat:namespace:`` role that you write in help text warns as on a
+     page. A file or a member of its name comes first: of a class ``Circle``
+     and a namespace ``Circle.util``, ``Circle.util`` is a member ``util`` of
+     the class, when it has one.
    * In the help of a class, a line that ends in `` Properties:`` or
      `` Methods:``, such as ``Circle Properties:``, starts a list that ends
      at the next blank line. A line of it whose first word is followed by

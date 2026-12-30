@@ -344,7 +344,8 @@ def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
     (``matlab-checks-28.md``, section 1). A plain folder stays text, and so does
     a namespace elsewhere in the text. A plain folder stays text, also as
     ``tools/``, which finds it, where ``help`` links it (``matlab-checks-28.md``,
-    section 1). A namespace that stays text gives no warning under ``-n``.
+    section 1). A namespace that stays text gives no warning under ``-n``; a
+    role that the help text writes for it warns, as on a page.
     """
     code = {
         "+geom/g.m": function("g"),
@@ -352,7 +353,10 @@ def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
         "tools/+geom/+sub/x.m": function("x"),
         "tools/t.m": function("t"),
         "use.m": function(
-            "use", "Uses geom.sub.", "See also geom, geom.sub, tools, tools/."
+            "use",
+            "Uses geom.sub.",
+            "Or :mat:namespace:`geom.sub`.",
+            "See also geom, geom.sub, tools, tools/.",
         ),
     }
     page = f"{described}\n.. mat:autofunction:: /use.m\n"
@@ -365,7 +369,10 @@ def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
         for link in paragraph.findall(nodes.reference)
     )
     assert result.warnings == []
-    assert "target not found" not in result.app.warning.getvalue()
+    warned = result.app.warning.getvalue()
+    # The role of line 6 warns; the entry of "See also", on line 8, does not.
+    found = re.findall(r":(\d+): WARNING: .*target not found: (\S+)", warned)
+    assert set(found) == (set() if linked else {("6", "geom.sub")})
 
 
 # --- A plain folder below a private folder ------------------------------------

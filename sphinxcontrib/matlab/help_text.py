@@ -141,12 +141,16 @@ class Rendered:
         The names that find a file by the search path, and those that find
         nothing, once each, in the order of the text. The object's own name is
         none of them.
+    quiet : tuple of str
+        The roles that "See also" made for a namespace, as written: one that
+        finds nothing is text without a warning.
     """
 
     lines: tuple[str, ...]
     line_of: tuple[int | None, ...]
     looked_up: bool = False
     used: tuple[Used, ...] = ()
+    quiet: tuple[str, ...] = ()
 
 
 # --- Steps 1 and 2: lines and indentation -----------------------------------
@@ -567,6 +571,7 @@ class _Linker:
         self.markup = markup
         self.looked_up = False
         self.used: dict[str, tuple[int, Found | None, bool]] = {}
+        self.quiet: list[str] = []
         self._resolved: dict[tuple[str, bool], tuple[Found | None, bool]] = {}
 
     # What a name links to.
@@ -722,6 +727,9 @@ class _Linker:
         name = entry.removesuffix("()")
         target = self._target(name, index, see_also=True)
         link = None if target is None else self._link(target, name)
+        if target is not None and link is not None and target.object_type == NAMESPACE:
+            # A page may describe the namespace or not.
+            self.quiet.append(link)
         return _Piece(link or f"``{entry}``", _Kind.MADE)
 
     # Step 4: the member lists of a class.
@@ -902,6 +910,7 @@ def render(
             Used(name, line_of[index], found, see_also)
             for name, (index, found, see_also) in used
         ),
+        tuple(linker.quiet),
     )
 
 

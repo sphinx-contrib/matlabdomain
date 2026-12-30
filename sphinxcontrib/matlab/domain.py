@@ -123,6 +123,8 @@ _OWNER = "mat:owner"
 _SHORT = "mat:short"
 """Whether a role without a title starts with ``~``; not there with a title."""
 _QUIET = "mat:quiet"
+_QUIET_ROLES = "mat:quiet_roles"
+"""In ``env.temp_data``: the quiet roles of help text, by source and text."""
 
 _INHERITED = "mat:inherited"
 """The inherited member that the text finds, as an `_Inherited`; often not there."""
@@ -242,7 +244,7 @@ class Lookup:
         Where it stands, with the object types that its role finds.
     quiet : bool
         Finding nothing gives no warning: a type in a field, or a namespace
-        in help text.
+        that "See also" links.
     file : PathReference or None
         The file in whose help text or content it stands.
     in_help : bool
@@ -399,8 +401,7 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     index = of(env).index
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
     in_help = _DOCSTRING_OF in (node.source or "")
-    # A namespace that help text links and no page describes stays text.
-    quiet = bool(node.get(_QUIET)) or (in_help and role == NAMESPACE.role)
+    quiet = bool(node.get(_QUIET))
     alone = not names_owner(text, syntax)
     no_member = alone and (quiet or takes_no_member(accepts))
     inherited: _Inherited | None = node.get(_INHERITED)
@@ -429,6 +430,23 @@ def warning_at(
         With the file of ``source`` and the line.
     """
     return ProjectWarning(subtype, message, source_file(source), line)
+
+
+def note_quiet_roles(env: BuildEnvironment, source: str, roles: Iterable[str]) -> None:
+    """Note roles of help text that give no warning when they find nothing.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    source : str
+        The docutils source of the help text, as `help_source` gives it.
+    roles : iterable of str
+        The roles as written, such as the namespace links of "See also"
+        (`help_text.Rendered.quiet`).
+    """
+    quiet = cast(set[tuple[str, str]], env.temp_data.setdefault(_QUIET_ROLES, set()))
+    quiet.update((source, role) for role in roles)
 
 
 @contextmanager
@@ -2695,6 +2713,9 @@ class _MatXRefRole(XRefRole):
         """Read the target, store the context, and make the shown text."""
         target = _LINE_BREAK.sub(" ", target.removeprefix("~")).strip()
         refnode.attributes.update(env.ref_context)
+        quiet: set[tuple[str, str]] = env.temp_data.get(_QUIET_ROLES) or set()
+        if (refnode.source, self.rawtext) in quiet:
+            refnode[_QUIET] = True
         if has_explicit_title:
             return title, target
         title = _LINE_BREAK.sub(" ", title)

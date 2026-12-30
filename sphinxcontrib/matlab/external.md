@@ -58,7 +58,7 @@ An `:any:` reference is not handled here. Intersphinx looks it up as written, wh
 
 `keep_quiet` returns the node's content, so Sphinx makes no link and gives no warning, for a `mat` node that nothing resolved when:
 
-- the lookup is quiet (`Lookup.quiet`, a type in a field), or
+- the lookup is quiet (`Lookup.quiet`, a type in a field or a namespace that "See also" links), or
 - its text, as a role reads it and without a final `()`, matches one of the regular expressions of `matlab_external_names` as a whole (`re.fullmatch`), or
 - `domain.off_path_warning` gives a warning for it: the node is a role in help text, and an off-path file has the name. `keep_quiet` gives that warning, `mat.off_path`, also without `-n`.
 
