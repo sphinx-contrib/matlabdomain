@@ -17,7 +17,7 @@ from sphinxcontrib.matlab.index import ProjectIndex
 from sphinxcontrib.matlab.model import NAMESPACE, SIDECAR, ObjectType
 from sphinxcontrib.matlab.quickstart.detect import (
     DEFAULT_THEME,
-    LARGE_PROJECT_FILES,
+    LARGE_PROJECT_PAGES,
     LARGE_PROJECT_THEME,
     SECTION_FILES,
     Facts,
@@ -95,6 +95,8 @@ class Report:
         ``"uv"`` or ``"plain"``.
     api_pages : str
         ``"commit"`` or ``"generate"``.
+    pages : int
+        The API pages that the run wrote, or would write.
     docs : str
         The docs folder relative to the project root, with ``/``.
     dry_run : bool
@@ -115,6 +117,7 @@ class Report:
     sidecars: bool
     make: str
     api_pages: str
+    pages: int
     docs: str
     dry_run: bool
     installed: bool
@@ -173,20 +176,21 @@ def _counts(found: Inventory, file_types: FileTypes) -> str:
     return f": {', '.join(counts)}" if counts else ""
 
 
-def _theme(report: Report, files: int) -> list[str]:
-    if files <= LARGE_PROJECT_FILES:
+def _theme(report: Report) -> list[str]:
+    if report.pages <= LARGE_PROJECT_PAGES:
         return []
+    pages = _plain(report.pages, "API page")
     if report.theme == LARGE_PROJECT_THEME:
         return _row(
-            f"HTML theme {report.theme}: suggested for a project of this size. "
-            f"{DEFAULT_THEME} renders the whole site tree on every page, and its build "
-            "time grows with the square of the number of pages."
+            f"HTML theme {report.theme}: suggested for {pages}. {DEFAULT_THEME} "
+            "renders the whole site tree on every page, and its build time grows "
+            "with the square of the number of pages."
         )
     if report.theme == DEFAULT_THEME:
         return _row(
             f"HTML theme {DEFAULT_THEME} renders the whole site tree on every "
-            f"page: with {_plain(files, 'file')} the HTML build will be slow. "
-            f"{LARGE_PROJECT_THEME} is suggested for a project of this size."
+            f"page: with {pages} the HTML build will be slow. "
+            f"{LARGE_PROJECT_THEME} is suggested for this many pages."
         )
     return []
 
@@ -223,7 +227,7 @@ def _inventory(report: Report, file_types: FileTypes) -> list[str]:
             f"Not UTF-8 ({len(found.encoding)}; they decode with a warning): "
             f"{_items(found.encoding)}"
         )
-    return lines + _theme(report, found.files)
+    return lines + _theme(report)
 
 
 def _headings(report: Report) -> list[str]:

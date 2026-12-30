@@ -6,7 +6,7 @@
 
 - **From the folder,** `facts(root)` gives the MATLAB releases that the project's files name and the default MATLAB version that follows, whether it is a uv project, its git submodules and its MATLAB project path.
 - **From the running Python,** not from the folder, `facts` adds how this package is installed and whether MyST can be imported.
-- **From a built index,** `survey` finds the headings of the **help text** and the copyright blocks that run into help; `napoleon_headings` turns the headings into entries of `napoleon_custom_sections`; `inventory` counts the files for the report; `suggested_theme` picks the HTML theme by the number of files.
+- **From a built index,** `survey` finds the headings of the **help text** and the copyright blocks that run into help; `napoleon_headings` turns the headings into entries of `napoleon_custom_sections`; `inventory` counts the files for the report; `suggested_theme` picks the HTML theme by the number of **API pages**.
 - **From the folder and the settings,** `search_path` gives the folders for `matlab_src_search_path`.
 
 It only reads. It writes no file, runs no program, opens no network connection and gives nothing to a logger; what it finds stays in the values it returns. A file that is missing, cannot be read or is malformed counts as not there: nothing on disk makes it raise. It hides which files tell each fact and how each is read.
@@ -17,7 +17,7 @@ Layer 16, in the package `quickstart`, whose `__init__.py` holds only its docstr
 
 - Imports: `filetype`, `index`, `model`, `naming`, `resolution`, `walk`; also only the standard library (`collections`, `configparser`, `dataclasses`, `importlib.metadata`, `importlib.util`, `json`, `os`, `pathlib`, `re`, `stat`, `tomllib`, `types`, `typing`, `unicodedata`, `urllib`).
 - Imports no Sphinx and no docutils; the contract "The project model does not import Sphinx or docutils" lists it. It does not import `subprocess`; the contract "Only quickstart.write runs other programs" checks it.
-- Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`, the theme names and `LARGE_PROJECT_FILES`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
+- Called by: `quickstart.command` (all of it), `quickstart.report` (`inventory`, the data classes, `SECTION_FILES`, `section_literal`, the theme names and `LARGE_PROJECT_PAGES`), `quickstart.write` (`Install`, `Section`, `SECTION_FILES`, `section_literal`).
 - Calls at run time: nothing that is passed in. It calls no file type: it reads the records of a `ProjectIndex` and, for the survey, the files those records name.
 
 **Git.** The module reads one file of git, `ROOT/.gitmodules`, as text. Every fact that needs the `git` program (whether `ROOT` is in a work tree, the author's name, uncommitted changes) is `quickstart.write.git_state`'s, and `quickstart.command` hands it on. So "reads only" holds without `subprocess`.
@@ -164,10 +164,10 @@ def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory: ...
 
 DEFAULT_THEME = "furo"
 LARGE_PROJECT_THEME = "shibuya"
-LARGE_PROJECT_FILES = 1000
+LARGE_PROJECT_PAGES = 50
 
 
-def suggested_theme(files: int) -> str: ...
+def suggested_theme(pages: int) -> str: ...
 ```
 
 #### `survey`: the headings and the copyright lines
@@ -221,11 +221,12 @@ What it finds in them:
 - `not_callable`: the references, sorted, of the files with a **classification** that are `listed` and not **callable**. A file MATLAB reads by name is not `listed`.
 - `encoding`: the references of the files with a `mat.encoding` warning in `warnings`, sorted.
 
-#### `suggested_theme`: the theme by the size of the project
+#### `suggested_theme`: the theme by the number of API pages
 
-`suggested_theme(files)` is the HTML theme that the quickstart suggests for a project of `files` files, which is `Inventory.files`: `LARGE_PROJECT_THEME` (`shibuya`) above `LARGE_PROJECT_FILES` (1,000), else `DEFAULT_THEME` (`furo`).
+`suggested_theme(pages)` is the HTML theme that the quickstart suggests for a site of `pages` **API pages**, those that `quickstart.command` will write: `LARGE_PROJECT_THEME` (`shibuya`) above `LARGE_PROJECT_PAGES` (50), else `DEFAULT_THEME` (`furo`). The number of files does not count: a build's cost grows with its pages, and fieldtrip's 5,332 files are 43 API pages by namespace.
 
-- `furo` renders the whole site tree on every page, whatever its sidebar shows, and has no option against it. So the time of its HTML build grows with the square of the number of pages: about five minutes for 1,000 pages where a theme that collapses the tree takes half a minute.
+- `furo` renders the whole site tree on every page, whatever its sidebar shows, and has no option against it. So the time of its HTML build grows with the square of the number of pages: 369 s for mtex's 1,504 pages, where a theme that collapses the tree took 32 s (`docs/user-guide/large-projects.rst`).
+- 50 is about where the time of furo passes that of `shibuya` by more than one build varies (about 20%). Measured on a fast Linux machine, furo took 1.16 times as long for 43 pages, and 1.6 times for 175 (32 s against 20 s). Up to a few hundred pages the excess grows about as the pages do (0.16/43 and 0.6/175 are both about 0.0035 a page), so 50 pages are about 1.2 times, 100 about 1.35. A slower machine, and Windows above all, scales both times up; the ratio is what counts.
 - `shibuya` looks much like it and stays near linear when it collapses the tree (`quickstart.write.THEME_OPTIONS`) and no toctree is wide.
 - The three names are data. A project may answer with any theme.
 

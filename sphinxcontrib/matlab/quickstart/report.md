@@ -5,7 +5,7 @@
 `quickstart.report` turns what a run of `scmd quickstart` found and did into the lines of its report. `quickstart.command` prints them on stdout near the end of a run, before its summary line. The report has four parts, each under its title:
 
 - `Project:` the facts of the **project**: the MATLAB releases its files name, the MATLAB version, uv, how this package is installed, the git submodules, the search path and the sidecar docs;
-- `Inventory:` the files of the index, counted by **object type**, and the lists to look at: the names whose file depends on the order of the search path, files that are not callable or not UTF-8, and the HTML theme for a large project;
+- `Inventory:` the files of the index, counted by **object type**, and the lists to look at: the names whose file depends on the order of the search path, files that are not callable or not UTF-8, and the HTML theme for many API pages;
 - `Help headings:` the headings of the **help text** and what napoleon can do with them, then the copyright blocks that run into help;
 - `Next steps:` what to do now, numbered, with the commands to type, and their form for Windows.
 
@@ -44,6 +44,7 @@ class Report:
     sidecars: bool
     make: str  # "uv" or "plain"
     api_pages: str  # "commit" or "generate"
+    pages: int
     docs: str
     dry_run: bool
     installed: bool
@@ -58,6 +59,7 @@ def section_lines(headings: Headings) -> tuple[str, ...]: ...
 - `facts`, `survey`, `headings` and `search_path` are what `quickstart.detect` found; `index` is the built index.
 - `candidates` is the number of Markdown files next to the code.
 - `matlab_version`, `theme`, `markdown`, `sidecars`, `make` and `api_pages` are the answers of those names.
+- `pages` is the number of **API pages** that the run wrote, or in a dry run would write: `len(Result.pages)` of `apidoc.command.generate`.
 - `docs` is the docs folder relative to the **project root**, with `/`.
 - `dry_run` says that nothing was written; `installed` that the run added the docs dependencies with `uv add`.
 
@@ -111,17 +113,17 @@ Inventory:
     namespaces
 ```
 
-| Row                                                                                                                                                                          | When                                                                                                        |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `<n> file(s) indexed<counts><unreadable><left out>; <n> namespace(s)`                                                                                                        | always                                                                                                      |
-| `<n> sidecar doc(s)`                                                                                                                                                         | the index has sidecar docs                                                                                  |
-| `Names whose file depends on the order of the search path (<n>; the name finds the first, which shadows the others, and they are linked by path):`                           | `Inventory.shadowing` is not empty                                                                          |
-| `<name>: <chosen>, shadows <reference>, <reference>`                                                                                                                         | one for each of the first `LIMIT` names, indented by four spaces and then six; every shadowed file is shown |
-| `and <n> more`                                                                                                                                                               | more than `LIMIT` names; indented by four spaces                                                            |
-| `Not callable (<n>; on no API page, document by path): <list>`                                                                                                               | there are such files                                                                                        |
-| `Not UTF-8 (<n>; they decode with a warning): <list>`                                                                                                                        | there are such files                                                                                        |
-| `HTML theme <theme>: suggested for a project of this size. furo renders the whole site tree on every page, and its build time grows with the square of the number of pages.` | more than `detect.LARGE_PROJECT_FILES` files, and `theme` is `detect.LARGE_PROJECT_THEME`                   |
-| `HTML theme furo renders the whole site tree on every page: with <n> file(s) the HTML build will be slow. <LARGE_PROJECT_THEME> is suggested for a project of this size.`    | more than `detect.LARGE_PROJECT_FILES` files, and `theme` is `detect.DEFAULT_THEME`                         |
+| Row                                                                                                                                                                    | When                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `<n> file(s) indexed<counts><unreadable><left out>; <n> namespace(s)`                                                                                                  | always                                                                                                      |
+| `<n> sidecar doc(s)`                                                                                                                                                   | the index has sidecar docs                                                                                  |
+| `Names whose file depends on the order of the search path (<n>; the name finds the first, which shadows the others, and they are linked by path):`                     | `Inventory.shadowing` is not empty                                                                          |
+| `<name>: <chosen>, shadows <reference>, <reference>`                                                                                                                   | one for each of the first `LIMIT` names, indented by four spaces and then six; every shadowed file is shown |
+| `and <n> more`                                                                                                                                                         | more than `LIMIT` names; indented by four spaces                                                            |
+| `Not callable (<n>; on no API page, document by path): <list>`                                                                                                         | there are such files                                                                                        |
+| `Not UTF-8 (<n>; they decode with a warning): <list>`                                                                                                                  | there are such files                                                                                        |
+| `HTML theme <theme>: suggested for <n> API pages. furo renders the whole site tree on every page, and its build time grows with the square of the number of pages.`    | more than `detect.LARGE_PROJECT_PAGES` API pages (`pages`), and `theme` is `detect.LARGE_PROJECT_THEME`     |
+| `HTML theme furo renders the whole site tree on every page: with <n> API page(s) the HTML build will be slow. <LARGE_PROJECT_THEME> is suggested for this many pages.` | more than `detect.LARGE_PROJECT_PAGES` API pages (`pages`), and `theme` is `detect.DEFAULT_THEME`           |
 
 - `<counts>` is `: ` and the counts of `Inventory.counts`, joined with `, `, in the order of `file_types.object_types()`; an object type without a file is left out. With the shipped file types that is functions, classes, scripts, apps. It is empty when no file has a classification.
 - `<unreadable>` is `, <n> unreadable` and `<left out>` is `, <n> left out`; each is left out when its number is 0. A file without a classification is in one of the two and in no count of an object type (CHF-45). `left out` is the word of the warning that the index stage gives for such a file.

@@ -12,7 +12,7 @@ In short, in this order:
 #. Leave :confval:`matlab_apidoc_separate` off. One page for each file is what
    makes a build slow, not the number of files.
 #. Where one page for each file is needed, use shibuya with a collapsed tree,
-   as ``scmd quickstart`` sets it up above 1,000 files, and not furo.
+   as ``scmd quickstart`` sets it up above 50 API pages, and not furo.
 #. For several thousand pages, lay the site out as the documentation of
    Python's standard library is: no site tree in the sidebar.
 
@@ -109,10 +109,10 @@ Without ``toctree_collapse``, shibuya shows the whole tree: with
 ``toctree_maxdepth`` 2 the build of fieldtrip's 3,872 pages took 1,012 s and
 48 MB, and with shibuya's defaults it was not done after 30 minutes.
 
-With :confval:`matlab_apidoc_separate` off, the theme hardly matters: the two
-projects have 18 to 175 pages. With it on, fieldtrip has about ninety times as
-many pages, and the build grows with them by a factor that depends on the
-theme.
+With :confval:`matlab_apidoc_separate` off, the theme matters less: the two
+projects have 18 to 175 pages, and furo took at most 1.6 times as long as
+shibuya. With it on, fieldtrip has about ninety times as many pages, and the
+build grows with them by a factor that depends on the theme.
 
 furo
 ----
@@ -122,7 +122,8 @@ it for every page even where the sidebar does not show it. It has no option
 against that. With one page for each file of fieldtrip, its build did not end
 in 30 minutes. With few pages it is fine, also for a large project: with
 :confval:`matlab_apidoc_separate` off, fieldtrip's 43 pages took 22 s.
-``scmd quickstart`` suggests furo up to 1,000 files.
+``scmd quickstart`` suggests furo up to 50 API pages: at 43 pages it took 1.16
+times as long as shibuya, at 175 pages 1.6 times.
 ``toc_object_entries = False`` does not help it on the API pages (below).
 
 The layout of Python's standard library
@@ -149,7 +150,7 @@ alabaster, the default theme of Sphinx, in ``conf.py``:
 ``localtoc.html`` is the page's own contents, ``relations.html`` the line of
 parent links with the previous and next page, and ``searchbox.html`` the
 search field. ``html_theme_options = {}`` takes away the options of shibuya
-that ``scmd quickstart`` writes for more than 1,000 files: alabaster warns of
+that ``scmd quickstart`` writes for more than 50 API pages: alabaster warns of
 each one, and a build with ``-W`` fails. A build then costs about the same for
 each page, however large the site.
 

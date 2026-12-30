@@ -26,6 +26,7 @@ from sphinxcontrib.matlab.command import EXIT_OK, EXIT_PROBLEMS, EXIT_USAGE
 from sphinxcontrib.matlab.file_type_list import file_types
 from sphinxcontrib.matlab.filetype import FileTypeError
 from sphinxcontrib.matlab.quickstart import command, detect
+from sphinxcontrib.matlab.quickstart import report as report_module
 
 FUNCTION = "function y = f(x)\n% F Doubles x.\ny = 2 * x;\nend\n"
 
@@ -270,11 +271,24 @@ def test_the_napoleon_question(tmp_path, monkeypatch, capsys):
     assert conf(root)["napoleon_custom_sections"] == ["Gadgets"]
 
 
-def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
-    monkeypatch.setattr(detect, "LARGE_PROJECT_FILES", 0)
+@pytest.mark.parametrize(
+    ("most", "theme"),
+    [
+        # Five files are two API pages: the root page and that of Global.
+        pytest.param(1, "shibuya", id="above"),
+        pytest.param(2, "furo", id="at-the-limit-with-more-files"),
+    ],
+)
+def test_the_theme_by_the_number_of_api_pages(root, monkeypatch, capsys, most, theme):
+    put(root, {f"g{n}.m": f"function g{n}()\nend\n" for n in range(4)})
+    monkeypatch.setattr(detect, "LARGE_PROJECT_PAGES", most)
+    monkeypatch.setattr(report_module, "LARGE_PROJECT_PAGES", most)
     asked = replies(monkeypatch)
     assert run("-n") == EXIT_OK
-    assert "> HTML theme [shibuya]: " in asked
+    assert f"> HTML theme [{theme}]: " in asked
+    out = capsys.readouterr().out
+    assert "5 files indexed" in out
+    assert ("suggested for 2 API pages" in out) == (theme == "shibuya")
 
 
 # --- The answers file -----------------------------------------------------------

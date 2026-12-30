@@ -23,7 +23,7 @@ from sphinxcontrib.matlab.index import ProjectIndex, build
 from sphinxcontrib.matlab.naming import DEFAULT_VERSION, ROOT, MatlabVersion
 from sphinxcontrib.matlab.quickstart import report as report_module
 from sphinxcontrib.matlab.quickstart.detect import (
-    LARGE_PROJECT_FILES,
+    LARGE_PROJECT_PAGES,
     Facts,
     Headings,
     Install,
@@ -79,6 +79,7 @@ REPORT = Report(
     sidecars=False,
     make="plain",
     api_pages="commit",
+    pages=2,
     docs="docs",
     dry_run=False,
     installed=False,
@@ -466,34 +467,40 @@ def test_every_shadowed_file_is_shown_and_wrapped(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("theme", "files", "row"),
+    ("theme", "pages", "files", "row"),
     [
         pytest.param(
             "shibuya",
-            LARGE_PROJECT_FILES + 1,
-            "  HTML theme shibuya: suggested for a project of this size. furo renders "
-            "the whole site tree on every page, and its build time grows with the "
-            "square of the number of pages.",
+            LARGE_PROJECT_PAGES + 1,
+            1,
+            "  HTML theme shibuya: suggested for 51 API pages. furo renders the whole "
+            "site tree on every page, and its build time grows with the square of "
+            "the number of pages.",
             id="shibuya",
         ),
         pytest.param(
             "furo",
-            LARGE_PROJECT_FILES + 1,
-            "  HTML theme furo renders the whole site tree on every page: with 1001 "
-            "files the HTML build will be slow. shibuya is suggested for a project of "
-            "this size.",
+            LARGE_PROJECT_PAGES + 1,
+            1,
+            "  HTML theme furo renders the whole site tree on every page: with 51 API "
+            "pages the HTML build will be slow. shibuya is suggested for this many "
+            "pages.",
             id="furo",
         ),
-        pytest.param("alabaster", LARGE_PROJECT_FILES + 1, None, id="another-theme"),
-        pytest.param("shibuya", LARGE_PROJECT_FILES, None, id="shibuya-at-the-limit"),
-        pytest.param("furo", LARGE_PROJECT_FILES, None, id="furo-at-the-limit"),
+        pytest.param("alabaster", LARGE_PROJECT_PAGES + 1, 1, None, id="another-theme"),
+        pytest.param(
+            "shibuya", LARGE_PROJECT_PAGES, 1, None, id="shibuya-at-the-limit"
+        ),
+        pytest.param("furo", LARGE_PROJECT_PAGES, 1, None, id="furo-at-the-limit"),
+        # fieldtrip by namespace: the files do not count, the pages do.
+        pytest.param("furo", 43, 5332, None, id="furo-many-files-few-pages"),
     ],
 )
-def test_the_rows_about_the_theme(monkeypatch, theme, files, row):
+def test_the_rows_about_the_theme(monkeypatch, theme, pages, files, row):
     found = part(
         report_lines(
             monkeypatch,
-            replace(REPORT, theme=theme),
+            replace(REPORT, theme=theme, pages=pages),
             replace(INVENTORY, files=files),
         ),
         "Inventory:",
@@ -632,6 +639,7 @@ def long_report() -> tuple[Report, Inventory]:
         dry_run=True,
         search_path=SearchPath((ROOT,), "matlab.toml", (word,)),
         headings=Headings((), ((word, 10),), ((word, 10),), ((word, 3),), ((word, 2),)),
+        pages=LARGE_PROJECT_PAGES + 1,
         docs=word,
     )
     found = replace(
@@ -639,7 +647,6 @@ def long_report() -> tuple[Report, Inventory]:
         shadowing=((word, f"a/{word}.m", (f"b/{word}.m",)),),
         not_callable=(word,),
         encoding=(word,),
-        files=LARGE_PROJECT_FILES + 1,
     )
     return report, found
 

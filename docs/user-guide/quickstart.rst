@@ -131,7 +131,7 @@ The questions
 
 Each question has a key, by which an answers file gives its answer. The
 questions come in this order, but the theme, whose default needs the number of
-files, is asked after ``api_pages``.
+API pages, is asked after ``api_pages``.
 
 .. list-table::
    :header-rows: 1
@@ -155,7 +155,7 @@ files, is asked after ``api_pages``.
      - ``namespace``
    * - ``theme``
      - The HTML theme.
-     - ``furo``; ``shibuya`` above 1,000 files, which :doc:`large-projects`
+     - ``furo``; ``shibuya`` above 50 API pages, which :doc:`large-projects`
        explains.
    * - ``exclude``
      - Folders and files not to document: patterns relative to the project
