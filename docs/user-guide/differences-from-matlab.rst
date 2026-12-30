@@ -55,7 +55,8 @@ A namespace off the search path is found by its name
    ``:mat:namespace:`geom``` links the description of a namespace whose
    folders all lie off the search path, and so does ``:mat:obj:`geom```. MATLAB
    does not know that name. A namespace has no path that a page could write
-   instead.
+   instead. In help text it stays text, as in ``help``: "See also" links a
+   namespace only when the search path brings one of its folders.
 
 "See also" does not choose between two names that differ in letter case
    ``help`` finds a name without regard to letter case, and so does "See also"

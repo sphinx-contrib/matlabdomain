@@ -587,8 +587,20 @@ class _Linker:
         if isinstance(result, Found):
             return result, True
         other = result.other
-        namespace = other is not None and other.entry.object_type == NAMESPACE
-        return other, see_also and namespace and "." in written
+        if other is None or other.entry.object_type != NAMESPACE:
+            return other, False
+        return other, see_also and "." in written and self._searched(other)
+
+    def _searched(self, namespace: Found) -> bool:
+        """Whether a folder of the search path brings a folder of the namespace.
+
+        ``help`` links no namespace off the search path.
+        """
+        rows = self.names.named(namespace.entry.matlab_name or "")
+        lookup = self.context.lookup
+        return any(
+            self.names.place(row, lookup) is not None for row in rows if row.is_folder
+        )
 
     def _resolve(self, text: str, *, see_also: bool) -> tuple[Found | None, bool]:
         """Return what a name of the help text finds, and whether to link it."""

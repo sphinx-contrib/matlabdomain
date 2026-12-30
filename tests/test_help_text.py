@@ -23,6 +23,7 @@ from sphinxcontrib.matlab.help_text import Help, HelpContext, Options, render
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
     CLASS,
+    FOLDER,
     FUNCTION,
     METHOD,
     NAMESPACE,
@@ -72,10 +73,22 @@ OTHERS = [
     Entry(ref("/a/+Disk/turn.m"), "Disk.turn", FUNCTION),
     Entry(ref("/geom/@Pair/Pair.m"), "Pair", CLASS, "."),
     # Namespace objects: one of the class Disk, one nested in it, one beside a
-    # constant of the class, and one without a class.
+    # constant of the class, one without a class, and one off the path; each
+    # with its folder.
     *(
         Entry(namespace_reference(name), name, NAMESPACE)  # type: ignore[arg-type]
-        for name in ("Disk", "Disk.sub", "Disk.lim", "pkg", "pkg.sub")
+        for name in ("Disk", "Disk.sub", "Disk.lim", "pkg", "pkg.sub", "offns.sub")
+    ),
+    *(
+        Entry(ref(f"/{folder}/+{name.replace('.', '/+')}/"), name, FOLDER)
+        for folder, name in (
+            ("a", "Disk"),
+            ("a", "Disk.sub"),
+            ("a", "Disk.lim"),
+            ("a", "pkg"),
+            ("a", "pkg.sub"),
+            ("off", "offns.sub"),
+        )
     ),
 ]
 PATH = [ref(f"/{name}/") for name in ("tools", "geom", "a", "b")]
@@ -253,14 +266,15 @@ def test_without_auto_link_nothing_is_looked_up():
         # A namespace that no file or member of its name hides, which help
         # shows: tests/matlab_runs/matlab-checks-20.md, section 5, ZqT.sub. A
         # constant comes first, the class is the class, and a plain folder
-        # stays text. A name without a dot is text, as help links none:
-        # tests/matlab_runs/matlab-checks-28.md, section 1.
+        # stays text. A name without a dot is text, as help links none, and so
+        # is a namespace off the path: tests/matlab_runs/matlab-checks-28.md,
+        # section 1.
         (
-            "See also Disk.sub, pkg, PKG, pkg.sub, PKG.SUB",
+            "See also Disk.sub, pkg, PKG, pkg.sub, PKG.SUB, offns.sub",
             [
                 "See also :mat:namespace:`Disk.sub <Disk.sub>`, ``pkg``, ``PKG``, "
                 ":mat:namespace:`pkg.sub <pkg.sub>`, "
-                ":mat:namespace:`PKG.SUB <pkg.sub>`"
+                ":mat:namespace:`PKG.SUB <pkg.sub>`, ``offns.sub``"
             ],
         ),
         (
