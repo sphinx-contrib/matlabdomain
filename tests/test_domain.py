@@ -1211,7 +1211,7 @@ TWINS = {
     "geom.m": FUNCTION.format(name="geom"),
     "+geom/g.m": FUNCTION.format(name="g"),
     "+geom/Cls.m": "classdef Cls\nend\n",
-    # Cls has a member of each kind; its namespace has a function c.
+    # Cls has a member of each object type; its namespace has a function c.
     "Cls.m": "classdef Cls\nproperties (Constant)\nc = 1\nend\nevents\nEv\nend\n"
     "methods\nfunction obj = Cls()\nend\nfunction run(obj)\nend\nend\n"
     "methods (Static)\nfunction s()\nend\nend\nend\n",
@@ -1695,15 +1695,16 @@ PLACES = [
 ]
 
 
-# A hand-written directive that finds an object of another kind describes nothing
-# and warns, as an auto directive does (E80): each of the nine, by name, by path
-# and in the content of Cls. The directive, the kinds it takes, then the name,
-# what it finds and its type, then the key in Cls, its member and its type.
+# A hand-written directive that finds an object of another object type describes
+# nothing and warns, as an auto directive does (E80): each of the nine, by name,
+# by path and in the content of Cls. The directive, the object types it takes,
+# then the name, what it finds and its type, then the key in Cls, its member and
+# its type.
 NAMED_SCRIPT = ("setup_path", "/tools/setup_path.m", "script")
 NAMED_F = ("f", "/tools/f.m", "function")
 NAMED_RUN = ("Cls.run", "/Cls.m.run", "method")
 MEMBER_C = ("c", "/Cls.m.c", "attribute")
-OTHER_KINDS = [
+OTHER_TYPES = [
     ("function", "function", NAMED_SCRIPT, ("run", "/Cls.m.run", "method")),
     ("class", "class", NAMED_F, ("run", "/Cls.m.run", "method")),
     ("script", "script or data", NAMED_F, ("run", "/Cls.m.run", "method")),
@@ -1730,7 +1731,7 @@ def _cannot(directive: str, found: str, label: str, labels: str) -> str:
 
 PLACES += [
     row
-    for directive, labels, (name, found, label), _member in OTHER_KINDS
+    for directive, labels, (name, found, label), _member in OTHER_TYPES
     for row in (
         (
             f".. mat:{directive}:: {text}\n",
@@ -1745,7 +1746,7 @@ PLACES += [
         ["mat-/Cls.m class Cls", f"- {key}"],
         [_cannot(directive, member, of_member, labels)],
     )
-    for directive, labels, _named, (key, member, of_member) in OTHER_KINDS
+    for directive, labels, _named, (key, member, of_member) in OTHER_TYPES
 ]
 PLACES += [
     (
@@ -1767,7 +1768,7 @@ PLACES += [
         ["- Cls.c", "mat-/Cls.m.c Cls.c"],
         [
             _cannot("attribute", "/+Cls/c.m", "function", "attribute").replace(
-                " [", "; for the attribute c of Cls, write /Cls.m.c ["
+                " [", "; for the member c of Cls, write /Cls.m.c ["
             )
         ],
     ),
@@ -1779,10 +1780,11 @@ PLACES += [
         [
             _cannot(
                 "method", "/+Boiler/vent.m", "function", "method or static method"
-            ).replace(" [", "; for the method vent of Boiler, write Tank.vent [")
+            ).replace(" [", "; for the member vent of Boiler, write Tank.vent [")
         ],
     ),
-    # A method and a static method, a script and data, are of one kind.
+    # A directive takes a method and a static method, a script and data, for one
+    # another.
     (
         ".. mat:method:: Cls.s\n.. mat:staticmethod:: Cls.run\n",
         ["mat-/Cls.m.s Cls.s()", "mat-/Cls.m.run static Cls.run()"],
@@ -1796,7 +1798,7 @@ PLACES += [
     (".. mat:script:: setup_path\n", ["mat-/tools/setup_path.m setup_path"], []),
     (".. mat:data:: /tools/setup_path.m\n", ["mat-/tools/setup_path.m setup_path"], []),
     # Any directive takes an object without a file, a member that the file does
-    # not declare, and a file whose kind is not known.
+    # not declare, and a file whose object type is not known.
     (
         ".. mat:function:: Manual\n.. mat:attribute:: /broken.toy\n"
         ".. mat:class:: Cls\n\n   .. mat:event:: nosuch\n",

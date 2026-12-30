@@ -141,13 +141,14 @@ Directive                      Describes
 A file type of another extension brings a directive for each kind of object
 it adds.
 
-A directive describes an object of its own kind only. When the name finds an
-object of another kind, such as ``.. mat:class:: scale`` for the function
-``scale.m``, the directive describes nothing and warns ``mat.directive``, as an
-auto directive does. ``mat:method`` and ``mat:staticmethod`` take each other's
-objects, and so do ``mat:script`` and ``mat:data``. Any directive takes a file
-whose kind is not known, an object that has no file, and, in the content of a
-class, a member that its file does not declare.
+A directive describes an object of its own object type only. When the name
+finds an object of another object type, such as ``.. mat:class:: scale`` for
+the function ``scale.m``, the directive describes nothing and warns
+``mat.directive``, as an auto directive does. ``mat:method`` and
+``mat:staticmethod`` take each other's objects, and so do ``mat:script`` and
+``mat:data``. Any directive takes a file whose object type is not known, an
+object that has no file, and, in the content of a class, a member that its
+file does not declare.
 
 .. code-block:: rst
 
@@ -266,7 +267,7 @@ The options of every object directive:
    name of an object without a file. The signature then gives the MATLAB
    name that is shown; a signature that is the path reference itself means
    the object has no MATLAB name. The directive describes the object that
-   ``:reference:`` names, whatever its kind: the auto directives write it for
+   ``:reference:`` names, whatever its object type: the auto directives write it for
    the object they found, and it names the object outright.
 
 Some directives also take flags, options without a value that show a word
