@@ -1,4 +1,4 @@
-# Spec: the stack before PR 21, PRs 23 to 38
+# Spec: the stack before PR 21, PRs 23 to 39
 
 Written on 2026-12-23 from [the triage](../1.0-open-issues/triage.md) and its decision tickets. Ready for `/to-tickets`.
 
@@ -8,7 +8,7 @@ The 1.0 series is built through PR 20. Its audits left rows that have to be in 1
 
 ## Solution
 
-Sixteen PRs into `1.0-rc`, numbered 23 to 38 in the order they merge, each stacked on the one before. When the last has merged, PR 21 and PR 22 are reopened.
+Seventeen PRs into `1.0-rc`, numbered 23 to 39 in the order they merge, each stacked on the one before. When the last has merged, PR 21 and PR 22 are reopened.
 
 The rules are not repeated here. They are in:
 
@@ -53,6 +53,7 @@ A PR without a number brings the planning files to `1.0-rc`: this folder with it
 | 14     | 36  | `test-systems`           | R7                                                                              |
 | 15     | 37  | `docs-for-newcomers`     | R8                                                                              |
 | 16     | 38  | `kinds-and-namespaces`   | E80, E81                                                                        |
+| 17     | 39  | `glossaries`             | the maintainer's decision of 2026-12-30                                         |
 
 ### PR 23, ground work
 
@@ -133,6 +134,10 @@ From `big-update`, brought to 1.0's names and settings: the Sphinx primer, the g
 ### PR 38, kinds of object and namespaces in "See also"
 
 Added on 2026-12-24, from PR 28. A hand-written directive refuses an object of another kind (E80), and "See also" links a namespace (E81).
+
+### PR 39, the two glossaries agree
+
+Added on 2026-12-30, after the agent review of PR 37. `GLOSSARY.md` and the glossary page of the docs stay two, for two readers. Where both define a word, `GLOSSARY.md` is the authority; a test holds the list of shared words and the _Avoid_ words of the page, and `GLOSSARY.md` gets the Sphinx source folder and the configuration folder.
 
 ## After the stack
 
