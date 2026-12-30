@@ -98,6 +98,15 @@ Python packages of the project, and makes no other file:
 
    uv init --bare --vcs none
 
+uv names the Python project after the folder. When it says that the folder
+``is not a valid package name``, as for a name with a letter such as ``ü``,
+a parenthesis or an ``&``, give it a name of ASCII letters, digits and
+hyphens that starts with a letter:
+
+.. code-block:: console
+
+   uv init --bare --vcs none --name myproject
+
 Then add the extension to a group of the dependencies named ``docs``:
 
 .. code-block:: console
