@@ -209,6 +209,12 @@ The build ends with ``build succeeded`` and writes the site into
 _build\html\index.html`` on Windows, ``open _build/html/index.html`` on
 macOS or ``xdg-open _build/html/index.html`` on Linux.
 
+A first build may print many warnings, some of them marked ``ERROR``. The
+extension reads help text as :term:`reStructuredText`, and Docutils warns
+where a help text is not. Such a line does not stop the build, and the site
+is written all the same; :doc:`../user-guide/help-text` says how help text
+is read, and :doc:`../reference/warnings` what to change for each warning.
+
 Edit ``index.rst`` or the help text of a MATLAB file, then run the build
 again to see the change. The report's next steps go on with the strict build
 for CI, which makes every warning an error; :doc:`../user-guide/quickstart`
