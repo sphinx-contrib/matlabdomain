@@ -144,8 +144,11 @@ AVOID_EXCEPTIONS = {
     "this extension": "the package itself, an extension in Sphinx's sense",
     "Sphinx extension": "an extension in Sphinx's sense",
     "``extensions``": "the setting of conf.py",
-    "extension A Python package that adds to what Sphinx does": (
-        "the page's own word for an extension in Sphinx's sense"
+    # Sphinx loads an extension as a module, and many are one module only,
+    # such as sphinx.ext.githubpages; GLOSSARY.md avoids "module" for a plain
+    # folder and a namespace.
+    "extension A Python package or module that adds to what Sphinx does": (
+        "the page's own word for an extension in Sphinx's sense, a module of Python"
     ),
     "Python package": (
         "a package of Python; GLOSSARY.md avoids the word for a namespace"

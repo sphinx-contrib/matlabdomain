@@ -78,7 +78,7 @@ Other pages link their words here.
       resolve links and read only the pages that changed.
 
    extension
-      A Python package that adds to what Sphinx does. This one,
+      A Python package or module that adds to what Sphinx does. This one,
       ``sphinxcontrib.matlab``, adds the ``mat`` domain.
 
    help text
