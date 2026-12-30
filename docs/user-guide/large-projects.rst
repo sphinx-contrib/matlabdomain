@@ -261,8 +261,12 @@ against that. With one page for each file of fieldtrip, its build did not end
 in 30 minutes in one process; in 20 it took 242 s and wrote 1,966 MB of HTML,
 eight times shibuya's time. With few pages it is fine, also for a large project: with
 :confval:`matlab_apidoc_separate` off, fieldtrip's 43 pages took 22 s.
-``scmd quickstart`` suggests furo up to 50 API pages: at 43 pages it took 1.16
-times as long as shibuya, at 175 pages 1.6 times.
+``scmd quickstart`` suggests furo up to 50 API pages, well below the point
+where its build explodes. In one process, furo took 1.14 times as long as
+shibuya at 43 pages, 1.6 times at 175, about twice at 300
+(:ref:`large-projects-namespaces`), 11.4 times at 1,504, and at about 3,300 it
+did not end. 50 is a cautious choice, not a measured limit: nothing was
+measured between 311 and 1,504 pages.
 ``toc_object_entries = False`` does not help it on the API pages (below).
 
 The layout of Python's standard library
