@@ -361,6 +361,17 @@ New commands:
   :confval:`matlab_src_sidecar_suffixes` has their suffix. See
   :doc:`user-guide/unlisted-folders`.
 
+New pages of the docs:
+
+* :doc:`user-guide/large-projects`: why the HTML build of a project with
+  thousands of files gets slow, and which settings and themes keep it fast,
+  with times measured on two large projects.
+* :doc:`user-guide/publishing`: the site on GitHub Pages with ``ghp-import``,
+  and on Read the Docs.
+* :doc:`developer-guide/roadmap`: what may come after 1.0.
+* "Making a release" in ``DEVELOPMENT.rst``: the steps of a release, a
+  release candidate first.
+
 Fixed:
 
 * Fixed `Issue 149`_. ``scmd apidoc`` writes a page for every folder and

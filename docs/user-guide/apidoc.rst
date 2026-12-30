@@ -58,6 +58,9 @@ Put the root page in a table of contents of your own, and build as usual:
 
 The pages are reST files. Commit them, or write them in the build of your
 pipeline, as you prefer: a second run on an unchanged project writes nothing.
+:doc:`publishing` has the line that writes them on Read the Docs.
+For a project with thousands of files, :doc:`large-projects` says which settings and
+which theme keep the build fast.
 
 The options of the command
 --------------------------

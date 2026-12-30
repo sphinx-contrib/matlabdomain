@@ -1,0 +1,238 @@
+Large projects
+==============
+
+The HTML build of a project with thousands of files can take minutes where it
+should take seconds, and write a site of hundreds of megabytes. This page says
+why, and which settings and which theme keep the build fast. Its numbers come
+from two projects with ``scmd apidoc`` pages: fieldtrip, with 5,332 MATLAB
+files, and mtex, with 3,414.
+
+In short, in this order:
+
+#. Leave :confval:`matlab_apidoc_separate` off. One page for each file is what
+   makes a build slow, not the number of files.
+#. Where one page for each file is needed, use shibuya with a collapsed tree,
+   as ``scmd quickstart`` sets it up above 1,000 files, and not furo.
+#. For several thousand pages, lay the site out as the documentation of
+   Python's standard library is: no site tree in the sidebar.
+
+:confval:`matlab_apidoc_group` ``= "folder"`` is an option when most files are
+in the global namespace: they are then on a page for each folder, in place of
+the ranged pages of Global, a hundred files each. ``scmd quickstart`` suggests
+``"namespace"`` for every project.
+
+Why a build gets slow
+---------------------
+
+Most themes show the site tree in the sidebar of every page. Sphinx builds
+that tree for each page again, from the toctrees, and keeps nothing from one
+page to the next. A theme that shows the whole tree, every branch open, makes
+each page cost as many entries as the site has, so the build grows with pages
+× entries. Each page also holds the rendered tree, so the HTML folder grows the
+same way.
+
+A theme that collapses the tree shows only the branches on the way from the
+root to the page. Sphinx still goes through every entry of each toctree on
+that way, so a page costs the entries of those toctrees. The toctrees of the
+API pages are narrow (:ref:`how-the-api-pages-are-nested`), so with such a
+theme the build grows about as the pages do.
+
+A theme's depth options, such as ``maxdepth`` or ``titles_only``, make the
+HTML smaller and the build faster, but the build still grows with pages ×
+entries: Sphinx builds the whole tree first and cuts it afterwards. Below,
+shibuya with depth 2 and no collapse took fifteen times as long as with the
+collapsed tree.
+
+What was measured
+-----------------
+
+Each cell is one full build with ``-j 1``: its wall time, and the size of the
+HTML folder. "Pages" is the number of API pages that ``scmd apidoc`` wrote,
+by namespace or by folder, with :confval:`matlab_apidoc_separate` off and on;
+the stable addresses add small files of their own. Most of the pages by
+namespace are ranged pages of Global. Each build ran once, four at a time on a
+machine of 20 cores, so take a time as a rough one.
+
+.. list-table:: fieldtrip, 5,332 files
+   :header-rows: 1
+   :widths: 34 22 22 22
+
+   * - Pages
+     - furo
+     - shibuya, collapsed
+     - Standard library layout
+   * - 43, by namespace
+     - 22 s, 15 MB
+     - 19 s, 14 MB
+     - 19 s, 14 MB
+   * - 175, by folder
+     - 32 s, 23 MB
+     - 20 s, 17 MB
+     - 20 s, 16 MB
+   * - 3,872, by namespace, ``separate``
+     - not done after 30 min
+     - 68 s, 110 MB
+     - 36 s, 29 MB
+   * - 4,004, by folder, ``separate``
+     - not run
+     - 74 s, 105 MB
+     - 39 s, 30 MB
+
+.. list-table:: mtex, 3,414 files
+   :header-rows: 1
+   :widths: 34 22 22 22
+
+   * - Pages
+     - furo
+     - shibuya, collapsed
+     - Standard library layout
+   * - 18, by namespace
+     - 17 s, 14 MB
+     - 16 s, 14 MB
+     - 16 s, 14 MB
+   * - 1,504, by namespace, ``separate``
+     - 369 s, 351 MB
+     - 32 s, 50 MB
+     - 22 s, 21 MB
+
+"shibuya, collapsed" is what ``scmd quickstart`` writes for shibuya:
+
+.. code-block:: python
+
+   html_theme = "shibuya"
+   html_theme_options = {"toctree_collapse": True, "toctree_maxdepth": 8}
+
+With depth 8 the tree opens the chain of pages above the page and marks it,
+down to the files of a namespace six levels deep with
+:confval:`matlab_apidoc_separate` (below).
+Without ``toctree_collapse``, shibuya shows the whole tree: with
+``toctree_maxdepth`` 2 the build of fieldtrip's 3,872 pages took 1,012 s and
+48 MB, and with shibuya's defaults it was not done after 30 minutes.
+
+With :confval:`matlab_apidoc_separate` off, the theme hardly matters: the two
+projects have 18 to 175 pages. With it on, fieldtrip has about ninety times as
+many pages, and the build grows with them by a factor that depends on the
+theme.
+
+furo
+----
+
+furo shows the whole site tree on every page, every branch open, and builds
+it for every page even where the sidebar does not show it. It has no option
+against that. With one page for each file of fieldtrip, its build did not end
+in 30 minutes. With few pages it is fine, also for a large project: with
+:confval:`matlab_apidoc_separate` off, fieldtrip's 43 pages took 22 s.
+``scmd quickstart`` suggests furo up to 1,000 files.
+``toc_object_entries = False`` does not help it on the API pages (below).
+
+The layout of Python's standard library
+---------------------------------------
+
+The documentation of Python's standard library has hundreds of module pages
+and shows no site tree in the sidebar. A module page shows its own contents,
+the previous and next page, and a line of links to the pages above it. The tree
+is in the page bodies only: a chapter page lists its modules, and each list is
+short. A reader moves through those pages, the indexes and search.
+
+The API pages of ``scmd apidoc`` are laid out that way already: each page lists
+the pages below it, in a short toctree. What is left is the sidebar. With
+alabaster, the default theme of Sphinx, in ``conf.py``:
+
+.. code-block:: python
+
+   html_theme = "alabaster"
+   html_theme_options = {}
+   html_sidebars = {
+       "**": ["localtoc.html", "relations.html", "sourcelink.html", "searchbox.html"],
+   }
+
+``localtoc.html`` is the page's own contents, ``relations.html`` the line of
+parent links with the previous and next page, and ``searchbox.html`` the
+search field. ``html_theme_options = {}`` takes away the options of shibuya
+that ``scmd quickstart`` writes for more than 1,000 files: alabaster warns of
+each one, and a build with ``-W`` fails. A build then costs about the same for
+each page, however large the site.
+
+In the tables above it is the fastest layout, and its HTML folder the
+smallest.
+
+Contents entries of objects
+---------------------------
+
+``toc_object_entries``, a setting of Sphinx, is on by default: a page's own
+contents list each documented object that has an entry. Off, they list its
+sections only, and a class page no longer names its class there.
+
+On the API pages it saved nothing that could be measured. With one page for
+each file, furo took 369 s for mtex with the setting on and 375 s with it off;
+shibuya took 68 s and 73 s for fieldtrip, the layout of the standard library
+36 s and 37 s. Few objects of the API pages have an entry: a class has one, a
+function has none (:doc:`auto-directives`). On pages of your own with many hand-written descriptions
+it may save more.
+
+Inherited members
+-----------------
+
+By default a class's page has the inherited list: one line for each superclass,
+with the names of the members the class inherits
+(:ref:`inherited-members`). :confval:`matlab_inherited_members` ``= True``
+writes a full description of each of them under every class that inherits it,
+with the help text of the class that declares it. In a project with deep class
+hierarchies that repeats the same help on many pages. Keep the inherited list
+for a large project, and give ``:inherited-members:`` to the few classes that
+need full descriptions.
+
+On the API pages, give it in a template of your own (:ref:`apidoc-templates`):
+an option written on a page that ``scmd apidoc`` writes is taken away at its
+next run, and ``scmd apidoc --check`` fails until then. In a copy of the
+package's ``namespace.rst.jinja``, in the folder of
+:confval:`matlab_apidoc_templatedir`, these lines before the ``endmacro`` of
+its ``autodoc`` macro give the option to the classes named in the list:
+
+.. code-block:: jinja
+
+   {%- if entry.ref in ["Boiler", "plant.Pump"] %}
+      :inherited-members:
+   {%- endif %}
+
+``folder.rst.jinja`` has the same macro. With
+:confval:`matlab_apidoc_separate`, the page of each file comes from
+``object.rst.jinja``, where the same lines go after the loop over ``options``,
+with ``ref`` in place of ``entry.ref``.
+
+With mtex's 18 pages by namespace, the setting took the build from 16 s
+to 34 s in shibuya and from 17 s to 35 s in furo, and the HTML folder from
+14 MB to 30 MB: every inherited member also gets its stable addresses.
+
+A deep namespace
+----------------
+
+A namespace six or seven levels deep is six or seven pages below the root
+page. A collapsed tree opens the chain of pages above the page, and the line
+of parent links shows the whole path. In shibuya, ``toctree_maxdepth`` 8
+reaches the files of a namespace six levels deep, each on a page of its own
+with :confval:`matlab_apidoc_separate`. For a namespace seven levels deep,
+give 9, and one more for each level below: else the tree stops at the
+namespace and marks no entry on the pages of its files. To reach such a page
+without walking down, use the MATLAB Folder Index, which lists every folder
+and namespace that a page describes, at any depth. The root page of the API
+pages links to it.
+
+A wide level
+------------
+
+No page groups the folders or namespaces of one level: a folder with 70
+folders below it has a toctree of 70 entries. In the layout of the standard
+library that costs only the page that lists them. In a theme that collapses
+the tree, every page below that level pays for the 70 entries, so the build
+still grows with the pages, but faster. Where a level is wide:
+
+* Leave out what does not need documenting. A wide folder is often third-party
+  code, such as ``external/`` in fieldtrip, with 70 folders below it. The
+  pattern ``"external"`` in :confval:`matlab_src_exclude_patterns` takes it out
+  of the API pages and the build: with ``"folder"``, fieldtrip's pages go from
+  175 to 58.
+* With :confval:`matlab_apidoc_group` ``= "folder"``, try ``"namespace"``: the
+  files of plain folders are then on the pages of their namespace.
+* For several thousand pages, use the layout of the standard library, where
+  the width of a level costs nothing on other pages.

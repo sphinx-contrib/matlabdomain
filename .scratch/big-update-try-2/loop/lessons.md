@@ -254,3 +254,17 @@ PR 31 (#423) had no finding when PR 33 started; these come from the review of PR
 ## From PR 33 (#427)
 
 PR 33 had no review when PR 34 started: its label was `review:requested`. PR 31 (#423) and PR 32 (#425) had no thread either; nothing new is learned here.
+
+## From PR 33 (#427), first round
+
+PR 34 started before this round; its lessons come here.
+
+- A command of the docs that sends its output to a file (`>`) is tried in Windows PowerShell 5.1, whose `>` writes UTF-16; the page gives a form that writes UTF-8, and the code that reads the file takes `utf-8-sig`.
+- A sentence of the docs that says MATLAB calls none of the files below a folder is tried in MATLAB with each kind of folder there: a plain folder, a namespace folder, a class folder.
+- A check that can fail with no finding logs one line for each cause, and a test has a row where that cause is the only one.
+- A command that needs a setting checks it itself and prints the shortest way to set it, not the build's longer error.
+- After a fix changes what an error prints or renames a test, the frozen key points and their sources are read against the new text.
+
+## From PR 34 (#428)
+
+PR 34 had no review when PR 35 started: round 1 waited for the reviewer. Nothing new is learned here.
