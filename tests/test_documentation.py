@@ -197,10 +197,12 @@ def avoid_words(glossary):
 def phrase(text):
     """Return a pattern of ``text`` as whole words, over line breaks too.
 
-    The last word may be plural: "entries" is "entry", "modules" "module".
+    The last word may be plural: "entries" is "entry", "modules" "module",
+    "classes" "class" and "displays" "display".
     """
     words = [re.escape(word) for word in text.split()]
-    if re.search(r"[^\W_]y$", words[-1]):
+    # A "y" after a consonant becomes "ies"; after a vowel it takes "s".
+    if re.search(r"[^\W_aeiou]y$", words[-1], re.IGNORECASE):
         words[-1] = words[-1][:-1] + "(?:y|ies)"
     else:
         words[-1] += "(?:e?s)?"
@@ -324,6 +326,10 @@ _Avoid_: autodocumenter (Sphinx's registry, which the package does not use)
 **Project root**:
 The folder.
 _Avoid_: `matlab_src_dir`
+
+**Superclass**:
+A class.
+_Avoid_: parent class, display
 """
 
 
@@ -333,6 +339,8 @@ _Avoid_: `matlab_src_dir`
         pytest.param("A module of Python.", ["module"], id="a-word"),
         pytest.param("Two modules.", ["module"], id="a-plural"),
         pytest.param("Two entries.", ["entry"], id="a-plural-in-ies"),
+        pytest.param("Two parent classes.", ["parent class"], id="a-plural-in-es"),
+        pytest.param("Two displays.", ["display"], id="a-plural-of-a-vowel-and-y"),
         pytest.param("The Source\n   Directory.", ["source directory"], id="case"),
         pytest.param("A flag.", ["flag"], id="a-word-with-a-note"),
         pytest.param("An autodocumenter.", ["autodocumenter"], id="a-comma-in-a-note"),
@@ -343,6 +351,7 @@ _Avoid_: `matlab_src_dir`
             id="inside-other-words",
         ),
         pytest.param("which the package does not use", [], id="not-a-note"),
+        pytest.param("A non-module file.", [], id="after-a-hyphen"),
     ],
 )
 def test_an_avoided_word_is_found_on_the_page(page, found):
