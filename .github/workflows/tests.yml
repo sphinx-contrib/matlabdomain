@@ -7,7 +7,7 @@ on:
   workflow_call:
     outputs:
       passed:
-        description: '"true" once every test job ran and the combined coverage passed'
+        description: '"true" once every test job passed and the combined coverage passed'
         value: ${{ jobs.coverage.outputs.passed }}
   schedule:
     # The third day of each month at 06:00 UTC.
@@ -140,6 +140,10 @@ jobs:
         uvx coverage report --fail-under=100
     - name: Set the output "passed"
       id: passed
+      # Only when the matrix as a whole passed: with one job failed and
+      # another cancelled, the report can still reach 100%, and the caller
+      # may see this workflow as passed.
+      if: needs.test.result == 'success'
       run: echo "passed=true" >> "$GITHUB_OUTPUT"
     - name: Upload combined html coverage
       if: success() || failure()
