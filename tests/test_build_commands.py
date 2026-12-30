@@ -249,7 +249,13 @@ def ghp_import_problems_in(text: str) -> list[str]:
 
 def test_the_texts_include_the_docs():
     names = {path.relative_to(ROOT).as_posix() for path in text_files()}
-    assert {"docs/Makefile", "docs/make.bat", "docs/index.rst"} <= names
+    assert {
+        "docs/Makefile",
+        "docs/make.bat",
+        "docs/index.rst",
+        "docs/user-guide/faq.rst",
+        "docs/user-guide/projects-and-versions.rst",
+    } <= names
 
 
 def test_no_build_command_puts_the_doctrees_in_the_output():
@@ -313,6 +319,16 @@ def test_a_command_that_keeps_the_rule_passes(text):
             "sphinx-build -b html \\\n    docs out", "give -d", id="continued"
         ),
         pytest.param("%SPHINXBUILD% -b html src out", "give -d", id="make.bat"),
+        pytest.param(
+            "   $ sphinx-build -b html docs/alpha docs/_build/alpha/html",
+            "give -d",
+            id="one-of-several-projects",
+        ),
+        pytest.param(
+            "   $ PROJECT=alpha sphinx-build -b html docs docs/_build/alpha/html",
+            "give -d",
+            id="multiproject",
+        ),
     ],
 )
 def test_a_command_that_breaks_the_rule_fails(text, message):
