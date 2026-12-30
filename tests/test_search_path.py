@@ -341,11 +341,11 @@ def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
     """A namespace without a class, ``matlab-checks-20.md`` section 5.
 
     ``geom`` stays text, as ``help`` links no namespace by a name without a dot
-    (``matlab-checks-28.md``, section 1). A plain folder stays text, and so does
-    a namespace elsewhere in the text. A plain folder stays text, also as
-    ``tools/``, which finds it, where ``help`` links it (``matlab-checks-28.md``,
-    section 1). A namespace that stays text gives no warning under ``-n``; a
-    role that the help text writes for it warns, as on a page.
+    (``matlab-checks-28.md``, section 1). A namespace elsewhere in the text stays
+    text. A plain folder stays text, also as ``tools/``, which finds it, where
+    ``help`` links it (``matlab-checks-28.md``, section 1). A namespace that
+    stays text gives no warning under ``-n``; a role that the help text writes
+    for it warns, as on a page.
     """
     code = {
         "+geom/g.m": function("g"),
