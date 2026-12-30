@@ -97,8 +97,8 @@ The report has four parts:
 - `Inventory:` the files by object type, the namespaces, files left out or
   unreadable, the names whose file depends on the order of the search path
   (with the file each finds and the files it shadows), files that are not
-  callable, files that are not UTF-8, and advice on the theme of a large
-  project.
+  callable, files that are not UTF-8, and advice on the theme for many API
+  pages.
 - `Help headings:` the headings of the help texts, for
   `napoleon_custom_sections`, and the copyright blocks that run into help.
 - `Next steps:` what to run after the files are written.

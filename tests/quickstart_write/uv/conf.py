@@ -114,7 +114,7 @@ napoleon_use_rtype = True
 html_theme = "shibuya"
 html_static_path = ["_static"]
 # Render only the part of the site tree a page is in: a theme that renders
-# the whole tree on every page builds slowly for a large project.
+# the whole tree on every page builds slowly for many pages.
 html_theme_options = {
     "toctree_collapse": True,
     "toctree_maxdepth": 8,

@@ -184,7 +184,7 @@ html_theme = {{ theme | py }}
 html_static_path = ["_static"]
 {% if theme_options %}
 # Render only the part of the site tree a page is in: a theme that renders
-# the whole tree on every page builds slowly for a large project.
+# the whole tree on every page builds slowly for many pages.
 html_theme_options = {
 {% for key, value in theme_options.items() %}
     {{ key | py }}: {{ value | py }},

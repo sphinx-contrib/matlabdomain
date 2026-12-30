@@ -1,0 +1,17 @@
+{"site": "fieldtrip-namespace-one", "variant": "furo", "jobs": "auto", "load": 1.2041015625, "wall_s": 10.3, "done": true, "rc": 0, "html_files": 8423, "html_mb": 15.1}
+{"site": "fieldtrip-namespace-one", "variant": "shibuya", "jobs": "auto", "load": 1.4873046875, "wall_s": 8.8, "done": true, "rc": 0, "html_files": 8423, "html_mb": 14.2}
+{"site": "fieldtrip-namespace-one", "variant": "stdlib", "jobs": "auto", "load": 1.56689453125, "wall_s": 8.9, "done": true, "rc": 0, "html_files": 8423, "html_mb": 14.2}
+{"site": "fieldtrip-folder-one", "variant": "furo", "jobs": "auto", "load": 1.63427734375, "wall_s": 10.9, "done": true, "rc": 0, "html_files": 8701, "html_mb": 23.0}
+{"site": "fieldtrip-folder-one", "variant": "shibuya", "jobs": "auto", "load": 3.18310546875, "wall_s": 9.3, "done": true, "rc": 0, "html_files": 8701, "html_mb": 17.3}
+{"site": "fieldtrip-folder-one", "variant": "stdlib", "jobs": "auto", "load": 3.08056640625, "wall_s": 9.4, "done": true, "rc": 0, "html_files": 8701, "html_mb": 15.5}
+{"site": "fieldtrip-namespace-sep", "variant": "shibuya", "jobs": "auto", "load": 4.31396484375, "wall_s": 31.2, "done": true, "rc": 0, "html_files": 12252, "html_mb": 109.8}
+{"site": "fieldtrip-namespace-sep", "variant": "stdlib", "jobs": "auto", "load": 5.412109375, "wall_s": 29.6, "done": true, "rc": 0, "html_files": 12252, "html_mb": 29.3}
+{"site": "fieldtrip-folder-sep", "variant": "shibuya", "jobs": "auto", "load": 4.43359375, "wall_s": 33.3, "done": true, "rc": 0, "html_files": 12530, "html_mb": 105.4}
+{"site": "fieldtrip-folder-sep", "variant": "stdlib", "jobs": "auto", "load": 3.82470703125, "wall_s": 31.4, "done": true, "rc": 0, "html_files": 12530, "html_mb": 30.1}
+{"site": "mtex-namespace-one", "variant": "furo", "jobs": "auto", "load": 3.3330078125, "wall_s": 8.4, "done": true, "rc": 0, "html_files": 10332, "html_mb": 14.2}
+{"site": "mtex-namespace-one", "variant": "shibuya", "jobs": "auto", "load": 3.275390625, "wall_s": 8.1, "done": true, "rc": 0, "html_files": 10332, "html_mb": 13.9}
+{"site": "mtex-namespace-one", "variant": "stdlib", "jobs": "auto", "load": 3.1728515625, "wall_s": 8.1, "done": true, "rc": 0, "html_files": 10332, "html_mb": 13.8}
+{"site": "mtex-namespace-sep", "variant": "furo", "jobs": "auto", "load": 2.912109375, "wall_s": 44.0, "done": true, "rc": 0, "html_files": 11818, "html_mb": 350.5}
+{"site": "mtex-namespace-sep", "variant": "shibuya", "jobs": "auto", "load": 9.4580078125, "wall_s": 14.3, "done": true, "rc": 0, "html_files": 11818, "html_mb": 49.6}
+{"site": "mtex-namespace-sep", "variant": "stdlib", "jobs": "auto", "load": 8.439453125, "wall_s": 13.7, "done": true, "rc": 0, "html_files": 11818, "html_mb": 21.0}
+{"site": "fieldtrip-namespace-sep", "variant": "furo", "jobs": "auto", "load": 7.76416015625, "wall_s": 241.8, "done": true, "rc": 0, "html_files": 12252, "html_mb": 1965.9}

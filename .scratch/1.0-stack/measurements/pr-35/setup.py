@@ -14,7 +14,7 @@ OUT = Path(sys.argv[2])
 EXTRA = "import os\nexec(os.environ.get('EXTRA_CONF', ''))\n"
 
 for name in ("fieldtrip", "mtex"):
-    root = Path(sys.argv[3]) / name
+    root = Path(sys.argv[3]).resolve() / name
     for group in ("namespace", "folder"):
         for separate in (False, True):
             docs = OUT / f"{name}-{group}-{'sep' if separate else 'one'}"

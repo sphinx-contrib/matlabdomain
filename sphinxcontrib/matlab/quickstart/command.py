@@ -22,7 +22,7 @@ from typing import Any, cast
 from sphinxcontrib.matlab import config, reporting
 from sphinxcontrib.matlab.api_check.rules import RULES
 from sphinxcontrib.matlab.apidoc import command as apidoc
-from sphinxcontrib.matlab.apidoc.pages import GROUPS, ApidocOptions
+from sphinxcontrib.matlab.apidoc.pages import GROUPS, ApidocOptions, build_pages
 from sphinxcontrib.matlab.command import (
     EXIT_OK,
     EXIT_PROBLEMS,
@@ -557,7 +557,10 @@ def _guide_install(install: detect.Install) -> detect.Install:
 
 
 def _context(
-    run: _Run, sections: Sequence[detect.Section], path: detect.SearchPath
+    run: _Run,
+    sections: Sequence[detect.Section],
+    path: detect.SearchPath,
+    options: ApidocOptions,
 ) -> write.Context:
     answers, facts = run.answers, run.facts
     install = _guide_install(facts.install)
@@ -571,8 +574,8 @@ def _context(
         root=_relative(run.root, run.docs),
         docs=run.docs_rel,
         matlab_version=answers.text("matlab_version"),
-        group=answers.text("group"),
-        page_size=run.default("matlab_apidoc_page_size"),
+        group=options.group,
+        page_size=options.page_size,
         default_exclude=DEFAULT_EXCLUDE,
         exclude=tuple(cast("list[str]", answers.values["exclude"])),
         search_path=tuple(map(str, path.folders)),
@@ -705,7 +708,7 @@ def _drop_api_line(run: _Run, line: str) -> None:
 
 
 def _write(
-    run: _Run, index: ProjectIndex, context: write.Context
+    run: _Run, index: ProjectIndex, context: write.Context, options: ApidocOptions
 ) -> tuple[write.Written, apidoc.Result, bool]:
     """Run steps 8.4 to 8.7: dependencies, git lines, docs files and pages."""
     args = run.args
@@ -726,7 +729,7 @@ def _write(
         result = apidoc.generate(
             index,
             run.file_types,
-            ApidocOptions(group=context.group, page_size=context.page_size),
+            options,
             Path(run.docs, write.API_DIR),
             force=args.force,
             dry_run=args.dry_run,
@@ -755,15 +758,19 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
     settings = _settings(run, path, answers.flag("sidecars"))
     index = build_index(settings, run.file_types)
     reporting.warn_all(index.warnings())
-    inventory = detect.inventory(index, run.file_types)
-    theme = detect.suggested_theme(inventory.files)
-    answers.ask("theme", "HTML theme", theme)
+    # The other options are the defaults of the config table, as in conf.py.
+    options = ApidocOptions(
+        group=answers.text("group"), page_size=run.default("matlab_apidoc_page_size")
+    )
+    # The pages that step 8.7 writes; the theme's cost grows with them.
+    pages = len(build_pages(index, run.file_types, options).pages)
+    answers.ask("theme", "HTML theme", detect.suggested_theme(pages))
     survey = detect.survey(index)
     headings = detect.napoleon_headings(survey)
     _ask_sections(run, headings)
     sections = cast("list[detect.Section]", answers.values[_SECTIONS_KEY])
-    context = _context(run, sections, path)
-    written, result, installed = _write(run, index, context)
+    context = _context(run, sections, path, options)
+    written, result, installed = _write(run, index, context, options)
     found = report.Report(
         facts=facts,
         index=index,
@@ -777,6 +784,7 @@ def _finish(run: _Run, warnings: WarningCount) -> tuple[str, int]:
         sidecars=context.sidecars,
         make=answers.text("make"),
         api_pages=answers.text("api_pages"),
+        pages=len(result.pages),
         docs=run.docs_rel,
         dry_run=run.args.dry_run,
         installed=installed,

@@ -2,7 +2,8 @@
 
 Run as ``python run.py <checkout> <jobs file> [<limit in s>]``, beside the
 ``sites`` folder that ``setup.py`` wrote. ``PAR`` builds run at a time
-(default 4), each with ``-j 1``.
+(default 4), each with ``-j`` of ``SPHINX_JOBS`` (default 1; ``auto`` for one
+process for each core, which Sphinx uses only where it can fork).
 """
 
 import json
@@ -20,6 +21,7 @@ OUT = HERE / "out"
 CHECKOUT = sys.argv[1]
 JOBS = [line.split() for line in Path(sys.argv[2]).read_text().splitlines() if line]
 LIMIT = int(sys.argv[3]) if sys.argv[3:] else 1800
+SPHINX_JOBS = os.environ.get("SPHINX_JOBS", "1")
 
 SHIBUYA = (
     'html_theme = "shibuya"\n'
@@ -55,7 +57,17 @@ def build(job):
     shutil.rmtree(out, ignore_errors=True)
     env = dict(os.environ, EXTRA_CONF=VARIANTS[variant])
     command = ["uv", "run", "--with", "shibuya", "python", "-m", "sphinx"]
-    command += ["-M", "html", str(SITES / site), str(out), "-j", "1", "-q", "-E"]
+    command += [
+        "-M",
+        "html",
+        str(SITES / site),
+        str(out),
+        "-j",
+        SPHINX_JOBS,
+        "-q",
+        "-E",
+    ]
+    load = os.getloadavg()[0] if hasattr(os, "getloadavg") else None
     start = time.perf_counter()
     try:
         proc = subprocess.run(
@@ -69,6 +81,8 @@ def build(job):
     row = {
         "site": site,
         "variant": variant,
+        "jobs": SPHINX_JOBS,
+        "load": load,
         "wall_s": round(wall, 1),
         "done": done,
         "rc": rc,
