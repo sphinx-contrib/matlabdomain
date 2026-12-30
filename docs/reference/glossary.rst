@@ -28,16 +28,22 @@ Other pages link their words here.
       :term:`help text` of the MATLAB files.
 
    configuration folder
-      The folder of ``conf.py``, which Sphinx calls the configuration
-      directory. It is the :term:`Sphinx source folder` unless the ``-c``
-      option of ``sphinx-build`` or of sphinx-multiversion names another
-      one, or sphinx-multiproject sets a Sphinx source folder of its own for
-      each project. The relative paths of ``html_static_path`` and
-      ``templates_path`` start there. Those of ``exclude_patterns``, of an
-      inventory in ``intersphinx_mapping``, of
-      :confval:`matlab_src_code_project_root` and of
-      :confval:`matlab_apidoc_output_dir` start at the Sphinx source folder.
-      The description of another setting says where its paths start.
+      The folder of the ``conf.py`` that ``sphinx-build`` reads first, which
+      Sphinx calls the configuration directory: the first folder that
+      ``sphinx-build`` takes, unless its ``-c`` option names another one.
+      The relative paths of ``html_static_path`` and ``templates_path``
+      start there. Those of ``exclude_patterns``, of an inventory in
+      ``intersphinx_mapping``, of :confval:`matlab_src_code_project_root`
+      and of :confval:`matlab_apidoc_output_dir` start at the
+      :term:`Sphinx source folder`. The description of another setting says
+      where its paths start.
+
+      The two folders differ in three cases: with ``-c``; under
+      sphinx-multiversion, which builds each version in a checkout of its
+      own with the configuration folder of the checkout that it runs in; and under
+      sphinx-multiproject, which sets a Sphinx source folder for each
+      project and keeps the configuration folder, also for a path that the
+      ``conf.py`` of a project sets.
 
    cross-reference
       A link to a documented item or place: a function, a page, a section or
@@ -168,11 +174,12 @@ Other pages link their words here.
    Sphinx source folder
       The folder of a Sphinx project's pages, usually ``docs``, which Sphinx
       calls the source directory. It is the first folder that
-      ``sphinx-build`` takes, or one that sphinx-multiproject sets for a
-      project. The relative paths of some settings, such as
-      that of the :term:`project root`, start there, and those of others at
-      the :term:`configuration folder`; the definition of that word lists
-      both. It is not the folder of the MATLAB code.
+      ``sphinx-build`` takes, which sphinx-multiversion takes from the
+      checkout of each version, or a folder that sphinx-multiproject sets
+      for a project. The relative paths of some settings, such as that of
+      the :term:`project root`, start there, and those of others at the
+      :term:`configuration folder`; the definition of that word lists both.
+      It is not the folder of the MATLAB code.
 
    theme
       The look and the navigation of the HTML site, chosen by

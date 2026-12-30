@@ -220,11 +220,11 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 ### The Sphinx project
 
 **Sphinx source folder**:
-The folder of a Sphinx project's pages, which Sphinx calls the source directory, usually `docs`: the first folder that `sphinx-build` takes, or one that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It is not the **project root**, the folder of the MATLAB code.
+The folder of a Sphinx project's pages, which Sphinx calls the source directory, usually `docs`: the first folder that `sphinx-build` takes, which sphinx-multiversion takes from the checkout of each version, or a folder that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It is not the **project root**, the folder of the MATLAB code.
 _Avoid_: source directory, source dir
 
 **Configuration folder**:
-The folder of `conf.py`, which Sphinx calls the configuration directory. It is the **Sphinx source folder**, unless the `-c` option of `sphinx-build` or of sphinx-multiversion names another one, or sphinx-multiproject sets a Sphinx source folder of its own for each project. The relative paths of `html_static_path` and `templates_path` start there.
+The folder of the `conf.py` that `sphinx-build` reads first, which Sphinx calls the configuration directory: the first folder that `sphinx-build` takes, unless its `-c` option names another one. The relative paths of `html_static_path` and `templates_path` start there. It differs from the **Sphinx source folder** of a build in three cases: with `-c`; under sphinx-multiversion, which builds each version in a checkout of its own with the configuration folder of the checkout that it runs in; and under sphinx-multiproject, which sets a Sphinx source folder for each project and keeps the configuration folder, also for a path that the `conf.py` of a project sets.
 _Avoid_: configuration directory, config folder
 
 ### Documentation output
