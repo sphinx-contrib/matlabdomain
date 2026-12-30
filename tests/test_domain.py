@@ -1244,6 +1244,10 @@ TWINS = {
     "function drain(t)\nend\nfunction vent(t)\nend\nend\nend\n",
     "Boiler.m": "classdef Boiler < Tank\nproperties\nlevel\nvent\nend\nend\n",
     "+Boiler/vent.m": FUNCTION.format(name="vent"),
+    # Pot has a property level and inherits the method level; its namespace
+    # has a function level.
+    "Pot.m": "classdef Pot < Tank\nproperties\nlevel\nend\nend\n",
+    "+Pot/level.m": FUNCTION.format(name="level"),
     # Two files of one class, beside its namespace.
     "v1/Two.m": "classdef Two\nend\n",
     "v2/Two.m": "classdef Two\nend\n",
@@ -1792,6 +1796,35 @@ PLACES += [
                 "method", "/+Boiler/vent.m", "function", "method or static method"
             ).replace(" [", "; for the member vent of Boiler, write Tank.vent [")
         ],
+    ),
+    # Of a property and an inherited method of one name, mat:attribute names
+    # the property.
+    (
+        ".. mat:attribute:: Pot.level\n",
+        ["- Pot.level"],
+        [
+            _cannot("attribute", "/+Pot/level.m", "function", "attribute").replace(
+                " [", "; for the member level of Pot, write /Pot.m.level ["
+            )
+        ],
+    ),
+    # A path names the object outright, so the message gives no advice.
+    (
+        ".. mat:method:: /Pot.m.level\n",
+        ["- /Pot.m.level"],
+        [_cannot("method", "/Pot.m.level", "attribute", "method or static method")],
+    ),
+    # A class without a member of the key: no member to name.
+    (
+        ".. mat:method:: Cls.Sub\n",
+        ["- Cls.Sub"],
+        [_cannot("method", "/+Cls/Sub.m", "class", "method or static method")],
+    ),
+    # A path in the content of the class is compared too.
+    (
+        ".. mat:class:: Cls\n\n   .. mat:attribute:: /Cls.m.run\n",
+        ["mat-/Cls.m class Cls", "- /Cls.m.run"],
+        [_cannot("attribute", "/Cls.m.run", "method", "attribute")],
     ),
     # A directive takes a method and a static method, a script and data, for one
     # another.
