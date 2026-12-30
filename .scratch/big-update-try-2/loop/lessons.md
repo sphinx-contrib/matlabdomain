@@ -300,3 +300,12 @@ PR 35 started before these rounds; their lessons come here.
 - A change of CI that adds a way to fail with nothing to fix (a job without a runner) says in `author.md` and `DEVELOPMENT.rst` who runs the job again, and how.
 - A PR that changes a decision of a ticket or a decision record adds a dated note at that record, not only in the PR's own ticket.
 - Each stop of the 20-minute path asks one question; read the stops against `review.md` before the push.
+
+## From PR 37 (#434), first round
+
+- A walkthrough of the docs is run to its end in a project folder whose name a tool refuses (`Übung données`, `My Toolbox (v2)`), and in a project that already has the folder it writes (`docs` in use); the page says what to type then.
+- A command the docs write bare (`scmd`, `sphinx-build`) is run in the setup that the walkthrough leaves (a uv project, where it is not on `PATH`); the page says what goes in front of it.
+- A page for newcomers is run on a real project of the gauntlet, and what the output shows that the page does not mention (hundreds of warnings, lines marked ERROR) gets a sentence.
+- A recipe that copies or indexes a built site counts the files of the stable addresses (`mat/`) apart from the pages.
+- A sentence about where a relative path starts names the settings it covers (`matlab_*` from the source folder, Sphinx's own from the configuration folder) and is tried with `-c`.
+- A definition that lists kinds (an object) is read against the table of directives and roles.

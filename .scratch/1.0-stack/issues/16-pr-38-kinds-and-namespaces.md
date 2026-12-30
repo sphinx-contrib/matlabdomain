@@ -97,6 +97,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-29: branch `1.0-pr-38-kinds-and-namespaces`, from PR 37 (#434), whose round 1 is answered. PR 35 (#429) merged, so ticket 13 is done. The lessons of round 1 of PR 37 are added to `lessons.md`.
 - 2026-12-24: found in PR 28 ([its ticket](06-pr-28-refusals-and-hints.md)), when a class and a namespace of one name were compared with MATLAB. The maintainer decided that PR 28 fixes neither, and that both share one small PR. The number is the next free one: nothing in the stack waits for it, so it can be built any time after PR 29.
 - 2026-12-24, decided by the maintainer, both as proposed. Question 1, what a hand-written directive does with an object of another kind: it refuses with `mat.directive`, describes nothing, and says what to write when the class has a member of that kind. Describing it with a warning, and looking for the directive's own kind first, were the other two. Question 2, which kinds count as the same: a method and a static method, a script and data, and any for a file whose kind is not known.
 - 2026-12-26: rule 1 of E80 advises `/Cls.m.f`. That is wrong for a member that a class inherits beside one of the other kind: it has no path under the class. The message then names the member by the class that declares it, as [the design of inherited members](../../inherited-members/spec.md) does.

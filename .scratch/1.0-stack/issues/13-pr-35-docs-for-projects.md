@@ -6,7 +6,7 @@ Blocked by: 01 (PR 23): the release steps describe the pre-release; 09 (PR 31): 
 
 In the stack it follows PR 34, as every PR is stacked on the one before; the tickets named are the ones that really gate it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-35-docs-for-projects`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -66,6 +66,7 @@ For every PR of the stack:
 
 ## Comments
 
+- 2026-12-29: merged into `1.0-rc`: https://github.com/sphinx-contrib/matlabdomain/pull/429.
 - 2026-12-28: branch `1.0-pr-35-docs-for-projects`, from PR 34. The lessons of the review of PR 33 are added to `lessons.md`; PR 34 had no review yet.
 - 2026-12-28, built. What came out differently than the ticket says, for the maintainer to check:
   - `toc_object_entries = False` saved nothing measurable on the API pages (furo on mtex, 1,504 pages: 369 s on, 375 s off): only a class has a contents entry there. The page says so, where the study of 2026-12-13 had about half.
