@@ -319,12 +319,12 @@ def test_a_class_and_a_namespace_of_one_name(built, own, other, path):
 DESCRIBED = [
     pytest.param(
         ".. mat:namespace:: geom\n.. mat:namespace:: geom.sub\n",
-        {"geom": "/+geom", "geom.sub": "/+geom/+sub"},
+        {"geom.sub": "/+geom/+sub"},
         id="namespace",
     ),
     pytest.param(
         ".. mat:folder:: /+geom/\n.. mat:folder:: /+geom/+sub/\n",
-        {"geom": "/+geom/", "geom.sub": "/+geom/+sub/"},
+        {"geom.sub": "/+geom/+sub/"},
         id="folder",
     ),
     pytest.param("", {}, id="nothing"),
@@ -335,7 +335,9 @@ DESCRIBED = [
 def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
     """A namespace without a class, ``matlab-checks-20.md`` section 5.
 
-    A plain folder stays text, and so does a namespace elsewhere in the text.
+    ``geom`` stays text, as ``help`` links no namespace by a name without a dot
+    (``matlab-checks-28.md``, section 1). A plain folder stays text, and so does
+    a namespace elsewhere in the text.
     """
     code = {
         "+geom/g.m": function("g"),

@@ -576,7 +576,8 @@ class _Linker:
     ) -> tuple[Found | None, bool]:
         """Return what a text finds, and whether it is an object to link.
 
-        In "See also" a namespace object is one, as ``help`` shows its contents.
+        In "See also" a namespace object of a name with a dot is one, as ``help``
+        shows its contents; ``help`` links no name without a dot to a namespace.
         """
         self.looked_up = True
         context = self.context
@@ -587,7 +588,7 @@ class _Linker:
             return result, True
         other = result.other
         namespace = other is not None and other.entry.object_type == NAMESPACE
-        return other, see_also and namespace
+        return other, see_also and namespace and "." in written
 
     def _resolve(self, text: str, *, see_also: bool) -> tuple[Found | None, bool]:
         """Return what a name of the help text finds, and whether to link it."""

@@ -43,10 +43,13 @@ MATLAB's ``help`` makes them:
      in MATLAB. Each entry, split at commas, becomes a link to the object it
      names; an entry that names nothing is shown as code. An entry with a
      backquote, such as a role, and a URL are kept as you wrote them.
-   * An entry that names a namespace, such as ``geom.util``, links to the
-     description of the namespace, or of its folder when a page describes
-     only that, as ``help`` shows the contents of a namespace. It is text
-     when no page describes either, and a file or a member of its name comes
+   * An entry that names a namespace by a name with a dot, such as
+     ``geom.util``, links to the description of the namespace, or of its
+     folder when a page describes only that, as ``help`` shows the contents
+     of a namespace. As in ``help``, a name without a dot, such as ``geom``,
+     is text: ``See also PLOT`` means MATLAB's ``plot``, also beside a
+     namespace ``plot``. A namespace entry is text when no page describes
+     the namespace or its folder, and a file or a member of its name comes
      first: of a class ``Circle`` and a namespace ``Circle.util``,
      ``Circle.util`` is a member ``util`` of the class, when it has one.
    * In the help of a class, a line that ends in `` Properties:`` or

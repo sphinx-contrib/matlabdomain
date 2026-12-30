@@ -253,12 +253,14 @@ def test_without_auto_link_nothing_is_looked_up():
         # A namespace that no file or member of its name hides, which help
         # shows: tests/matlab_runs/matlab-checks-20.md, section 5, ZqT.sub. A
         # constant comes first, the class is the class, and a plain folder
-        # stays text.
+        # stays text. A name without a dot is text, as help links none:
+        # tests/matlab_runs/matlab-checks-28.md, section 1.
         (
-            "See also Disk.sub, pkg, pkg.sub",
+            "See also Disk.sub, pkg, PKG, pkg.sub, PKG.SUB",
             [
-                "See also :mat:namespace:`Disk.sub <Disk.sub>`, "
-                ":mat:namespace:`pkg <pkg>`, :mat:namespace:`pkg.sub <pkg.sub>`"
+                "See also :mat:namespace:`Disk.sub <Disk.sub>`, ``pkg``, ``PKG``, "
+                ":mat:namespace:`pkg.sub <pkg.sub>`, "
+                ":mat:namespace:`PKG.SUB <pkg.sub>`"
             ],
         ),
         (
