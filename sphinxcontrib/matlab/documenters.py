@@ -863,6 +863,7 @@ class MatDocumenter(Documenter):
         after = list(self.process_doc([list(before)]))
         origin = self._origin(follow(before, rendered.line_of, after))
         source = origin.source
+        domain.note_quiet_roles(self.env, source, rendered.quiet)
         for index, line in enumerate(after):
             self.add_line(line, source, origin.line(index) - 1)
 

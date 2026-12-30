@@ -164,7 +164,13 @@ itself is left out or not documented.
        a sidecar doc that would be shown inside itself: it is shown once. An
        auto directive given a file of another object type, or a member that its
        class only inherits: write the name in the warning, such as
-       ``Tank.drain`` for ``Boiler.drain``; and, printed with
+       ``Tank.drain`` for ``Boiler.drain``. A hand-written directive whose
+       name finds an object of another object type, such as
+       ``.. mat:class:: scale`` for a function: write the directive of that
+       object type, or the path that the warning gives for a member of the
+       class; to describe the object under another object type all the same,
+       such as a class folder without a ``classdef`` as a class, give
+       ``:reference:`` with its path. And, printed with
        ``ERROR:``, an auto directive with an option it does not have or a
        value the option refuses. See :doc:`../user-guide/auto-directives`.
    * - ``mat.not_found``

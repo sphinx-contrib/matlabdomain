@@ -141,6 +141,15 @@ Directive                      Describes
 A file type of another extension brings a directive for each kind of object
 it adds.
 
+A directive describes an object of its own object type only. When the name
+finds an object of another object type, such as ``.. mat:class:: scale`` for
+the function ``scale.m``, the directive describes nothing and warns
+``mat.directive``, as an auto directive does. ``mat:method`` and
+``mat:staticmethod`` take each other's objects, and so do ``mat:script`` and
+``mat:data``. Any directive takes a file whose object type is not known, an
+object that has no file, and, in the content of a class, a member that its
+file does not declare.
+
 .. code-block:: rst
 
    .. mat:function:: y = scale(x, [factor])
@@ -257,7 +266,9 @@ The options of every object directive:
    The path reference of the object, which starts with ``/``, or the MATLAB
    name of an object without a file. The signature then gives the MATLAB
    name that is shown; a signature that is the path reference itself means
-   the object has no MATLAB name.
+   the object has no MATLAB name. The directive describes the object that
+   ``:reference:`` names, whatever its object type: the auto directives write it for
+   the object they found, and it names the object outright.
 
 Some directives also take flags, options without a value that show a word
 before the name: ``mat:class`` takes ``:abstract:`` and ``:sealed:``,
@@ -474,12 +485,13 @@ a function in it                   ``Circle.util.f``
 =================================  ==========================================
 
 The object type of a role or directive does not choose between a member and a
-function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and so would
-``.. mat:method:: Circle.fit`` describe it. Write the path of the member, or
-``fit`` in the content of the class. Only ``:mat:namespace:`` is different,
-because a namespace has no path to write instead, and ``:mat:attr:`` and
-``:mat:const:`` for a property beside a method file of its name
-(:ref:`property-and-method-file`).
+function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and
+``.. mat:method:: Circle.fit`` finds it too, describes nothing, and warns that
+it is a function and that ``/Circle.m.fit`` names the method. Write the path of
+the member, or ``fit`` in the content of the class. Only ``:mat:namespace:`` is
+different, because a namespace has no path to write instead, and
+``:mat:attr:`` and ``:mat:const:`` for a property beside a method file of its
+name (:ref:`property-and-method-file`).
 
 The names mean the same after ``.. mat:namespace:: Circle``, where ``fit`` and
 ``area`` alone work too.
@@ -541,8 +553,9 @@ Written                                Finds
 A directive chooses in the same way: ``.. mat:attribute:: Tank.level`` describes
 the property, and ``.. mat:method:: Tank.level`` the method. When ``/+Tank/`` has
 a function ``level``, all of these names find that function
-(:ref:`class-and-namespace`), and the two paths find the members. So the paths
-always work.
+(:ref:`class-and-namespace`): a directive then describes nothing and warns,
+since the function is no property or method, and the warning gives the path to
+write. The two paths find the members, so the paths always work.
 
 The build warns ``mat.property_and_method``, because ``Tank.level`` alone is easy
 to misread. Rename one of the two, or keep both and add

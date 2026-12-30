@@ -44,9 +44,11 @@ from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import Changes, ProjectIndex, build, changes
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
+    DATA,
     FOLDER,
     METHOD,
     NAMESPACE,
+    SCRIPT,
     SIDECAR,
     STATIC_METHOD,
     Object,
@@ -121,6 +123,8 @@ _OWNER = "mat:owner"
 _SHORT = "mat:short"
 """Whether a role without a title starts with ``~``; not there with a title."""
 _QUIET = "mat:quiet"
+_QUIET_ROLES = "mat:quiet_roles"
+"""In ``env.temp_data``: the quiet roles of help text, by source and text."""
 
 _INHERITED = "mat:inherited"
 """The inherited member that the text finds, as an `_Inherited`; often not there."""
@@ -239,7 +243,8 @@ class Lookup:
     context : Context
         Where it stands, with the object types that its role finds.
     quiet : bool
-        Finding nothing gives no warning: a type in a field.
+        Finding nothing gives no warning: a type in a field, or a namespace
+        that "See also" links.
     file : PathReference or None
         The file in whose help text or content it stands.
     in_help : bool
@@ -395,10 +400,10 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     syntax = domain.file_types.syntax()
     index = of(env).index
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
+    in_help = _DOCSTRING_OF in (node.source or "")
     quiet = bool(node.get(_QUIET))
     alone = not names_owner(text, syntax)
     no_member = alone and (quiet or takes_no_member(accepts))
-    in_help = _DOCSTRING_OF in (node.source or "")
     inherited: _Inherited | None = node.get(_INHERITED)
     return Lookup(text, here, quiet, file, in_help, inherited, no_member)
 
@@ -425,6 +430,23 @@ def warning_at(
         With the file of ``source`` and the line.
     """
     return ProjectWarning(subtype, message, source_file(source), line)
+
+
+def note_quiet_roles(env: BuildEnvironment, source: str, roles: Iterable[str]) -> None:
+    """Note roles of help text that give no warning when they find nothing.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    source : str
+        The docutils source of the help text, as `help_source` gives it.
+    roles : iterable of str
+        The roles as written, such as the namespace links of "See also"
+        (`help_text.Rendered.quiet`).
+    """
+    quiet = cast(set[tuple[str, str]], env.temp_data.setdefault(_QUIET_ROLES, set()))
+    quiet.update((source, role) for role in roles)
 
 
 @contextmanager
@@ -1616,6 +1638,141 @@ _NO_MEMBER = (
     "{name!r} is no member of {owner}, in whose content it stands; write one of its "
     "members"
 )
+# The object types that a directive takes for one another: a method and a static
+# method, a script and data.
+_TAKEN_AS: dict[ObjectType, ObjectType] = {STATIC_METHOD: METHOD, DATA: SCRIPT}
+_OTHER_TYPE = (
+    "mat:{directive} cannot document {reference}, whose object type is {label}, "
+    "not {labels}"
+)
+_OTHER_TYPE_ADVICE = "; for the member {key} of {owner}, write {write}"
+
+
+def _taken_types(object_type: ObjectType) -> tuple[ObjectType, ...]:
+    """Return the object types that a directive of this type describes.
+
+    Parameters
+    ----------
+    object_type : ObjectType
+        The object type of the directive.
+
+    Returns
+    -------
+    tuple of ObjectType
+        The type itself first, then those that it takes for one another: a
+        method and a static method, a script and data.
+    """
+    taken = _TAKEN_AS.get(object_type, object_type)
+    others = (each for each, taken_as in _TAKEN_AS.items() if taken_as == taken)
+    return tuple(dict.fromkeys((object_type, taken, *others)))
+
+
+def _other_type(
+    directive: ObjectType, reference: PathReference, found: ObjectType
+) -> str:
+    """Return the message for a directive that finds another object type.
+
+    Parameters
+    ----------
+    directive : ObjectType
+        The object type of the directive.
+    reference : PathReference
+        The object found.
+    found : ObjectType
+        Its object type.
+
+    Returns
+    -------
+    str
+        ``mat:<directive> cannot document <reference>, whose object type is
+        <label>, not <labels>``, the labels of `_taken_types`.
+    """
+    labels = " or ".join(each.label for each in _taken_types(directive))
+    return _OTHER_TYPE.format(
+        directive=directive.name, reference=reference, label=found.label, labels=labels
+    )
+
+
+def _member_type(env: BuildEnvironment, reference: PathReference) -> ObjectType | None:
+    """Return the object type of a member that `find_member` finds.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A member reference.
+
+    Returns
+    -------
+    ObjectType or None
+        `None` for a member that no file declares, and for one whose type is
+        not known.
+    """
+    member = find_member(env, reference)
+    return None if member is None else member.object_type
+
+
+def _type_advice(
+    env: BuildEnvironment, directive: ObjectType, text: str, here: Context
+) -> str:
+    """Return what to write for the member that an object of another type hides.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    directive : ObjectType
+        The object type of the directive.
+    text : str
+        Its argument, which found an object of another object type.
+    here : Context
+        Where the text stands.
+
+    Returns
+    -------
+    str
+        ``; for the member <key> of <class>, write <text>``, when the text
+        before the last dot finds a class with a member of the key after it,
+        of an object type that the directive takes (`_taken_types`). A name
+        without a dot stands for the current namespace, then the name. Such as
+        ``/Cls.m.f`` for the constant ``f`` of the class ``Cls`` beside a
+        function ``f`` of the namespace ``Cls``. An inherited member whose
+        path under the class is another member's is named by the class that
+        declares it, as `name_of_declared` names it where the text stands.
+        ``""`` for a path, and when there is none.
+    """
+    owner_text, dot, key = text.rpartition(".")
+    if is_path(text) or not (dot or here.namespace):
+        return ""
+    # The current namespace, written in full; the name is still read from here.
+    at = here
+    if not dot:
+        owner_text, at = here.namespace or "", replace(here, namespace=None)
+    owner = _object_of(look_up(env, owner_text, at))
+    entry = None if owner is None or owner.member is not None else owner.entry
+    if (
+        entry is None
+        or entry.object_type is None
+        or not entry.object_type.has_members
+        or not entry.member_separator
+    ):
+        return ""
+    project = of(env)
+    table = project.index.names(project.file_types)
+    known = members_of(env)(entry.reference)
+    member = member_found(table, entry, key, known, method=directive != ATTRIBUTE)
+    found_type = _member_type(env, member.reference)
+    if found_type is None or found_type not in _taken_types(directive):
+        return ""
+    # A path finds its member from anywhere; name_of_declared gives a name
+    # only when it finds the member.
+    write = str(member.reference)
+    if member.inherited is not None and member.inherited.beside:
+        write = name_of_declared(env, member, here)
+    return _OTHER_TYPE_ADVICE.format(key=key, owner=entry.matlab_name, write=write)
+
+
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
     "name, or a path from the current folder that starts with ./"
@@ -2027,6 +2184,7 @@ class ObjectDirective(_Description):
             found = self._member_at(text, owner)
             if found is None:
                 self._refuse_member(text, owner)
+            self._check_type(found[0], self._member_type(found[0]))
             return self._member_of(owner, *found)
         if owner.matlab_name is not None:
             name = f"{owner.matlab_name}{owner.separator}"
@@ -2064,6 +2222,7 @@ class ObjectDirective(_Description):
             return self._member_of(owner, reference, key)
         method = self._type() != ATTRIBUTE
         found = member_found(table, entry, key, known, method=method)
+        self._check_type(found.reference, self._member_type(found.reference))
         if found.inherited is not None and found.inherited.beside:
             described = self._member_of(owner, reference, key)
             return replace(described, addressed=False)
@@ -2144,9 +2303,15 @@ class ObjectDirective(_Description):
             and result.other is not None
             and result.other.entry.reference.file is not None
         ):
-            # A file whose object type is not known.
+            # An object of a file, of an object type that the lookup does not
+            # take: a file whose object type is not known, or, for
+            # mat:attribute, a method, which _check_type refuses.
             result = result.other
         if isinstance(result, Found):
+            found_type = result.entry.object_type
+            if result.member is not None:
+                found_type = self._member_type(result.reference)
+            self._check_type(result.reference, found_type, text, here)
             if message := shadowed_message(self.env, text, result, here, file):
                 _warn_at("shadowed", message, self._location())
             entry = result.entry
@@ -2169,6 +2334,30 @@ class ObjectDirective(_Description):
         if message:
             self._refuse(text, message)
         return self._without_file(text, here)
+
+    def _member_type(self, reference: PathReference) -> ObjectType | None:
+        return _member_type(self.env, reference)
+
+    def _check_type(
+        self,
+        reference: PathReference,
+        object_type: ObjectType | None,
+        text: str | None = None,
+        here: Context | None = None,
+    ) -> None:
+        """Refuse an object of an object type that the directive does not take.
+
+        Any directive takes an object whose object type is not known. With the text
+        and where it stands, the message says what to write for a member of
+        an object type the directive takes that the class before the last dot
+        has.
+        """
+        if object_type is None or object_type in _taken_types(self._type()):
+            return
+        message = _other_type(self._type(), reference, object_type)
+        if text is not None and here is not None:
+            message += _type_advice(self.env, self._type(), text, here)
+        self._refuse(text or str(reference), message, "directive")
 
     def _in_namespace(self, text: str, entry: Entry, here: Context) -> bool:
         """Whether a text that finds no member of a file is a name in a namespace.
@@ -2526,6 +2715,9 @@ class _MatXRefRole(XRefRole):
         """Read the target, store the context, and make the shown text."""
         target = _LINE_BREAK.sub(" ", target.removeprefix("~")).strip()
         refnode.attributes.update(env.ref_context)
+        quiet: set[tuple[str, str]] = env.temp_data.get(_QUIET_ROLES) or set()
+        if (refnode.source, self.rawtext) in quiet:
+            refnode[_QUIET] = True
         if has_explicit_title:
             return title, target
         title = _LINE_BREAK.sub(" ", title)

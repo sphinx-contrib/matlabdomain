@@ -937,7 +937,8 @@ TWIN_CODE = {
     "a/helper.m": "function helper\nend\n",
     "b/helper.m": "function helper\nend\n",
     "c/Helper.m": "function Helper\nend\n",
-    # A file without a MATLAB name: what is in its content has none either.
+    # A file without a MATLAB name: what is in its content has none either. A
+    # function, which the page describes as a class by its :reference:.
     "geom/Circle-2.m": "function Circle\nend\n",
 }
 TWIN_PAGE = """\
@@ -949,6 +950,7 @@ Title
 .. mat:function:: /b/helper.m
 .. mat:function:: /c/Helper.m
 .. mat:class:: /geom/Circle-2.m
+   :reference: /geom/Circle-2.m
 
    .. mat:attribute:: Area
    .. mat:method:: area

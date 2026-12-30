@@ -55,7 +55,8 @@ A namespace off the search path is found by its name
    ``:mat:namespace:`geom``` links the description of a namespace whose
    folders all lie off the search path, and so does ``:mat:obj:`geom```. MATLAB
    does not know that name. A namespace has no path that a page could write
-   instead.
+   instead. In help text it stays text, as in ``help``: "See also" links a
+   namespace only when the search path brings one of its folders.
 
 "See also" does not choose between two names that differ in letter case
    ``help`` finds a name without regard to letter case, and so does "See also"
@@ -63,11 +64,19 @@ A namespace off the search path is found by its name
    ``low.m``, ``LOW`` stays text, where ``help`` links one of the two. Nothing in
    the text says which one its author meant.
 
-"See also" does not link a namespace
-   ``help`` finds a namespace that a "See also" line names, such as ``geom`` or
-   ``geom.util``, and shows its contents. In help text the name stays text, also
-   when a page describes the namespace: the lookup of help text finds files and
-   their members only. On a page, write ``:mat:namespace:`geom.util```.
+"See also" does not link a plain folder
+   ``help`` links a plain folder on the search path that a "See also" line
+   names, ``tools`` or ``tools/``, and shows its contents. In help text it
+   stays text: a folder has no MATLAB name, and a description of the folder is
+   not what ``help`` shows. On a page, write ``:mat:folder:`/tools/```.
+
+"See also" does not link a namespace by its folder or from inside it
+   ``help`` links ``+geom`` and ``+geom/+util`` to the namespace that the
+   folder holds, and in the help of ``geom.area`` it links ``tools`` to the
+   namespace ``geom.tools``. In help text all three stay text: "See also"
+   links a namespace only by its full name, with a dot. Write
+   ``geom.util`` or ``geom.tools``. A name without a dot, such as ``geom``,
+   is text in ``help`` too; on a page, write ``:mat:namespace:`geom```.
 
 A path on a page starts with ``/``, ``./`` or ``../``
    ``help tools/scale`` finds ``/tools/scale.m`` in MATLAB. On a page
@@ -158,7 +167,9 @@ A class folder without a ``classdef``
    MATLAB takes an ``@Shape`` folder without a ``classdef`` file as a class
    written the old way. Here it is no class: its files are documented as
    functions, ``Shape`` and ``Shape.area``. What such a class holds is
-   decided when its code runs, and the extension runs none.
+   decided when its code runs, and the extension runs none. To describe it as
+   a class by hand, write ``.. mat:class:: Shape`` with
+   ``:reference: /@Shape/Shape.m``, and its methods in the content.
 
 The name of a method in a file of its own
    ``/@Shape/area.m`` has the name ``Shape.area``, like every method of the
@@ -213,7 +224,8 @@ What kind of file it is
 A help-only file beside a P-file
    A ``.m`` file with comments alone beside a ``.p`` file of its name is
    documented as a function, also when the P-file holds a class or a script.
-   The extension cannot read P-code, so it cannot tell.
+   The extension cannot read P-code, so it cannot tell. To describe a class
+   by hand, write ``.. mat:class:: Secret`` with ``:reference: /Secret.m``.
 
 Files that MATLAB reads by name are not checked
    ``Contents.m``, ``startup.m`` and the others give no warning, not even one

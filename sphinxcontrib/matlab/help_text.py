@@ -19,8 +19,8 @@ from collections.abc import Callable, Collection, Iterator, Sequence
 from dataclasses import dataclass
 from enum import Enum
 
-from sphinxcontrib.matlab.model import Object, ObjectType
-from sphinxcontrib.matlab.naming import PathReference, is_path
+from sphinxcontrib.matlab.model import NAMESPACE, Object, ObjectType
+from sphinxcontrib.matlab.naming import PathReference, is_path, namespace_name
 from sphinxcontrib.matlab.resolution import (
     Context,
     Found,
@@ -141,12 +141,16 @@ class Rendered:
         The names that find a file by the search path, and those that find
         nothing, once each, in the order of the text. The object's own name is
         none of them.
+    quiet : tuple of str
+        The roles that "See also" made for a namespace, as written: one that
+        finds nothing is text without a warning.
     """
 
     lines: tuple[str, ...]
     line_of: tuple[int | None, ...]
     looked_up: bool = False
     used: tuple[Used, ...] = ()
+    quiet: tuple[str, ...] = ()
 
 
 # --- Steps 1 and 2: lines and indentation -----------------------------------
@@ -567,14 +571,19 @@ class _Linker:
         self.markup = markup
         self.looked_up = False
         self.used: dict[str, tuple[int, Found | None, bool]] = {}
+        self.quiet: list[str] = []
         self._resolved: dict[tuple[str, bool], tuple[Found | None, bool]] = {}
 
     # What a name links to.
 
     def _look_up(
-        self, written: str, *, fold: bool = False
+        self, written: str, *, fold: bool = False, see_also: bool = False
     ) -> tuple[Found | None, bool]:
-        """Return what a text finds, and whether it is an object to link."""
+        """Return what a text finds, and whether it is an object to link.
+
+        In "See also" a namespace object of a name with a dot is one, as ``help``
+        shows its contents; ``help`` links no name without a dot to a namespace.
+        """
         self.looked_up = True
         context = self.context
         result = resolve(
@@ -582,7 +591,21 @@ class _Linker:
         )
         if isinstance(result, Found):
             return result, True
-        return result.other, False
+        other = result.other
+        if other is None or other.entry.object_type != NAMESPACE:
+            return other, False
+        return other, see_also and "." in written and self._searched(other)
+
+    def _searched(self, namespace: Found) -> bool:
+        """Whether a folder of the search path brings a folder of the namespace.
+
+        ``help`` links no namespace off the search path.
+        """
+        rows = self.names.named(namespace.entry.matlab_name or "")
+        lookup = self.context.lookup
+        return any(
+            self.names.place(row, lookup) is not None for row in rows if row.is_folder
+        )
 
     def _resolve(self, text: str, *, see_also: bool) -> tuple[Found | None, bool]:
         """Return what a name of the help text finds, and whether to link it."""
@@ -590,7 +613,7 @@ class _Linker:
         if key not in self._resolved:
             found: tuple[Found | None, bool] = None, False
             for written, fold in _tries(text, see_also):
-                found = self._look_up(written, fold=fold)
+                found = self._look_up(written, fold=fold, see_also=see_also)
                 if found[0] is not None:
                     break
             self._resolved[key] = found
@@ -647,7 +670,9 @@ class _Linker:
         if target.reference == self.context.reference:
             return None
         text = f"{name}()" if self._parentheses(target) else name
-        return link_role(target.object_type.role, text, str(target.reference))
+        # A namespace is written by its MATLAB name.
+        written = namespace_name(target.reference) or str(target.reference)
+        return link_role(target.object_type.role, text, written)
 
     # Step 3: "See also".
 
@@ -702,6 +727,9 @@ class _Linker:
         name = entry.removesuffix("()")
         target = self._target(name, index, see_also=True)
         link = None if target is None else self._link(target, name)
+        if target is not None and link is not None and target.object_type == NAMESPACE:
+            # A page may describe the namespace or not.
+            self.quiet.append(link)
         return _Piece(link or f"``{entry}``", _Kind.MADE)
 
     # Step 4: the member lists of a class.
@@ -882,6 +910,7 @@ def render(
             Used(name, line_of[index], found, see_also)
             for name, (index, found, see_also) in used
         ),
+        tuple(linker.quiet),
     )
 
 

@@ -52,7 +52,7 @@ class HelpContext:
 ```
 
 - `reference`: the **path reference** of the object whose help text it is. A name that finds this object is not linked.
-- `lookup`: the `resolution.Context` every name is looked up with. It is `index.text_context` of the object's file, so a name finds from there what MATLAB finds when it runs the code of the file. The documenter sets `current_class` to the file of the class when the object is a class or a **member** of one, and `accepts` to the object types of the file types, so the name of a folder or a namespace is not linked.
+- `lookup`: the `resolution.Context` every name is looked up with. It is `index.text_context` of the object's file, so a name finds from there what MATLAB finds when it runs the code of the file. The documenter sets `current_class` to the file of the class when the object is a class or a **member** of one, and `accepts` to the object types of the file types, so the name of a folder or a namespace finds an object that it does not accept: only "See also" links a namespace object (below).
 - `member`: gives the parsed member with that reference, or `None` when its class has no such member. Which members a class has is the documenter's: they include those it inherits, whatever the settings. With `member=None` no member is linked. A call can parse a file, so the documenter notes the file of every reference asked for as rendered.
 - `members`: gives a lookup the member keys of a file, as `resolution.resolve` takes them. With `None` a file is taken to have every member.
 
@@ -76,6 +76,7 @@ class Rendered:
     line_of: tuple[int | None, ...]
     looked_up: bool = False
     used: tuple[Used, ...] = ()
+    quiet: tuple[str, ...] = ()
 
 
 def render(
@@ -89,6 +90,8 @@ def link_role(role: str, text: str, target: str) -> str: ...
 `names` is the name table of the project (`ProjectIndex.names`). `lines` are the reST lines; `line_of[i]` is the line of the file that `lines[i]` came from, or `None` when `help.line` is `None`. `looked_up` says whether a name was looked up; the documenter then calls `page_records.note_lookup`.
 
 `used` holds the names for which the documenter may warn about the **search path**: each name that found a file by it (`Found.by_name`), or that found nothing, where `found` is `None`. Each name stands there once, with the first line that has it, in the order of the text. The object's own name is none of them. `see_also` says that the name is an entry of "See also"; `readings` are then the MATLAB names it was looked up as (`K.run` for `K/run`), each with whether letter case was left out of account. For another name it is the name alone. The documenter gives `mat.shadowed` and `mat.off_path` for them, with the words of `domain`.
+
+`quiet` holds the roles that step 3 wrote for a namespace, as written. Whether a page describes the namespace is known only when the link is made, so the documenter hands them to `domain.note_quiet_roles`: such a role that finds nothing is text without a warning, also under `-n`. A role that the help text itself writes is not among them.
 
 `render` takes five steps, in this order. The first two clean the text and fix the line numbers; the last three link names, and only when `auto_link` asks for it.
 
@@ -118,7 +121,7 @@ See also scale, nothing                    ->  See also :mat:func:`scale() </too
 
 ### What a name links to
 
-A name finds what `resolution.resolve` finds for it with `context.lookup` and `context.members`: the object that MATLAB finds from the code of the file. So it finds one object, also where several files have the name, and that object is linked: a file with an object type, or a member for which `context.member(found.reference)` gives an object. An object that `context.lookup` does not accept, such as a folder or a **namespace object**, is no link.
+A name finds what `resolution.resolve` finds for it with `context.lookup` and `context.members`: the object that MATLAB finds from the code of the file. So it finds one object, also where several files have the name, and that object is linked: a file with an object type, or a member for which `context.member(found.reference)` gives an object. An object that `context.lookup` does not accept, such as a folder or a **namespace object**, is no link, but for an entry of "See also": there a namespace object is linked, as `help` shows the contents of a namespace (`tests/matlab_runs/matlab-checks-20.md`, section 5), when the text that found it has a dot. `help` links no namespace by a name without a dot, `geom`, and takes `PLOT` beside a namespace `plot` for MATLAB's function (`tests/matlab_runs/matlab-checks-28.md`, section 1), so such an entry stays text. So does a namespace none of whose folders the search path brings (`NameTable.place` of each of its folders with `context.lookup` is `None`), as `help` does not find it there (section 1), though a role finds it. It is what the lookup finds when no file and no member has the name: a member `sub` of the class `Cls` comes before the namespace `Cls.sub`, as MATLAB runs a static method, a constant or an enumeration member before a nested namespace of its name (section 1; it was not run with an ordinary method or a property), and `Cls` is the class. A plain folder is no link in "See also" either, also when an entry finds it: `tools/` finds `/tools/` as the path of step 2, since the path reference of a folder ends in `/`, and `tools` finds no folder. `help` links both (`tests/matlab_runs/matlab-checks-28.md`, section 1), a difference that the page of differences lists. No namespace is linked elsewhere in the text.
 
 An entry of "See also" (step 3) may be written in more ways, as in MATLAB's `help`. The first of these that finds something decides:
 
@@ -132,6 +135,7 @@ Step 4 uses the members of the current class only: `lookup.current_class` is set
 The link is `` :mat:<role>:`<text> <<reference>>` ``:
 
 - The role is the `ObjectType.role` of the object found, never a typed-in name.
+- The reference of a namespace object is its MATLAB name, `` :mat:namespace:`geom.sub <geom.sub>` ``, as a namespace is written. Whether the link goes to the namespace's description or to that of its folder, and that it stays text when a page describes neither, is the domain's, as for the role.
 - `()` follows the text when that type's `parentheses` and `options.parentheses` are both true.
 - The reference is written as it is. In the text a backslash, a backquote and `<` are escaped with a backslash, and in the reference a backslash and a backquote, so the role reads back the text and the reference as they are.
 - Where a link or a literal touches text that docutils does not allow beside inline markup, `\ ` is put between them. Before it, docutils allows white space, one of `- : / ' " < ( [ {` and a character of the Unicode categories Ps, Pi, Pf, Pd and Po; after it, white space, one of `- . , : ; ! ? \ / ' " ) ] } >` and a character of Pe, Pi, Pf, Pd and Po.

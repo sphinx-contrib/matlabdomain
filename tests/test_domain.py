@@ -8,9 +8,11 @@ test suite, whose member separator is ``/``.
 """
 
 import inspect
+import io
 import os
 import re
 import sys
+import zipfile
 from dataclasses import replace
 from pathlib import Path
 
@@ -95,7 +97,10 @@ def write(source: Path, pages: dict[str, str], conf: str = "", files=None) -> No
     for name, text in (PROJECT if files is None else files).items():
         target = source / "code" / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(text, encoding="utf-8")
+        if isinstance(text, bytes):
+            target.write_bytes(text)
+        else:
+            target.write_text(text, encoding="utf-8")
     for name, text in pages.items():
         (source / f"{name}.rst").write_text(text, encoding="utf-8")
     (source / "conf.py").write_text(
@@ -361,7 +366,8 @@ SIGNATURES = [
     ),
     # A member is no owner: in its content, a member directive looks its name up.
     (
-        ".. mat:gadget:: /gizmo.toy/Group/Gain\n   :no-index:\n\n   .. mat:part:: Lid",
+        ".. mat:gadget:: gizmo/Group/Gain\n   :no-index:\n"
+        "   :reference: /gizmo.toy/Group/Gain\n\n   .. mat:part:: Lid",
         ["- gizmo/Group/Gain", "mat-Lid Lid"],
     ),
     # Quotation marks are no part of the notation.
@@ -651,14 +657,14 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
         f"SRC/index.rst:72: {prefix} '(x)' {no_path}",
         f"SRC/index.rst:87: {prefix} 'bad/' is no member of /tools/bad-class.m, in "
         "whose content it stands; write one of its members [mat.directive]",
-        f"SRC/index.rst:99: {prefix} '../../x' {NO_FILE}",
-        f"SRC/index.rst:100: {prefix} './no-name.m' {NO_FILE}",
-        f"SRC/index.rst:102: {prefix} '/alpha.m (x)' {no_path}",
-        f"SRC/index.rst:105: {prefix} '\"/quoted.m\"' {no_path}",
-        f"SRC/index.rst:112: {prefix} 'Manual5(x' {no_path}",
-        f"SRC/index.rst:118: {prefix} 'Manual8(s = \")' {no_path}",
-        f"SRC/index.rst:120: {prefix} '/tools (old)/' {NO_FILE}",
-        f"SRC/index.rst:129: {prefix} 'two words' is no member of "
+        f"SRC/index.rst:100: {prefix} '../../x' {NO_FILE}",
+        f"SRC/index.rst:101: {prefix} './no-name.m' {NO_FILE}",
+        f"SRC/index.rst:103: {prefix} '/alpha.m (x)' {no_path}",
+        f"SRC/index.rst:106: {prefix} '\"/quoted.m\"' {no_path}",
+        f"SRC/index.rst:113: {prefix} 'Manual5(x' {no_path}",
+        f"SRC/index.rst:119: {prefix} 'Manual8(s = \")' {no_path}",
+        f"SRC/index.rst:121: {prefix} '/tools (old)/' {NO_FILE}",
+        f"SRC/index.rst:130: {prefix} 'two words' is no member of "
         "/tools/bad-class.m, in whose content it stands; write one of its members "
         "[mat.directive]",
         *(
@@ -666,31 +672,31 @@ def test_a_signature_shows_its_object(make_app, tmp_path):
             "/+geom/Circle.m, in whose content it stands; write one of its "
             f"members, or write {instead} outside the content [mat.directive]"
             for line, path, instead in (
-                (137, "/tools/scale.m", "scale"),
-                (139, "/tools/bad-class.m.run", "/tools/bad-class.m.run"),
+                (138, "/tools/scale.m", "scale"),
+                (140, "/tools/bad-class.m.run", "/tools/bad-class.m.run"),
             )
         ),
-        f"SRC/index.rst:157: {prefix} 'nowhere/x.m' finds nothing: {_NO_NAME} "
+        f"SRC/index.rst:158: {prefix} 'nowhere/x.m' finds nothing: {_NO_NAME} "
         "[mat.not_found]",
         *(
             f"SRC/index.rst:{line}: {prefix} '{name}' finds nothing: "
             "/+geom/Circle.m has no member extra; to describe a member that the file "
             "does not declare, write extra in the content of its class [mat.not_found]"
             for line, name in (
-                (159, "/+geom/Circle.m.extra"),
-                (161, "geom.Circle.extra"),
+                (160, "/+geom/Circle.m.extra"),
+                (162, "geom.Circle.extra"),
             )
         ),
-        f"SRC/index.rst:168: {prefix} 'scale.m' finds nothing: {_NO_NAME}; write "
+        f"SRC/index.rst:169: {prefix} 'scale.m' finds nothing: {_NO_NAME}; write "
         "scale [mat.not_found]",
-        f"SRC/index.rst:170: {prefix} '/tools/scale.m.extra' finds nothing: "
+        f"SRC/index.rst:171: {prefix} '/tools/scale.m.extra' finds nothing: "
         "/tools/scale.m has no member extra [mat.not_found]",
-        f"SRC/index.rst:179: {prefix} '/excluded/hidden.m' names /excluded/hidden.m, "
+        f"SRC/index.rst:180: {prefix} '/excluded/hidden.m' names /excluded/hidden.m, "
         "which matlab_src_exclude_patterns leaves out of the project "
         "[mat.not_found]",
-        f"SRC/index.rst:181: {prefix} '/nowhere.m' {NO_FILE}",
-        f"SRC/index.rst:192: {prefix} '.leading' {no_path}",
-        f"SRC/index.rst:197: {prefix} '../../../above.m' is no member of "
+        f"SRC/index.rst:182: {prefix} '/nowhere.m' {NO_FILE}",
+        f"SRC/index.rst:193: {prefix} '.leading' {no_path}",
+        f"SRC/index.rst:198: {prefix} '../../../above.m' is no member of "
         "/+geom/Circle.m, in whose content it stands; write one of its members "
         "[mat.directive]",
         f"SRC/index.rst:11: {prefix} {duplicate} /+geom/Circle.m.area, other instance "
@@ -1102,8 +1108,9 @@ NEAR_FILES = {
 NEAR_DESCRIBED = "Title\n=====\n\n" + "\n".join(
     [
         *(
-            f".. mat:function:: /{name}"
-            for name in NEAR_FILES
+            f".. mat:{'script' if text.startswith(('disp', '%')) else 'function'}:: "
+            f"/{name}"
+            for name, text in NEAR_FILES.items()
             if not name.startswith("@C")
         ),
         ".. mat:folder:: /tools/",
@@ -1146,7 +1153,14 @@ NEAR = [
 
 def test_a_near_miss_is_told_what_to_write(make_app, tmp_path):
     """Written by hand, in an auto directive and in a role; the hint finds it."""
-    directive_of = {"/tools/": "folder", "a.b": "namespace"}
+    # A hint is pasted into a directive that takes its object type.
+    directive_of = {
+        "/tools/": "folder",
+        "a.b": "namespace",
+        "C": "class",
+        "/startup.m": "script",
+        "/tools/Contents.m": "script",
+    }
     written = pasted = "Title\n=====\n\n"
     for current, text, _, hints in NEAR:
         where = f".. mat:currentfolder:: {current}\n\n"
@@ -1184,13 +1198,27 @@ def test_a_near_miss_is_told_what_to_write(make_app, tmp_path):
     assert [each for each in items(app, "pasted") if each.endswith("-> -")] == []
 
 
+def _app() -> bytes:
+    """Return the bytes of an App Designer app: a zip container."""
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, "w") as archive:
+        archive.writestr("metadata/appMetadata.xml", "<metadata/>")
+    return data.getvalue()
+
+
 TWINS = {
     # A file and a namespace of one name.
     "geom.m": FUNCTION.format(name="geom"),
     "+geom/g.m": FUNCTION.format(name="g"),
     "+geom/Cls.m": "classdef Cls\nend\n",
-    "Cls.m": "classdef Cls\nmethods\nfunction obj = Cls()\nend\n"
-    "function run(obj)\nend\nend\nend\n",
+    # Cls has a member of each object type; its namespace has a function c.
+    "Cls.m": "classdef Cls\nproperties (Constant)\nc = 1\nend\nevents\nEv\nend\n"
+    "methods\nfunction obj = Cls()\nend\nfunction run(obj)\nend\nend\n"
+    "methods (Static)\nfunction s()\nend\nend\nend\n",
+    "+Cls/c.m": FUNCTION.format(name="c"),
+    "tools/setup_path.m": "% SETUP_PATH Set the path.\nx = 1;\n",
+    "Viewer.mlapp": _app(),
+    "broken.toy": "not a gadget\n",
     "+Cls/Sub.m": "classdef Sub\nmethods\nfunction run(obj)\nend\nend\nend\n",
     "@C/C.m": "classdef C\nmethods\nfunction a(obj)\nend\nend\nend\n",
     "@C/b.m": FUNCTION.format(name="b"),
@@ -1213,8 +1241,15 @@ TWINS = {
     "+Bad/j.m": FUNCTION.format(name="j"),
     # Boiler has the property, and inherits the method and drain.
     "Tank.m": "classdef Tank\nmethods\nfunction level(t)\nend\n"
-    "function drain(t)\nend\nend\nend\n",
-    "Boiler.m": "classdef Boiler < Tank\nproperties\nlevel\nend\nend\n",
+    "function drain(t)\nend\nfunction vent(t)\nend\nend\nend\n",
+    "Boiler.m": "classdef Boiler < Tank\nproperties\nlevel\nvent\nend\nend\n",
+    "+Boiler/vent.m": FUNCTION.format(name="vent"),
+    # In the namespace Boiler, Tank.vent names this class, which has no vent.
+    "+Boiler/Tank.m": "classdef Tank\nend\n",
+    # Pot has a property level and inherits the method level; its namespace
+    # has a function level.
+    "Pot.m": "classdef Pot < Tank\nproperties\nlevel\nend\nend\n",
+    "+Pot/level.m": FUNCTION.format(name="level"),
     # Two files of one class, beside its namespace.
     "v1/Two.m": "classdef Two\nend\n",
     "v2/Two.m": "classdef Two\nend\n",
@@ -1666,12 +1701,192 @@ PLACES = [
 ]
 
 
+# A hand-written directive that finds an object of another object type describes
+# nothing and warns, as an auto directive does (E80): each of the nine, by name,
+# by path and in the content of Cls. The directive, the object types it takes,
+# then the name, what it finds and its type, then the key in Cls, its member and
+# its type.
+NAMED_SCRIPT = ("setup_path", "/tools/setup_path.m", "script")
+NAMED_F = ("f", "/tools/f.m", "function")
+NAMED_RUN = ("Cls.run", "/Cls.m.run", "method")
+MEMBER_C = ("c", "/Cls.m.c", "attribute")
+OTHER_TYPES = [
+    ("function", "function", NAMED_SCRIPT, ("run", "/Cls.m.run", "method")),
+    ("class", "class", NAMED_F, ("run", "/Cls.m.run", "method")),
+    ("script", "script or data", NAMED_F, ("run", "/Cls.m.run", "method")),
+    ("data", "data or script", NAMED_F, ("Ev", "/Cls.m.Ev", "event")),
+    ("application", "application", NAMED_F, ("s", "/Cls.m.s", "static method")),
+    ("method", "method or static method", NAMED_SCRIPT, MEMBER_C),
+    (
+        "staticmethod",
+        "static method or method",
+        ("Cls.c", "/+Cls/c.m", "function"),
+        ("Ev", "/Cls.m.Ev", "event"),
+    ),
+    ("attribute", "attribute", NAMED_RUN, ("run", "/Cls.m.run", "method")),
+    ("event", "event", NAMED_RUN, MEMBER_C),
+]
+
+
+def _cannot(directive: str, found: str, label: str, labels: str) -> str:
+    return (
+        f"mat:{directive} cannot document {found}, whose object type is {label}, "
+        f"not {labels} [mat.directive]"
+    )
+
+
+PLACES += [
+    row
+    for directive, labels, (name, found, label), _member in OTHER_TYPES
+    for row in (
+        (
+            f".. mat:{directive}:: {text}\n",
+            [f"- {text}"],
+            [_cannot(directive, found, label, labels)],
+        )
+        for text in (name, found)
+    )
+] + [
+    (
+        f".. mat:class:: Cls\n\n   .. mat:{directive}:: {key}\n",
+        ["mat-/Cls.m class Cls", f"- {key}"],
+        [_cannot(directive, member, of_member, labels)],
+    )
+    for directive, labels, _named, (key, member, of_member) in OTHER_TYPES
+]
+PLACES += [
+    (
+        ".. mat:class:: Viewer\n",
+        ["- Viewer"],
+        [_cannot("class", "/Viewer.mlapp", "application", "class")],
+    ),
+    # What stands before the last dot is no class, so there is no member to name.
+    (
+        ".. mat:class:: geom.g\n",
+        ["- geom.g"],
+        [_cannot("class", "/+geom/g.m", "function", "class")],
+    ),
+    # The message says what to write for the member of the class, and that
+    # describes it. ZqT.fc runs the function of the namespace, not the constant:
+    # tests/matlab_runs/matlab-checks-20.md, section 1.
+    (
+        ".. mat:attribute:: Cls.c\n.. mat:attribute:: /Cls.m.c\n",
+        ["- Cls.c", "mat-/Cls.m.c Cls.c"],
+        [
+            _cannot("attribute", "/+Cls/c.m", "function", "attribute").replace(
+                " [", "; for the member c of Cls, write /Cls.m.c ["
+            )
+        ],
+    ),
+    # A name without a dot stands for the current namespace, then the name.
+    (
+        ".. mat:namespace:: Cls\n.. mat:attribute:: c\n",
+        ["mat-/+Cls namespace Cls", "- c"],
+        [
+            _cannot("attribute", "/+Cls/c.m", "function", "attribute").replace(
+                " [", "; for the member c of Cls, write /Cls.m.c ["
+            )
+        ],
+    ),
+    # An inherited member whose path under the class is that of a property is
+    # named by the class that declares it.
+    (
+        ".. mat:method:: Boiler.vent\n.. mat:method:: Tank.vent\n",
+        ["- Boiler.vent", "mat-/Tank.m.vent Tank.vent()"],
+        [
+            _cannot(
+                "method", "/+Boiler/vent.m", "function", "method or static method"
+            ).replace(" [", "; for the member vent of Boiler, write Tank.vent [")
+        ],
+    ),
+    # The name by the class that declares it is read in the current namespace,
+    # where Tank is /+Boiler/Tank.m, so the advice is the path.
+    (
+        ".. mat:namespace:: Boiler\n.. mat:method:: vent\n"
+        ".. mat:method:: /Tank.m.vent\n",
+        ["mat-/+Boiler namespace Boiler", "- vent", "mat-/Tank.m.vent Tank.vent()"],
+        [
+            _cannot(
+                "method", "/+Boiler/vent.m", "function", "method or static method"
+            ).replace(" [", "; for the member vent of Boiler, write /Tank.m.vent [")
+        ],
+    ),
+    # Of a property and an inherited method of one name, mat:attribute names
+    # the property.
+    (
+        ".. mat:attribute:: Pot.level\n",
+        ["- Pot.level"],
+        [
+            _cannot("attribute", "/+Pot/level.m", "function", "attribute").replace(
+                " [", "; for the member level of Pot, write /Pot.m.level ["
+            )
+        ],
+    ),
+    # A path names the object outright, so the message gives no advice.
+    (
+        ".. mat:method:: /Pot.m.level\n",
+        ["- /Pot.m.level"],
+        [_cannot("method", "/Pot.m.level", "attribute", "method or static method")],
+    ),
+    # A class without a member of the key: no member to name.
+    (
+        ".. mat:method:: Cls.Sub\n",
+        ["- Cls.Sub"],
+        [_cannot("method", "/+Cls/Sub.m", "class", "method or static method")],
+    ),
+    # A path in the content of the class is compared too.
+    (
+        ".. mat:class:: Cls\n\n   .. mat:attribute:: /Cls.m.run\n",
+        ["mat-/Cls.m class Cls", "- /Cls.m.run"],
+        [_cannot("attribute", "/Cls.m.run", "method", "attribute")],
+    ),
+    # A directive takes a method and a static method, a script and data, for one
+    # another.
+    (
+        ".. mat:method:: Cls.s\n.. mat:staticmethod:: Cls.run\n",
+        ["mat-/Cls.m.s Cls.s()", "mat-/Cls.m.run static Cls.run()"],
+        [],
+    ),
+    (
+        ".. mat:class:: Cls\n\n   .. mat:method:: s\n   .. mat:staticmethod:: run\n",
+        ["mat-/Cls.m class Cls", "mat-/Cls.m.s s()", "mat-/Cls.m.run static run()"],
+        [],
+    ),
+    (".. mat:script:: setup_path\n", ["mat-/tools/setup_path.m setup_path"], []),
+    (".. mat:data:: /tools/setup_path.m\n", ["mat-/tools/setup_path.m setup_path"], []),
+    # Any directive takes an object without a file, a member that the file does
+    # not declare, and a file whose object type is not known.
+    (
+        ".. mat:function:: Manual\n.. mat:attribute:: /broken.toy\n"
+        ".. mat:class:: Cls\n\n   .. mat:event:: nosuch\n",
+        [
+            "mat-Manual Manual()",
+            "mat-/broken.toy /broken.toy",
+            "mat-/Cls.m class Cls",
+            "mat-/Cls.m.nosuch nosuch",
+        ],
+        [],
+    ),
+    # The content of a refused class describes nothing, and warns no more.
+    (
+        ".. mat:class:: f\n\n   .. mat:method:: run\n",
+        ["- f", "- run"],
+        [_cannot("class", "/tools/f.m", "function", "class")],
+    ),
+]
+
+WITH_APPS = (
+    "from sphinxcontrib.matlab.filetypes.mlapp import MlappFileType\n"
+    "FILE_TYPES = FileTypes([MFileType(), Toy(), MlappFileType()])\n"
+)
+
+
 @pytest.mark.parametrize(("page", "shown", "warned"), PLACES)
 def test_where_a_directive_stands_decides_what_is_refused(
     make_app, tmp_path, page, shown, warned
 ):
     source = tmp_path / "docs"
-    write(source, {"index": f"Title\n=====\n\n{page}"}, files=TWINS)
+    write(source, {"index": f"Title\n=====\n\n{page}"}, WITH_APPS, files=TWINS)
     app = make_app("html", srcdir=source)
     app.build()
     assert signatures(app) == shown

@@ -262,19 +262,25 @@ def test_a_class_and_a_namespace_of_one_name(built, own, other, path):
         ("Cls.csub", f"{member}.csub", "attribute"),
         ("Cls.esub", f"{member}.esub", "attribute"),
         *((f"Cls.{n}.x", f"{space}/+{n}/x.m", "function") for n in _NESTED),
+        # A namespace that no member hides: "See also" links it too, as help
+        # shows its contents (section 5).
+        ("Cls.sub", "/+Cls/+sub", "namespace"),
     ]
     see_also = f"See also {', '.join(text for text, _, _ in finds)}."
     code = {
         f"{own}Cls.m": TWIN_CLASS,
         **{f"{other}+Cls/{f}.m": function(f) for f in _FUNCTIONS},
         **{f"{other}+Cls/{c}.m": f"classdef {c}\nend\n" for c in _CLASSES},
-        **{f"{other}+Cls/+{n}/x.m": function("x") for n in _NESTED},
+        **{f"{other}+Cls/+{n}/x.m": function("x") for n in (*_NESTED, "sub")},
         "zz_caller.m": function("zz_caller", see_also),
     }
     page = (
         f".. mat:autoclass:: {member}\n   :members:\n   :undoc-members:\n\n"
         ".. mat:autonamespace:: Cls\n   :members:\n   :undoc-members:\n\n"
-        + "".join(f".. mat:autonamespace:: Cls.{n}\n   :members:\n\n" for n in _NESTED)
+        + "".join(
+            f".. mat:autonamespace:: Cls.{n}\n   :members:\n\n"
+            for n in (*_NESTED, "sub")
+        )
         + ".. mat:autofunction:: /zz_caller.m\n\n.. mat:currentfolder:: None\n"
         + bullets(
             *(f":mat:obj:`{text}`" for text, _, _ in finds),
@@ -307,6 +313,66 @@ def test_a_class_and_a_namespace_of_one_name(built, own, other, path):
     auto = built(code, page, **settings)
     assert auto.anchors() == [target for _, target, _ in finds]
     assert auto.warnings == []
+
+
+# What a page describes of /+geom/ and /+geom/+sub/, and where "See also" leads.
+DESCRIBED = [
+    pytest.param(
+        ".. mat:namespace:: geom\n.. mat:namespace:: geom.sub\n",
+        {"geom.sub": "/+geom/+sub"},
+        id="namespace",
+    ),
+    pytest.param(
+        ".. mat:folder:: /+geom/\n.. mat:folder:: /+geom/+sub/\n",
+        {"geom.sub": "/+geom/+sub/"},
+        id="folder",
+    ),
+    pytest.param(
+        ".. mat:folder:: /+geom/+sub/\n.. mat:folder:: /tools/+geom/+sub/\n",
+        {},
+        id="both-folders",
+    ),
+    pytest.param("", {}, id="nothing"),
+]
+
+
+@pytest.mark.parametrize(("described", "linked"), DESCRIBED)
+def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
+    """A namespace without a class, ``matlab-checks-20.md`` section 5.
+
+    ``geom`` stays text, as ``help`` links no namespace by a name without a dot
+    (``matlab-checks-28.md``, section 1). A namespace elsewhere in the text stays
+    text. A plain folder stays text, also as ``tools/``, which finds it, where
+    ``help`` links it (``matlab-checks-28.md``, section 1). A namespace that
+    stays text gives no warning under ``-n``; a role that the help text writes
+    for it warns, as on a page.
+    """
+    code = {
+        "+geom/g.m": function("g"),
+        "+geom/+sub/k.m": function("k"),
+        "tools/+geom/+sub/x.m": function("x"),
+        "tools/t.m": function("t"),
+        "use.m": function(
+            "use",
+            "Uses geom.sub.",
+            "Or :mat:namespace:`geom.sub`.",
+            "See also geom, geom.sub, tools, tools/.",
+        ),
+    }
+    page = f"{described}\n.. mat:autofunction:: /use.m\n"
+    result = built(code, page, path=("/", "/tools/"), nitpicky=True)
+    assert result.see_also() == linked
+    assert not any(
+        link.astext() == "geom.sub"
+        for paragraph in result.tree.findall(nodes.paragraph)
+        if paragraph.astext().startswith("Uses")
+        for link in paragraph.findall(nodes.reference)
+    )
+    assert result.warnings == []
+    warned = result.app.warning.getvalue()
+    # The role of line 6 warns; the entry of "See also", on line 8, does not.
+    found = re.findall(r":(\d+): WARNING: .*target not found: (\S+)", warned)
+    assert set(found) == (set() if linked else {("6", "geom.sub")})
 
 
 # --- A plain folder below a private folder ------------------------------------

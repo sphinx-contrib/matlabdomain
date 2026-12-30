@@ -145,8 +145,9 @@ through the inventories of intersphinx
   is named by its path. See :ref:`which-file-a-name-finds`.
 * A superclass and the names in help text are found the same way. A name that
   only a file off the search path has warns ``mat.off_path``. "See also" finds a
-  name without regard to letter case when no file has the exact name, and reads
-  ``geom.Circle/area`` as ``geom.Circle.area``, as ``help`` does.
+  name without regard to letter case when no file has the exact name, reads
+  ``geom.Circle/area`` as ``geom.Circle.area``, and links a namespace named
+  with a dot, such as ``geom.util``, as ``help`` does.
 * A name whose file no page describes stays text and warns ``mat.undescribed``
   when a page describes a file that it shadows. A build with ``-W`` fails for
   ``mat.off_path`` and ``mat.undescribed``. With :confval:`matlab_warn_shadowed`
@@ -181,6 +182,20 @@ through the inventories of intersphinx
   ``:reference: parser.parse``. Any
   other name that finds nothing, such as ``Manual`` or ``my-tool``, is
   described as before.
+* A hand-written directive describes nothing, and warns ``mat.directive``, for
+  an object of another object type, as an auto directive does:
+  ``.. mat:method:: Circle.fit`` for the function ``/+Circle/fit.m``, or
+  ``.. mat:class:: scale`` for a function. It described the object under the
+  wrong object type, without a warning; a build with ``-W`` now fails for it.
+  When a MATLAB name finds such an object where its class has a member of the
+  name that the directive takes, the warning says what to write, such as
+  ``/Circle.m.fit``, also for ``fit`` after ``.. mat:namespace:: Circle``; a
+  path names the object outright and gets no advice. ``mat:method`` and
+  ``mat:staticmethod`` take each other's objects, and so do ``mat:script`` and
+  ``mat:data``. To describe an object under another object type all the same,
+  such as a class folder without a ``classdef`` or a class in a P-file as a
+  class, give ``:reference:`` with its path: ``.. mat:class:: Shape`` with
+  ``:reference: /@Shape/Shape.m``.
 * A class ``/Circle.m`` and a namespace ``/+Circle/`` of one name can both be
   documented. ``Circle``, ``Circle.area`` and ``Circle.fit`` find what MATLAB
   finds, everywhere, and ``:mat:namespace:`Circle``` the namespace. See
