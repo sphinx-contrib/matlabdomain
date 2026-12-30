@@ -26,6 +26,7 @@ from sphinxcontrib.matlab.command import EXIT_OK, EXIT_PROBLEMS, EXIT_USAGE
 from sphinxcontrib.matlab.file_type_list import file_types
 from sphinxcontrib.matlab.filetype import FileTypeError
 from sphinxcontrib.matlab.quickstart import command, detect
+from sphinxcontrib.matlab.quickstart import report as report_module
 
 FUNCTION = "function y = f(x)\n% F Doubles x.\ny = 2 * x;\nend\n"
 
@@ -270,11 +271,33 @@ def test_the_napoleon_question(tmp_path, monkeypatch, capsys):
     assert conf(root)["napoleon_custom_sections"] == ["Gadgets"]
 
 
-def test_the_theme_of_a_large_project(root, monkeypatch, capsys):
-    monkeypatch.setattr(detect, "LARGE_PROJECT_FILES", 0)
+@pytest.mark.parametrize(
+    ("group", "most", "theme", "pages"),
+    [
+        # Five files of one folder are two API pages: the root page and that of
+        # Global.
+        pytest.param("namespace", 1, "shibuya", 2, id="above"),
+        pytest.param("namespace", 2, "furo", 2, id="at-the-limit-with-more-files"),
+        # Five folders are six pages by folder, and two by namespace.
+        pytest.param("folder", 5, "shibuya", 6, id="by-the-answer-folder"),
+    ],
+)
+def test_the_theme_by_the_number_of_api_pages(
+    root, monkeypatch, capsys, group, most, theme, pages
+):
+    # By folder, each of the four files is in a folder of its own.
+    folder = "{n}/" if group == "folder" else ""
+    files = {f"{folder.format(n=n)}g{n}.m": f"function g{n}()\nend\n" for n in range(4)}
+    put(root, files)
+    put(root, {"a.toml": f'group = "{group}"\n'})
+    monkeypatch.setattr(detect, "LARGE_PROJECT_PAGES", most)
+    monkeypatch.setattr(report_module, "LARGE_PROJECT_PAGES", most)
     asked = replies(monkeypatch)
-    assert run("-n") == EXIT_OK
-    assert "> HTML theme [shibuya]: " in asked
+    assert run("-n", "-a", "a.toml") == EXIT_OK
+    assert f"> HTML theme [{theme}]: " in asked
+    out = capsys.readouterr().out
+    assert "5 files indexed" in out
+    assert (f"suggested for {pages} API pages" in out) == (theme == "shibuya")
 
 
 # --- The answers file -----------------------------------------------------------

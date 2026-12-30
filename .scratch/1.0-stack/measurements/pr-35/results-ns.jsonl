@@ -1,0 +1,12 @@
+{"site": "flat-one", "variant": "furo", "jobs": "1", "load": 14.0146484375, "wall_s": 35.3, "done": true, "rc": 0, "html_files": 14106, "html_mb": 27.1}
+{"site": "flat-one", "variant": "shibuya", "jobs": "1", "load": 8.38330078125, "wall_s": 19.8, "done": true, "rc": 0, "html_files": 14106, "html_mb": 24.4}
+{"site": "flat-one", "variant": "stdlib", "jobs": "1", "load": 6.41162109375, "wall_s": 15.0, "done": true, "rc": 0, "html_files": 14106, "html_mb": 14.7}
+{"site": "nested-one", "variant": "furo", "jobs": "1", "load": 5.353515625, "wall_s": 36.5, "done": true, "rc": 0, "html_files": 14136, "html_mb": 31.5}
+{"site": "nested-one", "variant": "shibuya", "jobs": "1", "load": 3.4833984375, "wall_s": 15.9, "done": true, "rc": 0, "html_files": 14136, "html_mb": 18.7}
+{"site": "nested-one", "variant": "stdlib", "jobs": "1", "load": 3.08642578125, "wall_s": 15.2, "done": true, "rc": 0, "html_files": 14136, "html_mb": 16.4}
+{"site": "flat-sep", "variant": "shibuya", "jobs": "1", "load": 2.62353515625, "wall_s": 91.5, "done": true, "rc": 0, "html_files": 17106, "html_mb": 140.7}
+{"site": "flat-sep", "variant": "stdlib", "jobs": "1", "load": 1.49462890625, "wall_s": 26.8, "done": true, "rc": 0, "html_files": 17106, "html_mb": 25.4}
+{"site": "nested-sep", "variant": "shibuya", "jobs": "1", "load": 1.4853515625, "wall_s": 35.0, "done": true, "rc": 0, "html_files": 17136, "html_mb": 61.0}
+{"site": "nested-sep", "variant": "stdlib", "jobs": "1", "load": 1.26904296875, "wall_s": 26.4, "done": true, "rc": 0, "html_files": 17136, "html_mb": 27.9}
+{"site": "flat-sep", "variant": "furo", "jobs": "1", "load": 1.17578125, "wall_s": 900.0, "done": false, "rc": null, "html_files": 1836, "html_mb": 801.5}
+{"site": "nested-sep", "variant": "furo", "jobs": "1", "load": 1.12060546875, "wall_s": 900.1, "done": false, "rc": null, "html_files": 1596, "html_mb": 794.1}

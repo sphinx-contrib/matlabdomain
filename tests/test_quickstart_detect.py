@@ -1332,12 +1332,12 @@ def test_the_chosen_file_is_the_one_the_lookup_finds(
 
 
 @pytest.mark.parametrize(
-    ("files", "theme"),
-    [(0, "furo"), (1000, "furo"), (1001, "shibuya"), (50000, "shibuya")],
+    ("pages", "theme"),
+    [(0, "furo"), (43, "furo"), (50, "furo"), (51, "shibuya"), (3872, "shibuya")],
 )
-def test_suggested_theme(files, theme):
-    assert suggested_theme(files) == theme
-    assert detect.LARGE_PROJECT_FILES == 1000
+def test_suggested_theme(pages, theme):
+    assert suggested_theme(pages) == theme
+    assert detect.LARGE_PROJECT_PAGES == 50
     assert (detect.DEFAULT_THEME, detect.LARGE_PROJECT_THEME) == ("furo", "shibuya")
 
 

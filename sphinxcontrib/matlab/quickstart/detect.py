@@ -1006,19 +1006,19 @@ def inventory(index: ProjectIndex, file_types: FileTypes) -> Inventory:
 
 
 DEFAULT_THEME = "furo"
-"""The HTML theme suggested for a project of up to `LARGE_PROJECT_FILES` files."""
+"""The HTML theme suggested for up to `LARGE_PROJECT_PAGES` API pages."""
 
 LARGE_PROJECT_THEME = "shibuya"
-"""The HTML theme suggested above `LARGE_PROJECT_FILES` files."""
+"""The HTML theme suggested above `LARGE_PROJECT_PAGES` API pages."""
 
-LARGE_PROJECT_FILES = 1000
-"""The most files for which `DEFAULT_THEME` is suggested."""
+LARGE_PROJECT_PAGES = 50
+"""The most API pages for which `DEFAULT_THEME` is suggested."""
 
 
-def suggested_theme(files: int) -> str:
-    """Return the HTML theme to suggest for a project of `files` files.
+def suggested_theme(pages: int) -> str:
+    """Return the HTML theme to suggest for a site of `pages` API pages.
 
     ``furo`` renders the whole site tree on every page, so its build time grows
     with the square of the pages; ``shibuya`` collapses the tree.
     """
-    return LARGE_PROJECT_THEME if files > LARGE_PROJECT_FILES else DEFAULT_THEME
+    return LARGE_PROJECT_THEME if pages > LARGE_PROJECT_PAGES else DEFAULT_THEME
