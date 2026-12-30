@@ -155,6 +155,12 @@ In the project folder, run ``scmd quickstart``:
 
    uv run --group docs scmd quickstart
 
+``uv run --group docs`` runs the command in the project's :term:`virtual
+environment`, where uv installed it. uv keeps ``scmd`` and ``sphinx-build``
+there and not on :term:`PATH`, so the shell does not find them alone. Write
+``uv run --group docs`` in front of each ``scmd`` or ``sphinx-build``
+command of these docs; the make files that quickstart writes do it for you.
+
 It asks a few questions, each with a default that it found in the project;
 press Enter to take one. Then it writes the ``docs`` folder, with
 ``conf.py``, ``index.rst``, the make files and the first :term:`API pages

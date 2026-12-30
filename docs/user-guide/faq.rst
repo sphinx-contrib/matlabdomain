@@ -32,6 +32,12 @@ or, from the ``docs`` folder, name the folders from there:
 The make files of :doc:`quickstart` run in the ``docs`` folder, so ``make
 html`` and ``.\make.bat html`` work there, and only there.
 
+In a uv project, such as the one that the
+:doc:`../getting-started/sphinx-primer` sets up, the shell finds
+``sphinx-build`` and ``scmd`` only through ``uv run``: write ``uv run
+--group docs`` in front of each command, as in ``uv run --group docs
+sphinx-build -M html . _build``.
+
 Why does a wrong setting look like a crash?
 -------------------------------------------
 
