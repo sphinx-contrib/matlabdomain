@@ -40,6 +40,8 @@ Then clean up:
 Then make it ready:
 
 - [ ] `README.rst`, the first page of the user guide and the architecture page are rewritten and measured with [doc-rewrite-eval](../../../.agents/skills/doc-rewrite-eval/SKILL.md), each for its own reader.
+- [ ] The badge of `README.rst` asks for the status of `tests.yml`, not of `python-package.yml`, which no longer exists and gives 404 (found by the contract pass of PR 36's first round).
+- [ ] `README.rst` says what decision 29 says: Python 3.11 to 3.15 and Sphinx 8.0 or later, not "Python >= 3.10 and Sphinx >= 7.2.0".
 - [ ] `CHANGES.rst` is read once from top to bottom as a user of 0.x: every breaking change is there once, with what to do.
 - [ ] `CHANGES.rst` says that "See also" is found only at the start of a line, and that a help text included in itself is refused (`mat.directive`). It names both removed parser modules: `sphinxcontrib.mat_parser` (0.22.1) and `sphinxcontrib.mat_tree_sitter_parser` (`master`).
 - [ ] The `intent=` text and the docstring of each characterization scenario say what its snapshot shows. CH-HELP-10 still describes the behaviour before its fix; the others are read too.

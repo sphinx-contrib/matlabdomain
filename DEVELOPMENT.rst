@@ -81,6 +81,11 @@ The gate is 100% line and branch coverage of the package and the tests, over
 the test jobs of every system together: the combined coverage report of the
 pull request workflow fails under it.
 
+A test job that gets no runner is cancelled after 15 minutes, and the combined
+coverage and ``PR checks`` then fail with nothing to fix. A maintainer runs the
+failed jobs again, on the run's page or with ``gh run rerun <run id> --failed``;
+from a fork, ask for it on the pull request.
+
 Or via tox, configured in ``pyproject.toml``. tox creates its environments
 with uv (``tox-uv``):
 

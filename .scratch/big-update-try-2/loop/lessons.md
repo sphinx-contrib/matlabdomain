@@ -268,3 +268,7 @@ PR 34 started before this round; its lessons come here.
 ## From PR 34 (#428)
 
 PR 34 had no review when PR 35 started: round 1 waited for the reviewer. Nothing new is learned here.
+
+## From PR 35 (#429)
+
+PR 35 had no review when PR 36 started: round 1 waited for the reviewer, and PR 34 (#428) waits for the maintainer with no thread. Nothing new is learned here.

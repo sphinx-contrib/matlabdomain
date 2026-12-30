@@ -5,6 +5,10 @@ name: Tests
 
 on:
   workflow_call:
+    outputs:
+      passed:
+        description: '"true" once every test job passed and the combined coverage passed'
+        value: ${{ jobs.coverage.outputs.passed }}
   schedule:
     # The third day of each month at 06:00 UTC.
     - cron: "0 6 3 * *"
@@ -24,38 +28,34 @@ env:
 jobs:
 
   test:
-    name: ${{ matrix.os }}, Python ${{ matrix.python-version }}, Sphinx ${{ matrix.sphinx-version }}${{ matrix.folder }}
+    name: ${{ matrix.os }}, Python ${{ matrix.python-version }}, Sphinx ${{ matrix.sphinx-version }}
     timeout-minutes: 15
     runs-on: ${{ matrix.os }}
     # Sphinx master may break at any time, and so may a Python prerelease;
     # neither may block.
     continue-on-error: ${{ matrix.experimental == true }}
     env:
-      COVERAGE_FILE: .coverage.${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}${{ matrix.folder }}
+      COVERAGE_FILE: .coverage.${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}
       TOX_ENV: ${{ matrix.python-version }}-sphinx${{ matrix.sphinx-version }}
     strategy:
       fail-fast: false
       matrix:
         # Every supported Python on every system, with the newest Sphinx.
-        # For now the checks of a PR leave macOS out: its runners are scarce
-        # and held PRs up for hours. The "casefold" row stands in for it, and
-        # the monthly run and a run of this workflow by hand still test
-        # macOS. In a called workflow, github.workflow is the caller's name.
+        # The checks of a PR run macOS on one Python only, the first row of
+        # "include": its runners run out for hours, and one job without a
+        # runner fails the checks. The monthly run and a run of this workflow
+        # by hand test macOS on every Python. In a called workflow,
+        # github.workflow is the caller's name.
         os: ${{ fromJSON(github.workflow == 'Tests' && '["windows-latest", "macos-latest", "ubuntu-latest"]' || '["windows-latest", "ubuntu-latest"]') }}
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         sphinx-version: ["latest"]
         include:
-        -   description: macOS's file system on Linux
-            # Every macOS-only line of the package and its tests depends on
-            # the file system, which the code probes: names that differ only
-            # in case or in Unicode form are one, and a name that is not
-            # valid UTF-8 is refused. A casefold ext4 folder with strict
-            # encoding does the same, and the temporary files of the tests
-            # go there.
-            os: ubuntu-latest
+        -   description: macOS in the checks of a PR, on its fastest Python
+            # In the workflow "Tests" the matrix has this job already, and
+            # the row adds only this description to it.
+            os: macos-latest
             python-version: "3.15"
             sphinx-version: latest
-            folder: -casefold
         -   description: oldest supported dependencies on oldest supported python
             # uv's lowest-direct resolution (tox.env_run_base in pyproject.toml)
             os: ubuntu-latest
@@ -84,21 +84,6 @@ jobs:
         python-version: ${{ matrix.python-version }}
         allow-prereleases: ${{ matrix.experimental == true }}
     - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-    - name: Make the casefold folder and point TMPDIR at it
-      if: matrix.folder == '-casefold'
-      run: |
-        image="$RUNNER_TEMP/casefold.img"
-        truncate -s 4G "$image"
-        mkfs.ext4 -q -O casefold -E encoding=utf8,encoding_flags=strict "$image"
-        sudo mkdir /mnt/casefold
-        sudo mount -o loop "$image" /mnt/casefold
-        sudo install -d -o "$(id -u)" -g "$(id -g)" /mnt/casefold/tmp
-        chattr +F /mnt/casefold/tmp
-        # The folder behaves as macOS's does, or the job stops here.
-        cd /mnt/casefold/tmp
-        touch Probe && test -e probe && rm probe
-        if touch "$(printf 'bad\xff')"; then exit 1; fi
-        echo "TMPDIR=/mnt/casefold/tmp" >> "$GITHUB_ENV"
     - name: Install tox
       run: uv tool install 'tox>=4.60' --with=tox-uv
     - name: Run with tox
@@ -110,14 +95,14 @@ jobs:
       if: success() || failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: ${{ matrix.os }}_${{ matrix.python-version }}_${{ matrix.sphinx-version }}${{ matrix.folder }}_htmlcov
+        name: ${{ matrix.os }}_${{ matrix.python-version }}_${{ matrix.sphinx-version }}_htmlcov
         path: htmlcov
     - name: Upload coverage data
       # A row that may fail does not feed the combined report.
       if: (success() || failure()) && matrix.experimental != true
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: coverage-data-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}${{ matrix.folder }}
+        name: coverage-data-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.sphinx-version }}
         path: .coverage.*
         include-hidden-files: true
         if-no-files-found: ignore
@@ -128,9 +113,18 @@ jobs:
     # coverage of that report.
     name: Combined coverage
     needs: test
-    if: success() || failure()
+    # Also when a test job was cancelled: one that timed out or never got a
+    # runner (macOS's are scarce) is "cancelled", and this job would be
+    # skipped. The caller then sees this workflow as passed, even when this
+    # job fails, so its "PR checks" reads the output "passed" as well.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    outputs:
+      passed: ${{ steps.passed.outputs.passed }}
     steps:
+    - name: Every test job ran
+      if: needs.test.result != 'success' && needs.test.result != 'failure'
+      run: exit 1
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         persist-credentials: false
@@ -144,6 +138,13 @@ jobs:
         uvx coverage combine
         uvx coverage html
         uvx coverage report --fail-under=100
+    - name: Set the output "passed"
+      id: passed
+      # Only when the matrix as a whole passed: with one job failed and
+      # another cancelled, the report can still reach 100%, and the caller
+      # may see this workflow as passed.
+      if: needs.test.result == 'success'
+      run: echo "passed=true" >> "$GITHUB_OUTPUT"
     - name: Upload combined html coverage
       if: success() || failure()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

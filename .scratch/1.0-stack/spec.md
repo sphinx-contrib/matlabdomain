@@ -124,7 +124,7 @@ Large projects, with numbers measured on pages of PR 31 (L1, ticket 23), publish
 
 ### PR 36, the test systems
 
-The checks of a PR test macOS and Windows as they did before #407. Today only macOS is missing from them.
+The checks of a PR test macOS itself again, on Python 3.15 only (decided on 2026-12-28), and Windows on every supported Python as before. The monthly run and "Tests" by hand test macOS on every Python.
 
 ### PR 37, docs for newcomers
 
