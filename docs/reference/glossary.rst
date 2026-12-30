@@ -100,9 +100,9 @@ Other pages link their words here.
       reads MATLAB help text too.
 
    object
-      Anything that a page documents: a function, a class, a member of a
-      class, a folder or a namespace. A directive describes it, and a role
-      links to it.
+      Anything that a page documents: a function, a class, a script, an App
+      Designer app, a member of a class, a folder or a namespace. A
+      directive describes it, and a role links to it.
 
    path reference
       The name of an object by its path from the :term:`project root`, which
