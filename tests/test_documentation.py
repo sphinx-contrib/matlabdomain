@@ -329,7 +329,7 @@ _Avoid_: `matlab_src_dir`
 
 **Superclass**:
 A class.
-_Avoid_: parent class, display
+_Avoid_: parent class, display, QUERY
 """
 
 
@@ -341,6 +341,7 @@ _Avoid_: parent class, display
         pytest.param("Two entries.", ["entry"], id="a-plural-in-ies"),
         pytest.param("Two parent classes.", ["parent class"], id="a-plural-in-es"),
         pytest.param("Two displays.", ["display"], id="a-plural-of-a-vowel-and-y"),
+        pytest.param("Two queries.", ["QUERY"], id="a-plural-in-ies-of-capitals"),
         pytest.param("The Source\n   Directory.", ["source directory"], id="case"),
         pytest.param("A flag.", ["flag"], id="a-word-with-a-note"),
         pytest.param("An autodocumenter.", ["autodocumenter"], id="a-comma-in-a-note"),
