@@ -88,7 +88,7 @@ def write_project(root, shape):
 
 def main():
     """Write both shapes and their docs folders."""
-    out = Path(sys.argv[1])
+    out = Path(sys.argv[1]).resolve()
     for shape in ("flat", "nested"):
         code = out / f"code-{shape}"
         shutil.rmtree(code, ignore_errors=True)
