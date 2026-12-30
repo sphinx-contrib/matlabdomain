@@ -139,9 +139,13 @@ AVOID_EXCEPTIONS = {
     "which Sphinx calls the configuration directory": (
         "Sphinx's own name for the configuration folder"
     ),
-    "extension": (
-        "a package that adds to Sphinx, Sphinx's word; GLOSSARY.md avoids it"
-        " only for a file type"
+    # GLOSSARY.md avoids "extension" for a file type; the page uses Sphinx's
+    # word, for a package that adds to Sphinx.
+    "this extension": "the package itself, an extension in Sphinx's sense",
+    "Sphinx extension": "an extension in Sphinx's sense",
+    "``extensions``": "the setting of conf.py",
+    "extension A Python package that adds to what Sphinx does": (
+        "the page's own word for an extension in Sphinx's sense"
     ),
     "Python package": (
         "a package of Python; GLOSSARY.md avoids the word for a namespace"
@@ -188,9 +192,17 @@ def avoid_words(glossary):
 
 
 def phrase(text):
-    """Return a pattern of ``text`` as whole words, over line breaks too."""
-    words = r"\s+".join(re.escape(word) for word in text.split())
-    return re.compile(rf"(?<![\w-]){words}(?![\w-])", re.IGNORECASE)
+    """Return a pattern of ``text`` as whole words, over line breaks too.
+
+    The last word may be plural: "entries" is "entry", "modules" "module".
+    """
+    words = [re.escape(word) for word in text.split()]
+    if re.search(r"[^\W_]y$", words[-1]):
+        words[-1] = words[-1][:-1] + "(?:y|ies)"
+    else:
+        words[-1] += "(?:e?s)?"
+    pattern = r"\s+".join(words)
+    return re.compile(rf"(?<![\w-]){pattern}(?![\w-])", re.IGNORECASE)
 
 
 def avoided_words_on(page, glossary, exceptions):
@@ -274,6 +286,9 @@ def test_the_glossary_page_uses_no_word_that_glossary_md_avoids():
     for text in AVOID_EXCEPTIONS:
         # An exception that the page no longer uses goes.
         assert phrase(text).search(page), text
+    # The exceptions pass the word only in the sense that they name.
+    other_sense = "A file of another extension, such as .mlx."
+    assert avoided_words_on(other_sense, glossary, AVOID_EXCEPTIONS) == ["extension"]
 
 
 @pytest.mark.parametrize(
@@ -295,6 +310,10 @@ _Avoid_: module, source directory
 A value.
 _Avoid_: modifier, flag (what a page shows of one)
 
+**Object**:
+Anything.
+_Avoid_: entity, entry
+
 **Documenter**:
 What writes.
 _Avoid_: autodocumenter (Sphinx's registry, which the package does not use)
@@ -309,12 +328,14 @@ _Avoid_: `matlab_src_dir`
     ("page", "found"),
     [
         pytest.param("A module of Python.", ["module"], id="a-word"),
+        pytest.param("Two modules.", ["module"], id="a-plural"),
+        pytest.param("Two entries.", ["entry"], id="a-plural-in-ies"),
         pytest.param("The Source\n   Directory.", ["source directory"], id="case"),
         pytest.param("A flag.", ["flag"], id="a-word-with-a-note"),
         pytest.param("An autodocumenter.", ["autodocumenter"], id="a-comma-in-a-note"),
         pytest.param("Set ``matlab_src_dir``.", ["matlab_src_dir"], id="code"),
         pytest.param(
-            "The modules of a submodule, a modifier-free flagship.",
+            "A submodule, a modifier-free flagship of the entryway.",
             [],
             id="inside-other-words",
         ),
