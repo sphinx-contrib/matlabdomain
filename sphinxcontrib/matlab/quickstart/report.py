@@ -189,8 +189,9 @@ def _theme(report: Report) -> list[str]:
     if report.theme == DEFAULT_THEME:
         return _row(
             f"HTML theme {DEFAULT_THEME} renders the whole site tree on every "
-            f"page: with {pages} the HTML build will be slow. "
-            f"{LARGE_PROJECT_THEME} is suggested for this many pages."
+            "page, and its build time grows with the square of the number of "
+            f"pages: {pages} here. {LARGE_PROJECT_THEME} is suggested for this "
+            "many pages."
         )
     return []
 

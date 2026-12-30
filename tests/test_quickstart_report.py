@@ -482,9 +482,9 @@ def test_every_shadowed_file_is_shown_and_wrapped(monkeypatch):
             "furo",
             LARGE_PROJECT_PAGES + 1,
             1,
-            "  HTML theme furo renders the whole site tree on every page: with 51 API "
-            "pages the HTML build will be slow. shibuya is suggested for this many "
-            "pages.",
+            "  HTML theme furo renders the whole site tree on every page, and its "
+            "build time grows with the square of the number of pages: 51 API pages "
+            "here. shibuya is suggested for this many pages.",
             id="furo",
         ),
         pytest.param("alabaster", LARGE_PROJECT_PAGES + 1, 1, None, id="another-theme"),
