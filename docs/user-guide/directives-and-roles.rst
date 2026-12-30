@@ -141,6 +141,13 @@ Directive                      Describes
 A file type of another extension brings a directive for each kind of object
 it adds.
 
+A directive describes an object of its own kind only. When the name finds an
+object of another kind, such as ``.. mat:class:: scale`` for the function
+``scale.m``, the directive describes nothing and warns ``mat.directive``, as an
+auto directive does. ``mat:method`` and ``mat:staticmethod`` take each other's
+objects, and so do ``mat:script`` and ``mat:data``. Any directive takes a file
+whose kind is not known, and an object that has no file.
+
 .. code-block:: rst
 
    .. mat:function:: y = scale(x, [factor])
@@ -474,9 +481,10 @@ a function in it                   ``Circle.util.f``
 =================================  ==========================================
 
 The object type of a role or directive does not choose between a member and a
-function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and so would
-``.. mat:method:: Circle.fit`` describe it. Write the path of the member, or
-``fit`` in the content of the class. Only ``:mat:namespace:`` is different,
+function of the namespace: ``:mat:meth:`Circle.fit``` links the function, and
+``.. mat:method:: Circle.fit`` finds it too, describes nothing, and warns that
+it is a function and that ``/Circle.m.fit`` names the method. Write the path of
+the member, or ``fit`` in the content of the class. Only ``:mat:namespace:`` is different,
 because a namespace has no path to write instead, and ``:mat:attr:`` and
 ``:mat:const:`` for a property beside a method file of its name
 (:ref:`property-and-method-file`).

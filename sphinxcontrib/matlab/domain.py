@@ -44,9 +44,11 @@ from sphinxcontrib.matlab.filetype import FileTypes
 from sphinxcontrib.matlab.index import Changes, ProjectIndex, build, changes
 from sphinxcontrib.matlab.model import (
     ATTRIBUTE,
+    DATA,
     FOLDER,
     METHOD,
     NAMESPACE,
+    SCRIPT,
     SIDECAR,
     STATIC_METHOD,
     Object,
@@ -1616,6 +1618,137 @@ _NO_MEMBER = (
     "{name!r} is no member of {owner}, in whose content it stands; write one of its "
     "members"
 )
+# The object types that a directive takes for one another: a method and a static
+# method, a script and data.
+_KIN: dict[ObjectType, ObjectType] = {STATIC_METHOD: METHOD, DATA: SCRIPT}
+_OTHER_KIND = (
+    "mat:{directive} cannot document {reference}, whose object type is {label}, "
+    "not {labels}"
+)
+_OTHER_KIND_ADVICE = "; for the {label} {key} of {owner}, write {write}"
+
+
+def _kin(object_type: ObjectType) -> tuple[ObjectType, ...]:
+    """Return the object types that a directive of this type describes.
+
+    Parameters
+    ----------
+    object_type : ObjectType
+        The object type of the directive.
+
+    Returns
+    -------
+    tuple of ObjectType
+        The type itself first, then the types that count as the same kind: a
+        method and a static method, a script and data.
+    """
+    kind = _KIN.get(object_type, object_type)
+    others = (each for each, of_kind in _KIN.items() if of_kind == kind)
+    return tuple(dict.fromkeys((object_type, kind, *others)))
+
+
+def _other_kind(
+    directive: ObjectType, reference: PathReference, found: ObjectType
+) -> str:
+    """Return the message for a directive that finds an object of another kind.
+
+    Parameters
+    ----------
+    directive : ObjectType
+        The object type of the directive.
+    reference : PathReference
+        The object found.
+    found : ObjectType
+        Its object type.
+
+    Returns
+    -------
+    str
+        ``mat:<directive> cannot document <reference>, whose object type is
+        <label>, not <labels>``, the labels of `_kin`.
+    """
+    labels = " or ".join(each.label for each in _kin(directive))
+    return _OTHER_KIND.format(
+        directive=directive.name, reference=reference, label=found.label, labels=labels
+    )
+
+
+def _member_kind(env: BuildEnvironment, reference: PathReference) -> ObjectType | None:
+    """Return the object type of a member that `find_member` finds.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    reference : PathReference
+        A member reference.
+
+    Returns
+    -------
+    ObjectType or None
+        `None` for a member that no file declares, and for one whose type is
+        not known.
+    """
+    member = find_member(env, reference)
+    return None if member is None else member.object_type
+
+
+def _kind_advice(
+    env: BuildEnvironment, directive: ObjectType, text: str, here: Context
+) -> str:
+    """Return what to write for the member that a name of another kind hides.
+
+    Parameters
+    ----------
+    env : BuildEnvironment
+        The environment, while a page is read.
+    directive : ObjectType
+        The object type of the directive.
+    text : str
+        Its argument, which found an object of another kind.
+    here : Context
+        Where the text stands.
+
+    Returns
+    -------
+    str
+        ``; for the <label> <key> of <class>, write <text>``, when the text
+        before the last dot finds a class with a member of the directive's
+        kind (`_kin`) of the key after it. Such as ``/Cls.m.f`` for the
+        constant ``f`` of the class ``Cls`` beside a function ``f`` of the
+        namespace ``Cls``. An inherited member whose path under the class is
+        another member's is named by the class that declares it, as
+        `name_of_declared` names it. ``""`` when there is none.
+    """
+    owner_text, dot, key = text.rpartition(".")
+    if is_path(text) or not dot:
+        return ""
+    owner = _object_of(look_up(env, owner_text, here))
+    entry = None if owner is None or owner.member is not None else owner.entry
+    if (
+        entry is None
+        or entry.object_type is None
+        or not entry.object_type.has_members
+        or not entry.member_separator
+    ):
+        return ""
+    project = of(env)
+    table = project.index.names(project.file_types)
+    known = members_of(env)(entry.reference)
+    member = member_found(table, entry, key, known, method=directive != ATTRIBUTE)
+    kind = _member_kind(env, member.reference)
+    if kind is None or kind not in _kin(directive):
+        return ""
+    # A path finds its member from anywhere; name_of_declared gives a name
+    # only when it finds the member.
+    write = str(member.reference)
+    if member.inherited is not None and member.inherited.beside:
+        write = name_of_declared(env, member, here)
+    return _OTHER_KIND_ADVICE.format(
+        label=kind.label, key=key, owner=entry.matlab_name, write=write
+    )
+
+
 _LEADING_DOT = (
     "{name!r} is no reference: a leading dot is not supported; write the MATLAB "
     "name, or a path from the current folder that starts with ./"
@@ -2027,6 +2160,7 @@ class ObjectDirective(_Description):
             found = self._member_at(text, owner)
             if found is None:
                 self._refuse_member(text, owner)
+            self._check_kind(found[0], self._kind(found[0]))
             return self._member_of(owner, *found)
         if owner.matlab_name is not None:
             name = f"{owner.matlab_name}{owner.separator}"
@@ -2064,6 +2198,7 @@ class ObjectDirective(_Description):
             return self._member_of(owner, reference, key)
         method = self._type() != ATTRIBUTE
         found = member_found(table, entry, key, known, method=method)
+        self._check_kind(found.reference, self._kind(found.reference))
         if found.inherited is not None and found.inherited.beside:
             described = self._member_of(owner, reference, key)
             return replace(described, addressed=False)
@@ -2147,6 +2282,10 @@ class ObjectDirective(_Description):
             # A file whose object type is not known.
             result = result.other
         if isinstance(result, Found):
+            kind = result.entry.object_type
+            if result.member is not None:
+                kind = self._kind(result.reference)
+            self._check_kind(result.reference, kind, text, here)
             if message := shadowed_message(self.env, text, result, here, file):
                 _warn_at("shadowed", message, self._location())
             entry = result.entry
@@ -2169,6 +2308,29 @@ class ObjectDirective(_Description):
         if message:
             self._refuse(text, message)
         return self._without_file(text, here)
+
+    def _kind(self, reference: PathReference) -> ObjectType | None:
+        return _member_kind(self.env, reference)
+
+    def _check_kind(
+        self,
+        reference: PathReference,
+        kind: ObjectType | None,
+        text: str | None = None,
+        here: Context | None = None,
+    ) -> None:
+        """Refuse an object of another kind than the directive's.
+
+        Any directive takes an object whose kind is not known. With the text
+        and where it stands, the message says what to write for a member of
+        the directive's kind that the class before the last dot has.
+        """
+        if kind is None or kind in _kin(self._type()):
+            return
+        message = _other_kind(self._type(), reference, kind)
+        if text is not None and here is not None:
+            message += _kind_advice(self.env, self._type(), text, here)
+        self._refuse(text or str(reference), message, "directive")
 
     def _in_namespace(self, text: str, entry: Entry, here: Context) -> bool:
         """Whether a text that finds no member of a file is a name in a namespace.
