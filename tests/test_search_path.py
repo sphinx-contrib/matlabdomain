@@ -327,6 +327,11 @@ DESCRIBED = [
         {"geom.sub": "/+geom/+sub/"},
         id="folder",
     ),
+    pytest.param(
+        ".. mat:folder:: /+geom/+sub/\n.. mat:folder:: /tools/+geom/+sub/\n",
+        {},
+        id="both-folders",
+    ),
     pytest.param("", {}, id="nothing"),
 ]
 
@@ -337,16 +342,18 @@ def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
 
     ``geom`` stays text, as ``help`` links no namespace by a name without a dot
     (``matlab-checks-28.md``, section 1). A plain folder stays text, and so does
-    a namespace elsewhere in the text.
+    a namespace elsewhere in the text. A namespace that stays text gives no
+    warning under ``-n``.
     """
     code = {
         "+geom/g.m": function("g"),
         "+geom/+sub/k.m": function("k"),
+        "tools/+geom/+sub/x.m": function("x"),
         "tools/t.m": function("t"),
         "use.m": function("use", "Uses geom.sub.", "See also geom, geom.sub, tools."),
     }
     page = f"{described}\n.. mat:autofunction:: /use.m\n"
-    result = built(code, page, path=("/", "/tools/"))
+    result = built(code, page, path=("/", "/tools/"), nitpicky=True)
     assert result.see_also() == linked
     assert not any(
         link.astext() == "geom.sub"
@@ -355,6 +362,7 @@ def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
         for link in paragraph.findall(nodes.reference)
     )
     assert result.warnings == []
+    assert "target not found" not in result.app.warning.getvalue()
 
 
 # --- A plain folder below a private folder ------------------------------------

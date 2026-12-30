@@ -241,7 +241,8 @@ class Lookup:
     context : Context
         Where it stands, with the object types that its role finds.
     quiet : bool
-        Finding nothing gives no warning: a type in a field.
+        Finding nothing gives no warning: a type in a field, or a namespace
+        in help text.
     file : PathReference or None
         The file in whose help text or content it stands.
     in_help : bool
@@ -397,10 +398,11 @@ def lookup_of(env: BuildEnvironment, node: pending_xref) -> Lookup:
     syntax = domain.file_types.syntax()
     index = of(env).index
     here, file = _context(node.attributes, node.source, index, syntax, accepts)
-    quiet = bool(node.get(_QUIET))
+    in_help = _DOCSTRING_OF in (node.source or "")
+    # A namespace that help text links and no page describes stays text.
+    quiet = bool(node.get(_QUIET)) or (in_help and role == NAMESPACE.role)
     alone = not names_owner(text, syntax)
     no_member = alone and (quiet or takes_no_member(accepts))
-    in_help = _DOCSTRING_OF in (node.source or "")
     inherited: _Inherited | None = node.get(_INHERITED)
     return Lookup(text, here, quiet, file, in_help, inherited, no_member)
 
