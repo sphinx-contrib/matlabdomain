@@ -342,15 +342,18 @@ def test_see_also_links_a_namespace_or_its_folder(built, described, linked):
 
     ``geom`` stays text, as ``help`` links no namespace by a name without a dot
     (``matlab-checks-28.md``, section 1). A plain folder stays text, and so does
-    a namespace elsewhere in the text. A namespace that stays text gives no
-    warning under ``-n``.
+    a namespace elsewhere in the text. A plain folder stays text, also as
+    ``tools/``, which finds it, where ``help`` links it (``matlab-checks-28.md``,
+    section 1). A namespace that stays text gives no warning under ``-n``.
     """
     code = {
         "+geom/g.m": function("g"),
         "+geom/+sub/k.m": function("k"),
         "tools/+geom/+sub/x.m": function("x"),
         "tools/t.m": function("t"),
-        "use.m": function("use", "Uses geom.sub.", "See also geom, geom.sub, tools."),
+        "use.m": function(
+            "use", "Uses geom.sub.", "See also geom, geom.sub, tools, tools/."
+        ),
     }
     page = f"{described}\n.. mat:autofunction:: /use.m\n"
     result = built(code, page, path=("/", "/tools/"), nitpicky=True)

@@ -64,6 +64,12 @@ A namespace off the search path is found by its name
    ``low.m``, ``LOW`` stays text, where ``help`` links one of the two. Nothing in
    the text says which one its author meant.
 
+"See also" does not link a plain folder
+   ``help`` links a plain folder on the search path that a "See also" line
+   names, ``tools`` or ``tools/``, and shows its contents. In help text it
+   stays text: a folder has no MATLAB name, and a description of the folder is
+   not what ``help`` shows. On a page, write ``:mat:folder:`/tools/```.
+
 A path on a page starts with ``/``, ``./`` or ``../``
    ``help tools/scale`` finds ``/tools/scale.m`` in MATLAB. On a page
    ``tools/scale.m`` is read as a MATLAB name and finds nothing: the first
