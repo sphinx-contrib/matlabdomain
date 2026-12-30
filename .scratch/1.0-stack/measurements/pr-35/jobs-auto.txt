@@ -1,0 +1,17 @@
+fieldtrip-namespace-one furo
+fieldtrip-namespace-one shibuya
+fieldtrip-namespace-one stdlib
+fieldtrip-folder-one furo
+fieldtrip-folder-one shibuya
+fieldtrip-folder-one stdlib
+fieldtrip-namespace-sep shibuya
+fieldtrip-namespace-sep stdlib
+fieldtrip-folder-sep shibuya
+fieldtrip-folder-sep stdlib
+mtex-namespace-one furo
+mtex-namespace-one shibuya
+mtex-namespace-one stdlib
+mtex-namespace-sep furo
+mtex-namespace-sep shibuya
+mtex-namespace-sep stdlib
+fieldtrip-namespace-sep furo
