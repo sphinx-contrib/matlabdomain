@@ -30,8 +30,9 @@ Other pages link their words here.
    configuration folder
       The folder of ``conf.py``, which Sphinx calls the configuration
       directory. It is the :term:`Sphinx source folder` unless the ``-c``
-      option of ``sphinx-build``, sphinx-multiproject or sphinx-multiversion
-      names another one. The relative paths of ``html_static_path`` and
+      option of ``sphinx-build`` or of sphinx-multiversion names another
+      one, or sphinx-multiproject sets a Sphinx source folder of its own for
+      each project. The relative paths of ``html_static_path`` and
       ``templates_path`` start there. Those of ``exclude_patterns``, of an
       inventory in ``intersphinx_mapping``, of
       :confval:`matlab_src_code_project_root` and of
@@ -167,7 +168,8 @@ Other pages link their words here.
    Sphinx source folder
       The folder of a Sphinx project's pages, usually ``docs``, which Sphinx
       calls the source directory. It is the first folder that
-      ``sphinx-build`` takes. The relative paths of some settings, such as
+      ``sphinx-build`` takes, or one that sphinx-multiproject sets for a
+      project. The relative paths of some settings, such as
       that of the :term:`project root`, start there, and those of others at
       the :term:`configuration folder`; the definition of that word lists
       both. It is not the folder of the MATLAB code.
@@ -181,5 +183,5 @@ Other pages link their words here.
       order of the pages and, in most themes, the navigation in the sidebar.
 
    virtual environment
-      A Python of its own for one project, with its own installed packages.
-      uv keeps it in the folder ``.venv`` of the project.
+      A Python of its own for one project, with its own installed Python
+      packages. uv keeps it in the folder ``.venv`` of the project.

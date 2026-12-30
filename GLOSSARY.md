@@ -1,8 +1,6 @@
 # matlabdomain
 
-A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed. A MATLAB word that is not listed has the meaning it has in the MathWorks documentation. An entry says so where MathWorks uses the word for something else.
-
-The glossary page of the docs, `docs/reference/glossary.rst`, is for users: Sphinx's words, and the first words of the extension that a user meets. For a word that both define, this file is the authority. The page says the same in plainer words, may leave out what a user does not need, and never says otherwise. A change of such a word changes both, in one commit; `tests/test_documentation.py` holds the list of the words in both.
+A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed. A MATLAB word that is not listed has the meaning it has in the MathWorks documentation. An entry says so where MathWorks uses the word for something else. The glossary page of the docs, `docs/reference/glossary.rst`, is for users: Sphinx's words, and the first words of the extension that a user meets. For a word that both define, this file is the authority. The page says the same in plainer words, may leave out what a user does not need, and never says otherwise. A change of such a word changes both, in one commit; `tests/test_documentation.py` holds the list of the words in both.
 
 ## Language
 
@@ -222,11 +220,11 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 ### The Sphinx project
 
 **Sphinx source folder**:
-The folder of a Sphinx project's pages, usually `docs`: the first folder that `sphinx-build` takes, which Sphinx calls the source directory. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It is not the **project root**, the folder of the MATLAB code.
+The folder of a Sphinx project's pages, which Sphinx calls the source directory, usually `docs`: the first folder that `sphinx-build` takes, or one that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It is not the **project root**, the folder of the MATLAB code.
 _Avoid_: source directory, source dir
 
 **Configuration folder**:
-The folder of `conf.py`, which Sphinx calls the configuration directory. It is the **Sphinx source folder**, unless the `-c` option of `sphinx-build` names another one, as sphinx-multiproject and sphinx-multiversion can. The relative paths of `html_static_path` and `templates_path` start there.
+The folder of `conf.py`, which Sphinx calls the configuration directory. It is the **Sphinx source folder**, unless the `-c` option of `sphinx-build` or of sphinx-multiversion names another one, or sphinx-multiproject sets a Sphinx source folder of its own for each project. The relative paths of `html_static_path` and `templates_path` start there.
 _Avoid_: configuration directory, config folder
 
 ### Documentation output
