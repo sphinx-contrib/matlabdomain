@@ -183,15 +183,19 @@ through the inventories of intersphinx
   other name that finds nothing, such as ``Manual`` or ``my-tool``, is
   described as before.
 * A hand-written directive describes nothing, and warns ``mat.directive``, for
-  an object of another object type, as an auto directive does: ``..
-  mat:method:: Circle.fit`` for the function ``/+Circle/fit.m``, or ``..
-  mat:class:: scale`` for a function. It described the object under the wrong
-  object type, without a warning; a build with ``-W`` now fails for it. When
-  the class has a member of the name that the directive takes, the warning
-  says what to write, such as ``/Circle.m.fit``, also for ``fit`` after ``..
-  mat:namespace:: Circle``. ``mat:method`` and
+  an object of another object type, as an auto directive does:
+  ``.. mat:method:: Circle.fit`` for the function ``/+Circle/fit.m``, or
+  ``.. mat:class:: scale`` for a function. It described the object under the
+  wrong object type, without a warning; a build with ``-W`` now fails for it.
+  When a MATLAB name finds such an object where its class has a member of the
+  name that the directive takes, the warning says what to write, such as
+  ``/Circle.m.fit``, also for ``fit`` after ``.. mat:namespace:: Circle``; a
+  path names the object outright and gets no advice. ``mat:method`` and
   ``mat:staticmethod`` take each other's objects, and so do ``mat:script`` and
-  ``mat:data``.
+  ``mat:data``. To describe an object under another object type all the same,
+  such as a class folder without a ``classdef`` or a class in a P-file as a
+  class, give ``:reference:`` with its path: ``.. mat:class:: Shape`` with
+  ``:reference: /@Shape/Shape.m``.
 * A class ``/Circle.m`` and a namespace ``/+Circle/`` of one name can both be
   documented. ``Circle``, ``Circle.area`` and ``Circle.fit`` find what MATLAB
   finds, everywhere, and ``:mat:namespace:`Circle``` the namespace. See

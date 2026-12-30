@@ -159,7 +159,9 @@ A class folder without a ``classdef``
    MATLAB takes an ``@Shape`` folder without a ``classdef`` file as a class
    written the old way. Here it is no class: its files are documented as
    functions, ``Shape`` and ``Shape.area``. What such a class holds is
-   decided when its code runs, and the extension runs none.
+   decided when its code runs, and the extension runs none. To describe it as
+   a class by hand, write ``.. mat:class:: Shape`` with
+   ``:reference: /@Shape/Shape.m``, and its methods in the content.
 
 The name of a method in a file of its own
    ``/@Shape/area.m`` has the name ``Shape.area``, like every method of the
@@ -214,7 +216,8 @@ What kind of file it is
 A help-only file beside a P-file
    A ``.m`` file with comments alone beside a ``.p`` file of its name is
    documented as a function, also when the P-file holds a class or a script.
-   The extension cannot read P-code, so it cannot tell.
+   The extension cannot read P-code, so it cannot tell. To describe a class
+   by hand, write ``.. mat:class:: Secret`` with ``:reference: /Secret.m``.
 
 Files that MATLAB reads by name are not checked
    ``Contents.m``, ``startup.m`` and the others give no warning, not even one
