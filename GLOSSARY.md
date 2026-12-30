@@ -273,3 +273,31 @@ _Avoid_: doc check, lint
 **Known issue**:
 A limitation of a release that a user can hit, listed in the docs with what to do instead and the upstream report where there is one. An issue file says it is one with `Known issue: yes`; its docs entry goes when the issue is `done`.
 _Avoid_: known bug, known limitation
+
+### Agent skills
+
+These are the words of the shipped skill `writing-help-text`. Each carries the skill's name, so that common words keep their common meaning.
+
+**writing-help-text style guide**:
+A project's rules for its **help text**, with examples. The project's maintainer approves it before any help text is written to it.
+_Avoid_: style guide (alone, for this one)
+
+**writing-help-text director**:
+The agent that runs the skill: it splits the **project** into batches, hands each to a **writing-help-text worker** with the **writing-help-text style guide**, and merges the lists the workers bring back. It writes no help text itself.
+_Avoid_: director (alone), orchestrator, coordinator
+
+**writing-help-text worker**:
+An agent that a **writing-help-text director** gives one batch: it writes that batch's **help text** to the **writing-help-text style guide** and records what it finds along the way. It changes comments only, never code.
+_Avoid_: worker (alone), sub-agent (for the role)
+
+**writing-help-text code issue**:
+A problem in a **project**'s code that a **writing-help-text worker** notices while it writes **help text**: recorded for the maintainer, never fixed by the worker.
+_Avoid_: code smell (for the entry)
+
+**writing-help-text help-text issue**:
+A problem in a **help text** that a **writing-help-text worker** cannot settle from the code alone, such as an unknown unit or an unclear purpose: recorded for the maintainer.
+_Avoid_: documentation issue, doc issue
+
+**writing-help-text inconsistency**:
+A place where a **help text** says something the code does not do. The **writing-help-text worker** rewrites the help text to match the code and records the old text, in case the code is what is wrong.
+_Avoid_: mismatch, discrepancy

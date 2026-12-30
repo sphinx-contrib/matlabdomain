@@ -1,0 +1,102 @@
+# xx: PR xx: The skill `writing-help-text`
+
+**What to build:** A second shipped skill, `sphinxcontrib/matlab/skills/writing-help-text/`, that writes the **help text** of a project's MATLAB files to a **writing-help-text style guide**. A **writing-help-text director** splits the project into batches and gives each one to a **writing-help-text worker**. The workers change comments only. Along the way they record **writing-help-text code issues**, **writing-help-text help-text issues** and **writing-help-text inconsistencies** in three lists for the maintainer. Last, the director brings a strict build to no warning. The skill is the step after `setting-up-a-project`: that skill writes the Sphinx source folder, and this one fills in the help text.
+
+Blocked by: the ticket of matlabdomain's own parser of the entry sections (`Inputs:`, `Name Value Arguments:`, `Outputs:`), whose number is open. The style guide and its examples are written for that parser. Tickets 12 (PR 34, the quickstart this skill builds on) and 16 (PR 38, the kinds of object and namespaces in "See also" that the examples show) are done.
+
+Status: needs-triage
+
+**Branch:** open; set with the number, when the tickets of this planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+
+**Entries of the inventory:** none. Decided by the maintainer on 2026-12-30, in a grilling session; every decision below is the maintainer's.
+
+**Modules and their specs:** none of the package's modules changes. The skill folder is package data, which `pyproject.toml` already ships (`"*/**/*"`), and `scmd skills` finds it by its folder: `skills.command` holds no list of skills.
+
+## What the skill is
+
+- A shipped skill, installed with `scmd skills install`, for any coding agent: it names no agent's own features. Where the agent cannot start sub-agents, the director runs the batches itself, one at a time, with the same steps.
+- It writes **help text** only, **help-only files** such as `Contents.m` included. Docs pages are out of scope, but for the edits that clear a warning (step 6).
+- Workers never change code. A **writing-help-text code issue** is recorded, never acted on.
+- Where help text and code disagree, the code is taken as right: the worker rewrites the help text to match it and records a **writing-help-text inconsistency**, with the old text quoted, in case the code is what is wrong.
+- It needs a working setup. Without `<docs>/conf.py` it stops and points to `setting-up-a-project`. For warnings it refers to that skill's step 4 and step 6 tables and its `group_warnings.py`, and copies none of them; when that skill is not installed, it says to run `scmd skills install setting-up-a-project`.
+- It makes no commit on its own. At each stop (after the style guide, after the pilot, after each group of batches, at the end) it asks the user what to do; no answer, no commit.
+
+## The files of the skill folder
+
+| File             | What it holds                                                                                                                                         |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SKILL.md`       | The director's steps, below.                                                                                                                          |
+| `worker.md`      | The fixed brief each worker gets: comments only, the style guide, the checklist of code issues, the format of an entry in each list.                  |
+| `style-guide.md` | The default rules of the style guide, below, and a short note on napoleon.                                                                            |
+| `examples/`      | Three MATLAB files in a namespace folder, written to the default rules: a script, a function, and a class with properties, a constructor and methods. |
+| `templates/`     | The three lists, `progress.md` and `report.md`.                                                                                                       |
+
+The worker brief is a file so that the director passes it as it is, and does not write a new one each time. The hyphenated names `writing-help-text-director` and `writing-help-text-worker` are identifiers only: the label the director gives each worker it starts.
+
+## The steps
+
+0. **Decisions to ask for first**, each recorded with who made it:
+   - The scope: (1) only the files that the **API check** or the style guide flags, (2) every file, or (3) the flagged files and what the user points out: paths, folders, **MATLAB names**, or kinds of problem ("every `Inputs:` heading", "missing units"). The director turns each into a list of files and shows it before the pilot.
+   - Whether the project takes the default rules or keeps its own help-text style, as the survey of step 2 finds it.
+   - Where the style guide goes, and the folder of the three lists, `progress.md` and `report.md`. The skill writes only where it is pointed.
+   - The folders the workers must not touch, such as vendored or generated code.
+   - Whether workers run in parallel or one at a time.
+1. **Baseline.** A clean build, `make clean html SPHINXOPTS="-n -w _build/warnings.txt"`, and `make matlab-api-check`. Their counts go in `progress.md`.
+2. **Style guide.** Survey the existing help text, take the project's best examples where there are any, else the shipped ones, and write the style guide. Where the project takes the default rules, add the settings the parser needs to `conf.py`. The maintainer approves it before any batch runs.
+3. **Pilot.** One batch, then the diff and the lists are shown to the maintainer; the style guide is changed if needed.
+4. **Batches.** A batch is one folder (a **namespace folder**, **class folder** or **plain folder**) of at most about 10 files. A class folder is never split; a large class file can be a batch alone. Each worker gets the style guide, `worker.md`, and the baseline warnings and API-check findings of its files. It writes its lists to files of its own batch, so that no two workers write to one file.
+5. **Merge.** The director merges the batch lists into the three lists, one entry per finding.
+6. **Warnings.** A clean `-n -W` build with no warning. Fixes are help text, settings in `conf.py` (`matlab_src_search_path`, `matlab_src_off_path_folders`, `matlab_external_names`) and toctrees. Nothing is muted with `suppress_warnings`. A warning that only a code change clears (`mat.property_and_method`, `mat.not_callable`) stays, is explained in the report, and goes into the code issues.
+7. **Report.** `make matlab-api-check` again. `report.md` has the warnings before and after by type, the API-check counts before and after by rule, the files changed, the number of entries in each list, and each warning left with its reason.
+
+`progress.md` holds the decisions, the baseline counts and the batches done and to do. The director reads it first whenever it starts, so that a later session goes on where the last one stopped.
+
+## The three lists
+
+`code-issues.md`, `help-text-issues.md` and `inconsistencies.md`, in the folder of step 0. Each entry has the file and line, the MATLAB name, a category and what was found. An inconsistency also quotes the old help text and the code it contradicts.
+
+The checklist of code issues in `worker.md`: unused arguments or variables, dead or commented-out code, magic numbers, names that say other than what the code does, inputs without `arguments` validation, `eval` and `global`, copied blocks, and errors without an identifier. A worker records anything else it notices too.
+
+## The default rules
+
+reST help text that reads well in MATLAB's `help` and builds well in Sphinx, with matlabdomain's own parser for the entry sections. The exact form of an entry and the spelling of the headings come from the parser's ticket; what follows holds whatever they are.
+
+- The first line is the summary: one sentence, without the object's name in capitals. It ends with `::` when syntax lines follow, so that they are a code block on the page.
+- **Function or method:** the summary; the syntax lines, indented and without a label; then `Inputs:`, `Name Value Arguments:` (when there are any), `Outputs:`, `Description:`, `Examples:`. In `Examples:` an introducing sentence ends with `::` and the code is indented under it.
+- **Class:** at the top, the summary, `Description:` and `Examples:`. The constructor holds the docs of construction, laid out as a function's. A property has a short line, and more lines when needed, with its unit and its default where the code does not make them plain. Its help is before it or after it on its line.
+- **Enumeration class:** as a class, and a line of help for each member. No example file of its own.
+- **Script:** the summary and `Description:`, which also says the variables the script needs in the workspace and those it leaves there. A project may add `Inputs:` and `Outputs:`; the skill does not ask for them.
+- **Private and local functions:** a short form, the summary and the `Inputs:` and `Outputs:` they have.
+- Any help text may end with a `See also` line: one line, names separated by commas, last.
+- Inputs are documented in the help text even when an `arguments` block has comments: MATLAB's `help` shows only the help text.
+
+**Napoleon** is named in a short note only, for projects already written for its Google style, and the skill moves them toward the parser. The note says: every entry section is `params_style`, `Outputs` too (in a `returns_style` section napoleon does not part the name from the type); an entry is `name (type): text`; a size is written without a colon, `x ((1,-) double. More): text`, because napoleon parts an entry at its first colon; and `name (type) - text` loses its text without a warning, because napoleon finds no colon, takes the name and the type from the start of the line and drops the rest.
+
+## Tests and docs
+
+- A test builds `examples/` with `-n -W` and runs the API check with every rule of `matlab_api_check_rules` set to `"error"`; both pass. So the shipped examples cannot drift from what the package accepts.
+- The snapshot of `scmd skills list` and `docs/user-guide/skills.rst` name the new skill. The page explains the words a user meets (style guide, director, worker, the three lists) where it uses them; the glossary page of the docs gets none of them, and the list of shared words of PR 39's test does not change.
+- Before the PR merges, a trial run on `bids-matlab`, with its `report.md` kept in this ticket's folder of measurements.
+
+**Characterization snapshots that change:** the one of `scmd skills list`.
+
+**Acceptance criteria:**
+
+- [ ] `scmd skills list` lists `writing-help-text` with its description, and `scmd skills install writing-help-text` copies the folder with `SKILL.md`, `worker.md`, `style-guide.md`, `examples/` and `templates/`.
+- [ ] `SKILL.md` has the decisions and steps above, and refers to `setting-up-a-project` for the warning tables and `group_warnings.py` without copying them.
+- [ ] `worker.md` says comments only, holds the checklist of code issues and the format of an entry in each list.
+- [ ] The three example files build with `-n -W` and pass the API check with every rule at `"error"`, in a test.
+- [ ] `style-guide.md` holds the default rules and the note on napoleon, with the size form and the lost-text trap.
+- [ ] `docs/user-guide/skills.rst` describes the skill, and `docs/CHANGES.rst` has its release note.
+- [ ] The trial run on `bids-matlab` is done, and its report is kept.
+
+For every PR of the stack:
+
+- [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skills, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
+- [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
+- [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
+
+## Comments
+
+- 2026-12-30: drafted after a grilling session with the maintainer. Its number, branch and place in the stack are set when the tickets of this planning PR are put in order; the criterion that the stack is done then moves to the last of them. The parser is grilled in a session of its own.
