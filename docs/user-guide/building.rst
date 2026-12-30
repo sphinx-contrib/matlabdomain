@@ -113,6 +113,8 @@ To see them all again, build with ``-E``. That is what it is for:
   the HTML into another build folder, so that it has its own doctrees, or give
   the HTML build ``-E``.
 
+.. _a-wrong-setting:
+
 A wrong setting
 ---------------
 
