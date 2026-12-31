@@ -143,16 +143,18 @@ Added on 2026-12-30, after the agent review of PR 37. `GLOSSARY.md` and the glos
 
 Decided by the maintainer on 2026-12-30, in draft PR #441. The tickets are `xx-` until every one is in; then each gets its number, a PR number from 40 on, a row in the table above and a section, and the criterion that the stack is done moves from ticket 17 to the last of them.
 
-1. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
-2. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
-3. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
-4. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
-5. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
-6. [Testing on real projects](issues/xx-real-projects.md).
+1. [The code below a class folder's subfolder](issues/xx-code-below-a-class-subfolder.md): CHF-72, a naming fix.
+2. [Loose ends of `scmd apidoc`](issues/xx-apidoc-loose-ends.md): CHF-73, 74, 75 and 77.
+3. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
+4. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
+5. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
+6. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
+7. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
+8. [Testing on real projects](issues/xx-real-projects.md).
 
-Not placed yet: five characterization tickets still open in the code, found by the agent reviews of PR 33 and PR 31 after the audit of 2026-12-21: [CHF-72](../characterization/issues/72-code-below-a-class-subfolder.md) (the maintainer's fix of 2026-12-28, not built), [CHF-73](../characterization/issues/73-apidoc-guide-order-of-sections.md), [CHF-74](../characterization/issues/74-apidoc-guide-fields-of-a-template.md) (best before 1.0.0), [CHF-75](../characterization/issues/75-apidoc-test-ranged-page-describes-again.md) and [CHF-77](../characterization/issues/77-apidoc-locked-page-names-the-folder.md).
+The first two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come first because they are ready and need nothing before them.
 
-Also not placed yet: [the two folders of `scmd apidoc` and `scmd unlisted-folders`](../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md), before or after 1.0.0.
+Not placed yet: [the two folders of `scmd apidoc` and `scmd unlisted-folders`](../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md), before or after 1.0.0.
 
 ## After the stack
 

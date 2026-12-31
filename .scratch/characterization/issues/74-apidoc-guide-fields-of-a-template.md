@@ -23,3 +23,5 @@ Each default template says "Copy this file to a folder", and the guide does not 
 No variable changes. The guide promises that none is renamed or removed, so this is best done before 1.0.0: what it says of a field then holds too.
 
 ## Comments
+
+- 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/xx-apidoc-loose-ends.md).

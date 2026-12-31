@@ -17,3 +17,5 @@ The code does what its spec says ("Sections" in `sphinxcontrib/matlab/apidoc/pag
 Say both orders in that paragraph of the guide. The code, its spec and the snapshots stay.
 
 ## Comments
+
+- 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/xx-apidoc-loose-ends.md).
