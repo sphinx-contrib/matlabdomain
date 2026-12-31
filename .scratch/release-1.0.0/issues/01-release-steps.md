@@ -16,7 +16,7 @@ After PR 22 has merged into `1.0-rc`, so that both look at what is released:
 
 ## The PR from `1.0-rc` to `master`
 
-- [ ] Its body has a line `Closes #N` for each of the 29 issues 1.0 fixes: 44, 53, 54, 73, 147, 149, 180, 184, 222, 243, 246, 247, 264, 269, 271, 272, 273, 274, 275, 276, 280, 281, 282, 299, 335, 336, 337, 338 and 339. Also for #349 and #375.
+- [ ] Its body has a line `Closes #N` for each of the 30 issues 1.0 fixes: 44, 53, 54, 73, 147, 149, 180, 184, 222, 243, 246, 247, 264, 269, 271, 272, 273, 274, 275, 276, 280, 281, 282, 299, 335, 336, 337, 338, 339 and 367. Also for #349 and #375.
 - [ ] Remi and Anton are asked for a release approval, not a review line by line, with the 20-minute path. The ruleset `master` wants the approval of a code owner who did not push last, and has no bypass.
 - [ ] After two weeks without an answer: add a bypass for yourself, say so on the PR, merge, and remove the bypass.
 

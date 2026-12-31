@@ -21,12 +21,12 @@ The way to 1.0.0 is clear: every item in scope has a decision. It is in the stac
 
 - [What the `simulink` branch did, and what the file-type contract lacks](issues/01-what-the-simulink-branch-did.md): read without MATLAB, 4 auto directives, 3 settings, 16 core modules reached; today's contract carries most of it, but not block names with a line break or `(`, HTML-only settings, split documentation files, parts of `container`, or file-type steps in the quickstart.
 - [The docs of `big-update` and `1.0-rc`, page by page](issues/02-docs-of-big-update-and-1-0-rc.md): `big-update` has 13 pages with no match (tutorial quickstart, migration, command and directive references, contributing), live examples beside their source, and a front page that leads to a first page; `1.0-rc` has 8 of its own (search path, stable addresses, publishing and others) and a README still mostly about 0.x.
+- [Which wishlist issues join 1.0.0](issues/03-wishlist-issues-for-1-0-0.md): none; #367 (P-code) is already fixed and joins the `Closes` lines; #363 and #370 dropped and #364 closed into #374 on GitHub; the rest stay in "Parked, Wishlist".
 
 ## Not yet specified
 
 - **How many stack PRs Simulink is,** and what each holds: graduates from the Simulink grilling.
 - **A prototype of the docs site's outline** and its **front page**, for the four readers: only if the docs grilling finds it needs one to decide.
-- **A wishlist issue that joins 1.0.0** needs a stack ticket, and maybe a grilling of its own: graduates from the wishlist grilling.
 - **Further tickets the maintainer adds to #441.** The first so far: [testing on real projects, first round](issues/13-testing-on-real-projects-first-round.md) (2026-12-31), now a grilling ticket.
 
 ## Out of scope
