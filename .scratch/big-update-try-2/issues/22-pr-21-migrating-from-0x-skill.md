@@ -53,3 +53,4 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-26: `:inherited-members:`, which stopped every build in 0.x, works in 1.0 without a setting, and a class's page lists its inherited members by default. The skill's table of warnings has `mat.property_and_method`, for a property and a method file in one class folder only ([the design of inherited members](../../inherited-members/spec.md)).
+- 2026-12-30: the maintainer moves this skill into the stack, with `setting-up-a-project` and `writing-help-text`, after Simulink: [the skills together](../../1.0-stack/issues/xx-skills-together.md). It no longer waits until the whole stack has merged.

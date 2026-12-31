@@ -55,7 +55,7 @@ An argument entry with no separator, with a bracket or a quote that does not clo
 
 The help text of a function, a method (a constructor too), a script and a class, whose help often documents its constructor; and that of a **help-only file** beside a MEX file or a P-file, which is the function's help. Not that of a property, an event or an **enumeration member**, nor `Contents.m`.
 
-The parser reads the help text only. It takes no part from the `arguments` block and does not compare the two: a check that they agree belongs to [ticket 01 of arguments-blocks](../../arguments-blocks/issues/01-document-arguments-blocks.md).
+The parser reads the help text only. It takes no part from the `arguments` block and does not compare the two: a check that they agree belongs to [the ticket of the `arguments` blocks](xx-arguments-blocks.md), which comes after this one.
 
 ## The page
 

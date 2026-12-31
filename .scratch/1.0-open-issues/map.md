@@ -53,7 +53,7 @@ Decided before this map, on 2026-12-21, and recorded in [triage.md](triage.md):
 
 The map is done: every ticket is resolved. Next is `/to-tickets` on the spec.
 
-The "after" tickets: [sidecars 01: warn on a dead link in a sidecar doc](../sidecars/issues/01-warn-on-dead-fragment-links.md) (the lookup rules, widened by ticket 04), [arguments-blocks 01: document what `arguments` blocks declare](../arguments-blocks/issues/01-document-arguments-blocks.md) (ticket 04), [file-types 01: refuse an object type that has no object class](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md) (ticket 05), [sidecars 02: which page a link to a sidecar doc goes to](../sidecars/issues/02-which-page-a-link-goes-to.md) (ticket 06).
+The "after" tickets: [sidecars 01: warn on a dead link in a sidecar doc](../sidecars/issues/01-warn-on-dead-fragment-links.md) (the lookup rules, widened by ticket 04), [arguments-blocks 01: document what `arguments` blocks declare](../1.0-stack/issues/xx-arguments-blocks.md) (ticket 04), [file-types 01: refuse an object type that has no object class](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md) (ticket 05), [sidecars 02: which page a link to a sidecar doc goes to](../sidecars/issues/02-which-page-a-link-goes-to.md) (ticket 06).
 
 ## Not yet specified
 

@@ -8,7 +8,7 @@ The 1.0 series is built through PR 20. Its audits left rows that have to be in 1
 
 ## Solution
 
-Seventeen PRs into `1.0-rc`, numbered 23 to 39 in the order they merge, each stacked on the one before. When the last has merged, PR 21 and PR 22 are reopened.
+Seventeen PRs into `1.0-rc`, numbered 23 to 39 in the order they merge, each stacked on the one before. When the last has merged, PR 22 is reopened. PR 21 joined the stack on 2026-12-30 (see "After PR 39: the draft order").
 
 The rules are not repeated here. They are in:
 
@@ -139,10 +139,23 @@ Added on 2026-12-24, from PR 28. A hand-written directive refuses an object of a
 
 Added on 2026-12-30, after the agent review of PR 37. `GLOSSARY.md` and the glossary page of the docs stay two, for two readers. Where both define a word, `GLOSSARY.md` is the authority; a test holds the list of shared words and the _Avoid_ words of the page, and `GLOSSARY.md` gets the Sphinx source folder and the configuration folder.
 
+## After PR 39: the draft order
+
+Decided by the maintainer on 2026-12-30, in draft PR #441. The tickets are `xx-` until every one is in; then each gets its number, a PR number from 40 on, a row in the table above and a section, and the criterion that the stack is done moves from ticket 17 to the last of them.
+
+1. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
+2. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
+3. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
+4. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
+5. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
+6. [Testing on real projects](issues/xx-real-projects.md).
+
+Not placed yet: [the two folders of `scmd apidoc` and `scmd unlisted-folders`](../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md), before or after 1.0.0.
+
 ## After the stack
 
-PR 21 is reopened with the boxes that [its ticket](../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md) got on 2026-12-23, then PR 22 ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md)), which also removes this folder and `1.0-open-issues/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md).
+PR 22 is reopened ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md)), which also removes this folder and `1.0-open-issues/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md). PR 21 is no longer here: it is part of the stack, with the other skills.
 
 ## Out of scope
 
-The "after" tickets ([arguments blocks](../arguments-blocks/issues/01-document-arguments-blocks.md), [sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), [file types](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md)), Simulink, and the feature requests of the milestone "Parked, Wishlist".
+The "after" tickets ([sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), [file types](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md), unless the grilling of Simulink takes it in), and the feature requests of the milestone "Parked, Wishlist".

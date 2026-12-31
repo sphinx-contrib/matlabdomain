@@ -2,7 +2,7 @@
 
 **What to build:** A second shipped skill, `sphinxcontrib/matlab/skills/writing-help-text/`, that writes the **help text** of a project's MATLAB files to a **writing-help-text style guide**. A **writing-help-text director** splits the project into batches and gives each one to a **writing-help-text worker**. The workers change comments only. Along the way they record **writing-help-text code issues**, **writing-help-text help-text issues** and **writing-help-text inconsistencies** in three lists for the maintainer. Last, the director brings a strict build to no warning. The skill is the step after `setting-up-a-project`: that skill writes the Sphinx source folder, and this one fills in the help text.
 
-Blocked by: [the ticket of the argument sections](xx-argument-sections.md), matlabdomain's own parser of `Inputs`, `Name-Value Arguments` and `Outputs`, whose number is open. The style guide and its examples are written for that parser. Tickets 12 (PR 34, the quickstart this skill builds on) and 16 (PR 38, the kinds of object and namespaces in "See also" that the examples show) are done.
+Blocked by: [the ticket of the argument sections](xx-argument-sections.md), matlabdomain's own parser of `Inputs`, `Name-Value Arguments` and `Outputs`, whose number is open. The style guide and its examples are written for that parser. Also [Simulink](xx-simulink.md), which comes before the skills; this skill is built with `setting-up-a-project` and `migrating-from-0x`, as [the skills together](xx-skills-together.md) says. Tickets 12 (PR 34, the quickstart this skill builds on) and 16 (PR 38, the kinds of object and namespaces in "See also" that the examples show) are done.
 
 Status: needs-triage
 
