@@ -1,6 +1,6 @@
 # A folder page lists one of several files with the same name, without a warning
 
-Status: ready-for-agent
+Status: done
 Scenarios: CH-FTYPE-03
 
 A known defect of `big-update`, recorded as FT1-R10 before the characterization suite was built (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A known defect of `big-update`, recorded as FT1-R10 before the characterization 
 Every file of a folder should be documented, or the loss reported.
 
 ## Comments
+
+- 2026-12-30: set to `done`. PR 9 of big-update-try-2 (#391) lists it under "Ready issues it resolves" ([its ticket](../../big-update-try-2/issues/10-pr-09-folder-documenters.md)), and the audit of 2026-12-21 ([the triage](../../1.0-open-issues/triage.md), "Sources") found a test or snapshot that pins the fix. The status line had not been changed.

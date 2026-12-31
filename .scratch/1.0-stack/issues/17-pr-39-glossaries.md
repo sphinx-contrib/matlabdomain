@@ -6,7 +6,7 @@ Blocked by: 15 (PR 37): it adds the glossary page.
 
 In stack order it follows PR 38, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-39-glossaries`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
@@ -56,3 +56,5 @@ For every PR of the stack:
   - **The eleven words, read side by side.** None contradicted `GLOSSARY.md`. The page changed on four: **object** says that it is not an instance of a class; **search path** says that a folder on it brings its `+`, `@` and `private` folders and not its other subfolders; **Sphinx source folder** and **configuration folder** no longer say that sphinx-multiproject names another configuration folder with `-c`: it sets a Sphinx source folder for each project and keeps the configuration folder, also for a path that the `conf.py` of a project sets (its `extension.py`). In review both entries, in both files, gained the case of sphinx-multiversion, which builds each version in a checkout of its own with the configuration folder of the checkout (it passes `-c` to `sphinx-build` for every version). Unchanged: API page, help text, MATLAB name, path reference, project root, sidecar doc, signature. `GLOSSARY.md` changed on none of the nine.
   - **Open, outside this ticket:** the help of `scmd apidoc -c` says "the folder of conf.py, the Sphinx source folder", and the command reads `matlab_apidoc_output_dir` from that folder (`apidoc/command.py`, `_folder(source, ...)`). With a configuration folder apart from the Sphinx source folder (`sphinx-build -c`), the command and the build would start that path at different folders. It is a change of the package, which this ticket does not make.
 - 2026-12-30, the maintainer's review. Fixed: the error for `matlab_src_dir` says "Sphinx source folder" (`bb440f1c`); both new entries say "the version's copy" as `projects-and-versions.rst` does, with "version's copy" an exception to the _Avoid_ word "copy"; **MATLAB name** says that objects share a path reference only in the case **Anchor** names; two wording nits (`c92010ad`). The open point on `scmd apidoc -c` is [scmd-two-folders 01](../../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md). The rule of the two glossaries stays as written.
+
+- 2026-12-30: done. PR 39 merged as #440. Its last box (the stack is done) moves to the last ticket of the planning PR #441.

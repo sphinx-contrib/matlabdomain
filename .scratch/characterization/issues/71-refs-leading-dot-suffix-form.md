@@ -1,6 +1,6 @@
 # A reference with a leading dot resolves by name suffix
 
-Status: ready-for-agent
+Status: done
 Scenarios: CH-REFS-02
 
 A change the maintainer decided on 2026-12-14, while reviewing PR 1 (question Q8.2 of the PR 1 director log). It is for PR 4 (`domain`), where roles read their text.
@@ -30,3 +30,5 @@ In 1.0 it is `resolution`'s `Context.by_suffix` (step 5 of `resolve`) and the `.
 ## Comments
 
 - 2026-12-14: Decided by the maintainer: a leading dot is an error with advice; the change lands in PR 4.
+
+- 2026-12-30: set to `done`. PR 4 of big-update-try-2 (#386) lists it under "Ready issues it resolves" ([its ticket](../../big-update-try-2/issues/05-pr-04-domain.md)), and the audit of 2026-12-21 ([the triage](../../1.0-open-issues/triage.md), "Sources") found a test or snapshot that pins the fix. The status line had not been changed.

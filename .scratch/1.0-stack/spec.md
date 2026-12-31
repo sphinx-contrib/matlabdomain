@@ -150,7 +150,9 @@ Decided by the maintainer on 2026-12-30, in draft PR #441. The tickets are `xx-`
 5. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
 6. [Testing on real projects](issues/xx-real-projects.md).
 
-Not placed yet: [the two folders of `scmd apidoc` and `scmd unlisted-folders`](../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md), before or after 1.0.0.
+Not placed yet: five characterization tickets still open in the code, found by the agent reviews of PR 33 and PR 31 after the audit of 2026-12-21: [CHF-72](../characterization/issues/72-code-below-a-class-subfolder.md) (the maintainer's fix of 2026-12-28, not built), [CHF-73](../characterization/issues/73-apidoc-guide-order-of-sections.md), [CHF-74](../characterization/issues/74-apidoc-guide-fields-of-a-template.md) (best before 1.0.0), [CHF-75](../characterization/issues/75-apidoc-test-ranged-page-describes-again.md) and [CHF-77](../characterization/issues/77-apidoc-locked-page-names-the-folder.md).
+
+Also not placed yet: [the two folders of `scmd apidoc` and `scmd unlisted-folders`](../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md), before or after 1.0.0.
 
 ## After the stack
 

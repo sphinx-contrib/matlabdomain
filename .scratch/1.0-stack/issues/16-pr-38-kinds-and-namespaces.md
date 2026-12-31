@@ -6,7 +6,7 @@ Blocked by: 07 (PR 29): it changes which object a name finds, which both parts r
 
 In the stack it follows PR 37, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-38-kinds-and-namespaces`. The order of the stack and what holds for all of it are in [the spec](../spec.md), the files each entry touches in [the inventory](../inventory.md).
 
@@ -120,3 +120,5 @@ For every PR of the stack:
 - 2026-12-24: found in PR 28 ([its ticket](06-pr-28-refusals-and-hints.md)), when a class and a namespace of one name were compared with MATLAB. The maintainer decided that PR 28 fixes neither, and that both share one small PR. The number is the next free one: nothing in the stack waits for it, so it can be built any time after PR 29.
 - 2026-12-24, decided by the maintainer, both as proposed. Question 1, what a hand-written directive does with an object of another kind: it refuses with `mat.directive`, describes nothing, and says what to write when the class has a member of that kind. Describing it with a warning, and looking for the directive's own kind first, were the other two. Question 2, which kinds count as the same: a method and a static method, a script and data, and any for a file whose kind is not known.
 - 2026-12-26: rule 1 of E80 advises `/Cls.m.f`. That is wrong for a member that a class inherits beside one of the other kind: it has no path under the class. The message then names the member by the class that declares it, as [the design of inherited members](../../inherited-members/spec.md) does.
+
+- 2026-12-30: done. PR 38 merged as #436.
