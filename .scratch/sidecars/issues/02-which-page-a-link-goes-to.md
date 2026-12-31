@@ -27,3 +27,4 @@ Both places are the same line of the same file, so "one of them" does not exist,
 ## Source
 
 Triage row D1, decided "after" by [ticket 06 of 1.0-open-issues](../../1.0-open-issues/issues/06-rows-d-and-e.md) on 2026-12-23. The runs are in [checks 7](../../1.0-open-issues/sources/matlab-checks-7.md), section 5. The first question came from the review of sphinx-contrib/matlabdomain#393.
+Kept "after" on 2026-12-31 by [ticket 05 of the map after PR 39](../../1.0-after-39/issues/05-sidecars-before-or-after.md); only the grilling of the first round on real projects can bring it before 1.0.0. The advice that cannot be followed becomes a known issue for 1.0.0: [the docs ticket](../../1.0-stack/issues/xx-docs-for-four-readers.md) writes `known-issue-sidecars-02` and sets `Known issue: yes` here, in one commit.

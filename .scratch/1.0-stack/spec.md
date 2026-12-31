@@ -164,4 +164,4 @@ PR 22 is reopened ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.
 
 ## Out of scope
 
-The "after" tickets ([sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), [file types](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md), unless the grilling of Simulink takes it in), and the feature requests of the milestone "Parked, Wishlist": none of them joins 1.0.0 ([map ticket 03](../1.0-after-39/issues/03-wishlist-issues-for-1-0-0.md)).
+The "after" tickets ([sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), kept after by [map ticket 05](../1.0-after-39/issues/05-sidecars-before-or-after.md); [file types](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md), unless the grilling of Simulink takes it in), and the feature requests of the milestone "Parked, Wishlist": none of them joins 1.0.0 ([map ticket 03](../1.0-after-39/issues/03-wishlist-issues-for-1-0-0.md)).

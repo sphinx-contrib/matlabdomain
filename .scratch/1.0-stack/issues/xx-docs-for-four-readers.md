@@ -23,6 +23,10 @@ In the maintainer's words, the docs serve users who are:
 - `README.rst` is 352 lines on `1.0-rc` and 82 on `big-update`.
 - Pages on `big-update` with no page of the same kind on `1.0-rc` (a first list, not a judgement): `reference/cli.rst`, `reference/directives.rst`, `reference/templates.rst`, `reference/api-check-report.rst`, `getting-started/quickstart.rst`, `user-guide/migration.rst`, `user-guide/referencing.rst`, `user-guide/linking-projects.rst`, `developer-guide/contributing.rst`, `testing.rst`, `debugging.rst`.
 
+## Decided before the grilling
+
+- **The known issue `known-issue-sidecars-02`** ([map ticket 05](../../1.0-after-39/issues/05-sidecars-before-or-after.md)): an entry in `docs/reference/known-issues.rst` for a sidecar doc rendered on its API page and on a page a person wrote. Each object it describes by hand gives `mat.duplicate`, whose advice ("use :no-index: for one of them") cannot be followed: both places are one line of one file. What to do instead: render the sidecar doc only on its API page, or put `:no-index:` on the description and describe the object elsewhere. The same commit sets `Known issue: yes` on [sidecars 02](../../sidecars/issues/02-which-page-a-link-goes-to.md).
+
 ## Open for the grilling
 
 - [ ] What the maintainer finds better on `big-update`, page by page and in the README.
