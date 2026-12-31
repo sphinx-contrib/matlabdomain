@@ -146,16 +146,15 @@ Decided by the maintainer on 2026-12-30, in draft PR #441. What each ticket stil
 1. [Testing on real projects, first round](issues/xx-real-projects-first-round.md): docs sites of real projects built with `1.0-rc` after PR 39, for the maintainer to see; it needs a grilling session first.
 2. [The code below a class folder's subfolder](issues/xx-code-below-a-class-subfolder.md): CHF-72, a naming fix.
 3. [Loose ends of `scmd apidoc`](issues/xx-apidoc-loose-ends.md): CHF-73, 74, 75 and 77.
-4. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
-5. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
-6. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
-7. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
-8. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
-9. [Testing on real projects, second round](issues/xx-real-projects.md).
+4. [The two folders of `scmd apidoc` and `scmd unlisted-folders`](issues/xx-two-folders.md): the Sphinx source directory as a required positional and `--conf-dir` apart from it, as `sphinx-build` takes them, with the new words of the two folders everywhere; after the loose ends, which change the same files, and before the skills and the docs, which teach the command line.
+5. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
+6. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
+7. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
+8. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
+9. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
+10. [Testing on real projects, second round](issues/xx-real-projects.md).
 
-The maintainer added the first round on 2026-12-31: testing on real projects happens twice, so he can see the sites that are created and get a sense of them. The next two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come early because they are ready and need nothing before them.
-
-Not placed yet: [the two folders of `scmd apidoc` and `scmd unlisted-folders`](../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md), before or after 1.0.0.
+The maintainer added the first round on 2026-12-31: testing on real projects happens twice, so he can see the sites that are created and get a sense of them. The next two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come early because they are ready and need nothing before them. The two folders were placed by the maintainer on 2026-12-31: before 1.0.0, where the interface freezes.
 
 ## After the stack
 

@@ -117,7 +117,7 @@ GLOSSARY_PAGE = ROOT / "docs" / "reference" / "glossary.rst"
 # side.
 IN_BOTH = (
     "API page",
-    "configuration folder",
+    "configuration directory",
     "help text",
     "MATLAB name",
     "object",
@@ -126,18 +126,17 @@ IN_BOTH = (
     "search path",
     "sidecar doc",
     "signature",
-    "Sphinx source folder",
+    "Sphinx source directory",
 )
 
 # The words of an _Avoid_ list of GLOSSARY.md that the glossary page uses, as
 # the text around them, each with its reason. Every other page is left out:
 # words such as "entry", "module" and "kind" are common there in other senses.
 AVOID_EXCEPTIONS = {
+    # The defined word holds Sphinx's word, with "Sphinx" in front.
+    "Sphinx source directory": "the word that GLOSSARY.md defines",
     "which Sphinx calls the source directory": (
-        "Sphinx's own name for the Sphinx source folder"
-    ),
-    "which Sphinx calls the configuration directory": (
-        "Sphinx's own name for the configuration folder"
+        "Sphinx's own name for the Sphinx source directory"
     ),
     # GLOSSARY.md avoids "extension" for a file type; the page uses Sphinx's
     # word, for a package that adds to Sphinx.
@@ -155,7 +154,7 @@ AVOID_EXCEPTIONS = {
     ),
     # GLOSSARY.md avoids "option" for a name-value argument; the page uses it
     # for an option of a command line and of a directive.
-    "its ``-c`` option": "an option of sphinx-build's command line",
+    "its ``--conf-dir`` option": "an option of sphinx-build's command line",
     "can take options and content": "the options of a directive, in Sphinx's sense",
     "version's copy": (
         "the folder that sphinx-multiversion builds a version in, as the page on "

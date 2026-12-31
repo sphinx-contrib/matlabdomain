@@ -22,6 +22,7 @@ The way to 1.0.0 is clear: every item in scope has a decision. It is in the stac
 - [What the `simulink` branch did, and what the file-type contract lacks](issues/01-what-the-simulink-branch-did.md): read without MATLAB, 4 auto directives, 3 settings, 16 core modules reached; today's contract carries most of it, but not block names with a line break or `(`, HTML-only settings, split documentation files, parts of `container`, or file-type steps in the quickstart.
 - [The docs of `big-update` and `1.0-rc`, page by page](issues/02-docs-of-big-update-and-1-0-rc.md): `big-update` has 13 pages with no match (tutorial quickstart, migration, command and directive references, contributing), live examples beside their source, and a front page that leads to a first page; `1.0-rc` has 8 of its own (search path, stable addresses, publishing and others) and a README still mostly about 0.x.
 - [Which wishlist issues join 1.0.0](issues/03-wishlist-issues-for-1-0-0.md): none; #367 (P-code) is already fixed and joins the `Closes` lines; #363 and #370 dropped and #364 closed into #374 on GitHub; the rest stay in "Parked, Wishlist".
+- [The two folders of `scmd apidoc` and `scmd unlisted-folders`](issues/04-two-folders-before-or-after.md): before 1.0.0, 4th in the draft order; `SPHINX_SOURCE_DIRECTORY` required and `--conf-dir`, as `sphinx-build`; a Sphinx thing has Sphinx's word, so **Sphinx source directory** and **configuration directory**; long option forms in text for others (`AGENTS.md`).
 
 ## Not yet specified
 

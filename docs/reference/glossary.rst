@@ -27,23 +27,23 @@ Other pages link their words here.
       builder writes web pages; ``matlab-api-check`` checks the
       :term:`help text` of the MATLAB files.
 
-   configuration folder
-      The folder of the ``conf.py`` that ``sphinx-build`` reads first, which
-      Sphinx calls the configuration directory: the first folder that
-      ``sphinx-build`` takes, unless its ``-c`` option names another one.
+   configuration directory
+      The folder of the ``conf.py`` that ``sphinx-build`` reads first: the
+      first folder that ``sphinx-build`` takes, unless its ``--conf-dir``
+      option names another one. The word is Sphinx's.
       The relative paths of ``html_static_path`` and ``templates_path``
       start there. Those of ``exclude_patterns``, of an inventory in
       ``intersphinx_mapping``, of :confval:`matlab_src_code_project_root`
       and of :confval:`matlab_apidoc_output_dir` start at the
-      :term:`Sphinx source folder`. The description of another setting says
+      :term:`Sphinx source directory`. The description of another setting says
       where its paths start.
 
-      The two folders differ in three cases: with ``-c``; under
+      The two folders differ in three cases: with ``--conf-dir``; under
       sphinx-multiversion, which builds each version in that version's copy,
-      with the configuration folder of the checkout that it runs in; and under
-      sphinx-multiproject, which sets a Sphinx source folder for each project
-      and keeps the configuration folder, also for a path that the ``conf.py``
-      of a project sets.
+      with the configuration directory of the checkout that it runs in; and
+      under sphinx-multiproject, which sets a Sphinx source directory for each
+      project and keeps the configuration directory, also for a path that the
+      ``conf.py`` of a project sets.
 
    cross-reference
       A link to a documented item or place: a function, a page, a section or
@@ -64,8 +64,8 @@ Other pages link their words here.
       build reads only the pages that changed. That folder is not published.
 
    document name
-      The path of a page from the :term:`Sphinx source folder`, with ``/``
-      on every system and without the suffix: ``user-guide/quickstart``
+      The path of a page from the :term:`Sphinx source directory`, with
+      ``/`` on every system and without the suffix: ``user-guide/quickstart``
       names a page of this site.
 
    domain
@@ -173,13 +173,13 @@ Other pages link their words here.
       pages in reStructuredText or Markdown and writes HTML or another output
       through a :term:`builder`.
 
-   Sphinx source folder
+   Sphinx source directory
       The folder of a Sphinx project's pages, usually ``docs``, which Sphinx
       calls the source directory. It is the first folder that ``sphinx-build``
       takes, the same folder in each version's copy under sphinx-multiversion,
       or a folder that sphinx-multiproject sets for a project. The relative
       paths of some settings, such as that of the :term:`project root`, start
-      there, and those of others at the :term:`configuration folder`; the
+      there, and those of others at the :term:`configuration directory`; the
       definition of that word lists both. It need not be the folder of the
       MATLAB code: the word says nothing about where the code is.
 
