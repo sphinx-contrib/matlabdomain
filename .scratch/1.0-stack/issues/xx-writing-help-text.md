@@ -2,7 +2,7 @@
 
 **What to build:** A second shipped skill, `sphinxcontrib/matlab/skills/writing-help-text/`, that writes the **help text** of a project's MATLAB files to a **writing-help-text style guide**. A **writing-help-text director** splits the project into batches and gives each one to a **writing-help-text worker**. The workers change comments only. Along the way they record **writing-help-text code issues**, **writing-help-text help-text issues** and **writing-help-text inconsistencies** in three lists for the maintainer. Last, the director brings a strict build to no warning. The skill is the step after `setting-up-a-project`: that skill writes the Sphinx source folder, and this one fills in the help text.
 
-Blocked by: the ticket of matlabdomain's own parser of the entry sections (`Inputs:`, `Name Value Arguments:`, `Outputs:`), whose number is open. The style guide and its examples are written for that parser. Tickets 12 (PR 34, the quickstart this skill builds on) and 16 (PR 38, the kinds of object and namespaces in "See also" that the examples show) are done.
+Blocked by: [the ticket of the argument sections](xx-argument-sections.md), matlabdomain's own parser of `Inputs`, `Name-Value Arguments` and `Outputs`, whose number is open. The style guide and its examples are written for that parser. Tickets 12 (PR 34, the quickstart this skill builds on) and 16 (PR 38, the kinds of object and namespaces in "See also" that the examples show) are done.
 
 Status: needs-triage
 
@@ -42,7 +42,7 @@ The worker brief is a file so that the director passes it as it is, and does not
    - The folders the workers must not touch, such as vendored or generated code.
    - Whether workers run in parallel or one at a time.
 1. **Baseline.** A clean build, `make clean html SPHINXOPTS="-n -w _build/warnings.txt"`, and `make matlab-api-check`. Their counts go in `progress.md`.
-2. **Style guide.** Survey the existing help text, take the project's best examples where there are any, else the shipped ones, and write the style guide. Where the project takes the default rules, add the settings the parser needs to `conf.py`. The maintainer approves it before any batch runs.
+2. **Style guide.** Survey the existing help text, take the project's best examples where there are any, else the shipped ones, and write the style guide. Where the project keeps its own style and that is napoleon's, set `matlab_help_argument_sections = False` in `conf.py` and say in the report that napoleon is discouraged. The maintainer approves it before any batch runs.
 3. **Pilot.** One batch, then the diff and the lists are shown to the maintainer; the style guide is changed if needed.
 4. **Batches.** A batch is one folder (a **namespace folder**, **class folder** or **plain folder**) of at most about 10 files. A class folder is never split; a large class file can be a batch alone. Each worker gets the style guide, `worker.md`, and the baseline warnings and API-check findings of its files. It writes its lists to files of its own batch, so that no two workers write to one file.
 5. **Merge.** The director merges the batch lists into the three lists, one entry per finding.
@@ -59,18 +59,18 @@ The checklist of code issues in `worker.md`: unused arguments or variables, dead
 
 ## The default rules
 
-reST help text that reads well in MATLAB's `help` and builds well in Sphinx, with matlabdomain's own parser for the entry sections. The exact form of an entry and the spelling of the headings come from the parser's ticket; what follows holds whatever they are.
+reST help text that reads well in MATLAB's `help` and builds well in Sphinx, with matlabdomain's own parser for the **argument sections**: each **argument entry** is written as an `arguments` block declares the argument, then `-` and its description, `x (1,:) double {mustBeFinite} - Text`, as [its ticket](xx-argument-sections.md) says. A bullet in front of an argument entry is removed.
 
 - The first line is the summary: one sentence, without the object's name in capitals. It ends with `::` when syntax lines follow, so that they are a code block on the page.
-- **Function or method:** the summary; the syntax lines, indented and without a label; then `Inputs:`, `Name Value Arguments:` (when there are any), `Outputs:`, `Description:`, `Examples:`. In `Examples:` an introducing sentence ends with `::` and the code is indented under it.
+- **Function or method:** the summary; the syntax lines, indented and without a label; then `Inputs`, `Name-Value Arguments` (when there are any), `Outputs`, `Description:`, `Examples:`. In `Examples:` an introducing sentence ends with `::` and the code is indented under it.
 - **Class:** at the top, the summary, `Description:` and `Examples:`. The constructor holds the docs of construction, laid out as a function's. A property has a short line, and more lines when needed, with its unit and its default where the code does not make them plain. Its help is before it or after it on its line.
 - **Enumeration class:** as a class, and a line of help for each member. No example file of its own.
-- **Script:** the summary and `Description:`, which also says the variables the script needs in the workspace and those it leaves there. A project may add `Inputs:` and `Outputs:`; the skill does not ask for them.
-- **Private and local functions:** a short form, the summary and the `Inputs:` and `Outputs:` they have.
+- **Script:** the summary and `Description:`, which also says the variables the script needs in the workspace and those it leaves there. A project may add `Inputs` and `Outputs`; the skill does not ask for them.
+- **Private and local functions:** a short form, the summary and the `Inputs` and `Outputs` they have.
 - Any help text may end with a `See also` line: one line, names separated by commas, last.
 - Inputs are documented in the help text even when an `arguments` block has comments: MATLAB's `help` shows only the help text.
 
-**Napoleon** is named in a short note only, for projects already written for its Google style, and the skill moves them toward the parser. The note says: every entry section is `params_style`, `Outputs` too (in a `returns_style` section napoleon does not part the name from the type); an entry is `name (type): text`; a size is written without a colon, `x ((1,-) double. More): text`, because napoleon parts an entry at its first colon; and `name (type) - text` loses its text without a warning, because napoleon finds no colon, takes the name and the type from the start of the line and drops the rest.
+**Napoleon** is discouraged ([ADR 0008](../../../.agents/adr/0008-own-argument-section-parser.md)). It is named in a short note only, for projects already written for its Google style, and the skill rewrites them to the parser's form unless the maintainer keeps napoleon in step 0. The note says how a project uses napoleon and where it fails: every napoleon section is `params_style`, `Outputs` too (in a `returns_style` section napoleon does not part the name from the type); a napoleon entry is `name (type): text`; a size is written without a colon, `x ((1,-) double. More): text`, because napoleon parts an entry at its first colon; and `name (type) - text` loses its text without a warning, because napoleon finds no colon, takes the name and the type from the start of the line and drops the rest.
 
 ## Tests and docs
 
@@ -86,7 +86,7 @@ reST help text that reads well in MATLAB's `help` and builds well in Sphinx, wit
 - [ ] `SKILL.md` has the decisions and steps above, and refers to `setting-up-a-project` for the warning tables and `group_warnings.py` without copying them.
 - [ ] `worker.md` says comments only, holds the checklist of code issues and the format of an entry in each list.
 - [ ] The three example files build with `-n -W` and pass the API check with every rule at `"error"`, in a test.
-- [ ] `style-guide.md` holds the default rules and the note on napoleon, with the size form and the lost-text trap.
+- [ ] `style-guide.md` holds the default rules in the parser's form, and the note that napoleon is discouraged, with the size form and the lost-text trap.
 - [ ] `docs/user-guide/skills.rst` describes the skill, and `docs/CHANGES.rst` has its release note.
 - [ ] The trial run on `bids-matlab` is done, and its report is kept.
 

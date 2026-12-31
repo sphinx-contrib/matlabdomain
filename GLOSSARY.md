@@ -95,6 +95,22 @@ _Avoid_: docstring, help comment
 **Help-only file**:
 A `.m` file with **help text** and no code: `Contents.m`, or the file beside a MEX file or a P-file that holds its help, which MathWorks calls a help file.
 
+**Argument section**:
+A section of a **help text** that describes one kind of argument of a function, one **argument entry** for each: its inputs, its **name-value arguments** or its outputs. Its heading says which: `Inputs`, `Name-Value Arguments`, `Outputs`.
+_Avoid_: parameter section, entry section
+
+**Argument entry**:
+One argument in an **argument section**: its name, then what an `arguments` block declares of it (size, class, **validation functions**, default value), each part optional, then its description. Say "argument entry", never "entry" alone, which would be an **object**.
+_Avoid_: parameter, field, entry (alone)
+
+**Name-value argument**:
+An optional input that a caller gives by its name and a value, `Tolerance=1e-6`; an `arguments` block declares it as a field of a structure, `opts.Tolerance`.
+_Avoid_: name-value pair, option, keyword argument, kwarg
+
+**Validation function**:
+A function in the braces of an argument's declaration that checks its value, such as `mustBePositive`; MathWorks also says validator.
+_Avoid_: property (for one)
+
 **Sidecar doc**:
 A documentation file (reST or Markdown) kept next to the code it documents.
 _Avoid_: companion file
