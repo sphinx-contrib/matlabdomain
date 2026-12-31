@@ -28,7 +28,7 @@ The way to 1.0.0 is clear: every item in scope has a decision. It is in the stac
 
 - **How many stack PRs Simulink is,** and what each holds: graduates from the Simulink grilling.
 - **A prototype of the docs site's outline** and its **front page**, for the four readers: only if the docs grilling finds it needs one to decide.
-- **Further tickets the maintainer adds to #441.** The first so far: [testing on real projects, first round](issues/13-testing-on-real-projects-first-round.md) (2026-12-31), now a grilling ticket.
+- **Further tickets the maintainer adds to #441.** So far, both on 2026-12-31 and both now grilling tickets: [testing on real projects, first round](issues/13-testing-on-real-projects-first-round.md), and [documenting sphinx-autobuild with `-M` and with `-b`](issues/14-sphinx-autobuild-with-m-and-b.md), which is grilled before it gets a place in the draft order.
 
 ## Out of scope
 

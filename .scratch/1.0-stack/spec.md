@@ -156,6 +156,8 @@ Decided by the maintainer on 2026-12-30, in draft PR #441. What each ticket stil
 
 The maintainer added the first round on 2026-12-31: testing on real projects happens twice, so he can see the sites that are created and get a sense of them. The next two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come early because they are ready and need nothing before them. The two folders were placed by the maintainer on 2026-12-31: before 1.0.0, where the interface freezes.
 
+Not placed yet: [documenting sphinx-autobuild with `-M` and with `-b`](issues/xx-sphinx-autobuild-docs.md), added by the maintainer on 2026-12-31, which gets its place after its grilling.
+
 ## After the stack
 
 PR 22 is reopened ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md)), which also removes this folder and `1.0-open-issues/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md). PR 21 is no longer here: it is part of the stack, with the other skills.
