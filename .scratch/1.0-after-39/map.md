@@ -29,7 +29,7 @@ The way to 1.0.0 is clear: every item in scope has a decision. It is in the stac
 
 - **How many stack PRs Simulink is,** and what each holds: graduates from the Simulink grilling.
 - **A prototype of the docs site's outline** and its **front page**, for the four readers: only if the docs grilling finds it needs one to decide.
-- **Further tickets the maintainer adds to #441.** So far, both on 2026-12-31 and both now grilling tickets: [testing on real projects, first round](issues/13-testing-on-real-projects-first-round.md), and [documenting sphinx-autobuild with `-M` and with `-b`](issues/14-sphinx-autobuild-with-m-and-b.md), which is grilled before it gets a place in the draft order.
+- **Further tickets the maintainer adds to #441.** So far, three on 2026-12-31. [myst-parser 5.2 as the oldest supported release](../1.0-stack/issues/xx-myst-parser-5-2-floor.md) is `ready-for-agent` and 5th in the draft order, with no ticket here. Two are grilling tickets: [testing on real projects, first round](issues/13-testing-on-real-projects-first-round.md), and [documenting sphinx-autobuild with `-M` and with `-b`](issues/14-sphinx-autobuild-with-m-and-b.md), which is grilled before it gets a place in the draft order.
 
 ## Out of scope
 
