@@ -153,6 +153,10 @@ AVOID_EXCEPTIONS = {
     "Python package": (
         "a package of Python; GLOSSARY.md avoids the word for a namespace"
     ),
+    # GLOSSARY.md avoids "option" for a name-value argument; the page uses it
+    # for an option of a command line and of a directive.
+    "its ``-c`` option": "an option of sphinx-build's command line",
+    "can take options and content": "the options of a directive, in Sphinx's sense",
     "version's copy": (
         "the folder that sphinx-multiversion builds a version in, as the page on "
         "projects and versions calls it; GLOSSARY.md avoids the word for a full "
