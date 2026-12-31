@@ -19,10 +19,12 @@ The way to 1.0.0 is clear: every item in scope has a decision. It is in the stac
 
 <!-- one line per resolved ticket: [title](issues/NN-slug.md): gist -->
 
+- [The docs of `big-update` and `1.0-rc`, page by page](issues/02-docs-of-big-update-and-1-0-rc.md): `big-update` has 13 pages with no match (tutorial quickstart, migration, command and directive references, contributing), live examples beside their source, and a front page that leads to a first page; `1.0-rc` has 8 of its own (search path, stable addresses, publishing and others) and a README still mostly about 0.x.
+
 ## Not yet specified
 
 - **How many stack PRs Simulink is,** and what each holds: graduates from the Simulink grilling.
-- **A prototype of the docs site's outline** and its landing page, for the four readers: only if the docs grilling finds it needs one to decide.
+- **A prototype of the docs site's outline** and its **front page**, for the four readers: only if the docs grilling finds it needs one to decide.
 - **A wishlist issue that joins 1.0.0** needs a stack ticket, and maybe a grilling of its own: graduates from the wishlist grilling.
 - **Further tickets the maintainer adds to #441.**
 

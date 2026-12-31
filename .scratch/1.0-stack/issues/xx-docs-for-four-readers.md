@@ -27,7 +27,7 @@ In the maintainer's words, the docs serve users who are:
 
 - [ ] What the maintainer finds better on `big-update`, page by page and in the README.
 - [ ] Which page is each reader's way in, and the path from there; what the "wow" is.
-- [ ] The structure of the site (sections, order, the landing page), and what the README holds and leaves to the site.
+- [ ] The structure of the site (sections, order, the front page), and what the README holds and leaves to the site.
 - [ ] Whether the four readers get names in `GLOSSARY.md`.
 - [ ] How to check the result: [ticket 360](https://github.com/sphinx-contrib/matlabdomain/issues/360) (reading the docs end to end) and `doc-rewrite-eval`.
 

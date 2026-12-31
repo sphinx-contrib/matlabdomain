@@ -1,7 +1,7 @@
 # 01: What the `simulink` branch did, and what the file-type contract lacks
 
 Type: research
-Status: open
+Status: claimed
 
 Map: [the way to 1.0.0 after PR 39](../map.md)
 
