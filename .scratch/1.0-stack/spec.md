@@ -141,7 +141,7 @@ Added on 2026-12-30, after the agent review of PR 37. `GLOSSARY.md` and the glos
 
 ## After PR 39: the draft order
 
-Decided by the maintainer on 2026-12-30, in draft PR #441. The tickets are `xx-` until every one is in; then each gets its number, a PR number from 40 on, a row in the table above and a section, and the criterion that the stack is done moves from ticket 17 to the last of them.
+Decided by the maintainer on 2026-12-30, in draft PR #441. What each ticket still needs is decided in [the map after PR 39](../1.0-after-39/map.md). The tickets are `xx-` until every one is in; then each gets its number, a PR number from 40 on, a row in the table above and a section, and the criterion that the stack is done moves from ticket 17 to the last of them.
 
 1. [The code below a class folder's subfolder](issues/xx-code-below-a-class-subfolder.md): CHF-72, a naming fix.
 2. [Loose ends of `scmd apidoc`](issues/xx-apidoc-loose-ends.md): CHF-73, 74, 75 and 77.

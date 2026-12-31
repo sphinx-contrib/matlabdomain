@@ -4,7 +4,7 @@
 
 Blocks: [the skill `writing-help-text`](xx-writing-help-text.md), whose style guide and examples are written for this parser.
 
-Status: needs-triage
+Status: ready-for-agent
 
 **Branch:** open; set with the number, when the tickets of this planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
@@ -116,3 +116,4 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-30: drafted after a grilling session with the maintainer. Its number, branch and place in the stack are set when the tickets of this planning PR are put in order; it comes before the ticket of `writing-help-text`.
+- 2026-12-30: `ready-for-agent`, decided by the maintainer while charting [the map after PR 39](../../1.0-after-39/map.md). The grilling of the `arguments` blocks reopens it only for a conflict.

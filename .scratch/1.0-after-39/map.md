@@ -1,0 +1,32 @@
+# Map: the way to 1.0.0 after PR 39
+
+Label: wayfinder:map
+
+## Destination
+
+The way to 1.0.0 is clear: every item in scope has a decision. It is in the stack (a `ready-` ticket in `.scratch/1.0-stack/issues/` with its number, branch and row in [spec.md](../1.0-stack/spec.md)), a release step (a box of [the release steps](../release-1.0.0/issues/01-release-steps.md)), or after 1.0.0 (a ticket in a topic folder, or a GitHub milestone). Draft PR #441 leaves draft on the way. Building the PRs and the release itself are past the destination.
+
+## Notes
+
+- **Repository:** `matlabdomain/`, branch `1.0-planning-new-tickets` (draft PR #441, into `1.0-rc`). The map, its decision tickets and the implementation tickets they change go on this branch together.
+- **Decisions, not code:** when a ticket here resolves, the same session writes the decision into the implementation ticket it changes in `.scratch/1.0-stack/issues/` and into `spec.md` ("After PR 39: the draft order"). It writes no package code and no docs page.
+- **Skills:** each grilling ticket calls the Skill tool twice, for "grilling" and "domain-modeling". Research tickets are run by a subagent that calls "research"; its findings go on a branch `research/<name>`, which is never merged, and the ticket points to them. `GLOSSARY.md` is updated as terms settle; ADRs go in `.agents/adr/`.
+- **The records:** the draft order and the stack's rules are in [spec.md](../1.0-stack/spec.md); the implementation tickets in [1.0-stack/issues/](../1.0-stack/issues/). The triage of what 1.0 left open is in [1.0-open-issues/](../1.0-open-issues/map.md).
+- **Following MATLAB** ([ADR 0006](../../.agents/adr/0006-follow-matlab.md)): a claim about MATLAB is settled by a MATLAB run on a small example, never from memory.
+- **Decided while charting (2026-12-30):** [the CHF-72 ticket](../1.0-stack/issues/xx-code-below-a-class-subfolder.md) and [the loose ends of `scmd apidoc`](../1.0-stack/issues/xx-apidoc-loose-ends.md) are `ready-for-agent` and need no ticket here. [The argument sections](../1.0-stack/issues/xx-argument-sections.md) are `ready-for-agent` as drafted; the grilling of the `arguments` blocks reopens them only for a conflict. [`writing-help-text`](../1.0-stack/issues/xx-writing-help-text.md) stays `needs-triage` until the skills are grilled. `file-types/01` is a question of the Simulink grilling. The six old PRs into `master` are a question of the last grilling.
+
+## Decisions so far
+
+<!-- one line per resolved ticket: [title](issues/NN-slug.md): gist -->
+
+## Not yet specified
+
+- **How many stack PRs Simulink is,** and what each holds: graduates from the Simulink grilling.
+- **A prototype of the docs site's outline** and its landing page, for the four readers: only if the docs grilling finds it needs one to decide.
+- **A wishlist issue that joins 1.0.0** needs a stack ticket, and maybe a grilling of its own: graduates from the wishlist grilling.
+- **Further tickets the maintainer adds to #441.**
+
+## Out of scope
+
+- **The upstream fixes of tree-sitter-matlab** (acristoffers/tree-sitter-matlab#190): left out by the maintainer on 2026-12-30. If they merge soon, he takes up what 1.0.0 does about them.
+- **Building the PRs, and the release itself:** past the destination.
