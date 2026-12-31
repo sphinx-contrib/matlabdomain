@@ -99,6 +99,10 @@ A `.m` file with **help text** and no code: `Contents.m`, or the file beside a M
 A section of a **help text** that describes one kind of argument of a function, one **argument entry** for each: its inputs, its **name-value arguments** or its outputs. Its heading says which: `Inputs`, `Name-Value Arguments`, `Outputs`.
 _Avoid_: parameter section, entry section
 
+**Empty argument section**:
+An **argument section** with its heading and no **argument entry**: the author's mark of where the argument entries of that kind go.
+_Avoid_: placeholder section
+
 **Argument entry**:
 One argument in an **argument section**: its name, then what an `arguments` block declares of it (size, class, **validation functions**, default value), each part optional, then its description. Say "argument entry", never "entry" alone, which would be an **object**.
 _Avoid_: parameter, field, entry (alone)

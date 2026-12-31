@@ -149,7 +149,7 @@ Decided by the maintainer on 2026-12-30, in draft PR #441. What each ticket stil
 4. [The two folders of `scmd apidoc` and `scmd unlisted-folders`](issues/xx-two-folders.md): the Sphinx source directory as a required positional and `--conf-dir` apart from it, as `sphinx-build` takes them, with the new words of the two folders everywhere; after the loose ends, which change the same files, and before the skills and the docs, which teach the command line.
 5. [myst-parser 5.2 as the oldest supported release](issues/xx-myst-parser-5-2-floor.md): `myst-parser>=5.2,<6`, and the workarounds of MyST #1249 and #1165 go; ready, and needing nothing before it.
 6. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
-7. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
+7. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser: `scmd argument-sections`, which writes what each block declares into the help text under the headings it has; grilled in [map ticket 06](../1.0-after-39/issues/06-what-the-arguments-blocks-ticket-builds.md).
 8. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
 9. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
 10. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).

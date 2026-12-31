@@ -35,14 +35,15 @@ function y = smooth(x, opts)
 - The other spellings a project uses come from the list the API check reads, `matlab_api_check_section_labels`, so `Name Value Pairs` works for both. One list of labels, shared.
 - The sections come in any order. A second section of one kind gets the warning below and is shown as written.
 - A section ends at the first line that is not blank and is not indented deeper than its heading. Blank lines may follow the heading and stand between argument entries.
+- A heading with only blank lines after it, up to that line, is an **empty argument section**: valid, with no warning, and the page shows its heading alone. It marks where `scmd argument-sections` writes ([the `arguments` blocks](xx-arguments-blocks.md)).
 
 ### An argument entry
 
 `name (size) class {validation functions} = default - Description`
 
 - The parts are those of an `arguments` block, in its order, and each is written as there. Only the name is required; any other part may be left out (`x double - Text`, `x - Text`), and so may the description (`x double`). No part is repeated or moved. A colon is fine in the size: `(1,:)`.
-- **The separator** is the first `-` that has white space on both sides and is outside `()`, `{}`, `[]` and quotes. So `= -1`, `= 1e-6`, `{mustBeInRange(x, -1, 1)}` and `= "a - b"` never split, and `double-Text` is no separator. A default that holds a hyphen with white space on both sides goes in parentheses: `= (n - 1) - Text`, which is valid MATLAB.
-- An argument entry starts at the indentation of the section's first argument entry; a line indented deeper goes on with the description. The description is reST: inline markup, links, a nested list.
+- **The separator** is the first `-` that has white space on both sides, or white space before it and the end of the line after it, and is outside `()`, `{}`, `[]` and quotes. So `= -1`, `= 1e-6`, `{mustBeInRange(x, -1, 1)}` and `= "a - b"` never split, and `double-Text` is no separator. A default that holds a hyphen with white space on both sides goes in parentheses: `= (n - 1) - Text`, which is valid MATLAB.
+- An argument entry starts at the indentation of the section's first argument entry; a line indented deeper goes on with the description. A separator at the end of the line starts the description on the next line: `Window (1,1) double = 5 -`, then the description indented deeper. The description is reST: inline markup, links, a nested list.
 - A **name-value argument** is written by the name a caller types, `Window`. `opts.Window`, the form of the `arguments` block, is accepted too and shown as `Window`.
 - `varargin` and `varargout` are names like any other; an argument of a `Repeating` block is written by its name; `~` is not documented.
 - Under `Outputs` an argument entry has no default: MATLAB declares none for an output.
@@ -88,7 +89,7 @@ With the setting on, an argument counts as documented when its help text has an 
 
 ## Tests and docs
 
-- A table of argument entries in `tests/test_help_text.py`: every part present and absent, the separator inside brackets, quotes and a default, `-1` and `1e-6`, `opts.Name`, continuation lines, blank lines, a colon on the heading, each kind of malformed argument entry, an output with a default. 100% line and branch coverage stays.
+- A table of argument entries in `tests/test_help_text.py`: every part present and absent, the separator inside brackets, quotes and a default, `-1` and `1e-6`, the separator at the end of a line, `opts.Name`, continuation lines, blank lines, a colon on the heading, an empty argument section, each kind of malformed argument entry, an output with a default. 100% line and branch coverage stays.
 - `tests/characterization/projects/apidoc-example/src/utils/clamp.m` is rewritten to the form, since the docs show it. The other fixtures keep their help text, and their snapshots show what the parser does with it.
 - `help-napoleon` stays: its `napoleon` case sets `matlab_help_argument_sections = False`, so the way out through napoleon stays tested. In its `plain` case the parser is on, and `Returns:`, a label of `Outputs`, holds a line in no argument form: one `mat.argument_entry`, and the section as written.
 - Docs: `docs/user-guide/help-text.rst` gets the form, with the example above; `docs/reference/configuration.rst` the setting; `docs/reference/warnings.rst` `mat.argument_entry`; `docs/user-guide/auto-directives.rst` and the `napoleon` entry of `docs/reference/glossary.rst` say that napoleon is discouraged; `docs/user-guide/quickstart.rst` drops `napoleon_custom_sections`; `docs/user-guide/api-check.rst` the rule. `docs/reference/glossary.rst` gets **argument section** and **argument entry**, and the list of words in both glossaries in `tests/test_documentation.py` gets them, in one commit with any change to them in `GLOSSARY.md`.
@@ -117,3 +118,4 @@ For every PR of the stack:
 
 - 2026-12-30: drafted after a grilling session with the maintainer. Its number, branch and place in the stack are set when the tickets of this planning PR are put in order; it comes before the ticket of `writing-help-text`.
 - 2026-12-30: `ready-for-agent`, decided by the maintainer while charting [the map after PR 39](../../1.0-after-39/map.md). The grilling of the `arguments` blocks reopens it only for a conflict.
+- 2026-12-31: two lines added by the grilling of [map ticket 06](../../1.0-after-39/issues/06-what-the-arguments-blocks-ticket-builds.md), for `scmd argument-sections`: an empty argument section is valid, and a `-` at the end of a line is the separator. Still `ready-for-agent`.

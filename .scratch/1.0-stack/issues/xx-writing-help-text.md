@@ -100,3 +100,4 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-30: drafted after a grilling session with the maintainer. Its number, branch and place in the stack are set when the tickets of this planning PR are put in order; the criterion that the stack is done then moves to the last of them. The parser is grilled in a session of its own.
+- 2026-12-31: for the grilling of the skills ([map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md)): [`scmd argument-sections`](xx-arguments-blocks.md) writes argument entries only under a heading the help text has, and reports a missing one. So the skill decides which argument sections a help text has and where, and writes their headings (an **empty argument section** is valid), with the summary, the syntax lines, the description and the examples; the command fills and keeps the argument entries from the `arguments` blocks.
