@@ -143,16 +143,17 @@ Added on 2026-12-30, after the agent review of PR 37. `GLOSSARY.md` and the glos
 
 Decided by the maintainer on 2026-12-30, in draft PR #441. What each ticket still needs is decided in [the map after PR 39](../1.0-after-39/map.md). The tickets are `xx-` until every one is in; then each gets its number, a PR number from 40 on, a row in the table above and a section, and the criterion that the stack is done moves from ticket 17 to the last of them.
 
-1. [The code below a class folder's subfolder](issues/xx-code-below-a-class-subfolder.md): CHF-72, a naming fix.
-2. [Loose ends of `scmd apidoc`](issues/xx-apidoc-loose-ends.md): CHF-73, 74, 75 and 77.
-3. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
-4. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
-5. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
-6. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
-7. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
-8. [Testing on real projects](issues/xx-real-projects.md).
+1. [Testing on real projects, first round](issues/xx-real-projects-first-round.md): docs sites of real projects built with `1.0-rc` after PR 39, for the maintainer to see; it needs a grilling session first.
+2. [The code below a class folder's subfolder](issues/xx-code-below-a-class-subfolder.md): CHF-72, a naming fix.
+3. [Loose ends of `scmd apidoc`](issues/xx-apidoc-loose-ends.md): CHF-73, 74, 75 and 77.
+4. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
+5. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser; it needs a grilling session first.
+6. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
+7. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
+8. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
+9. [Testing on real projects, second round](issues/xx-real-projects.md).
 
-The first two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come first because they are ready and need nothing before them.
+The maintainer added the first round on 2026-12-31: testing on real projects happens twice, so he can see the sites that are created and get a sense of them. The next two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come early because they are ready and need nothing before them.
 
 Not placed yet: [the two folders of `scmd apidoc` and `scmd unlisted-folders`](../scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md), before or after 1.0.0.
 

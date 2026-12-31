@@ -22,7 +22,7 @@ Status: needs-triage
 - [ ] What the file-type contract lacks for Simulink, and whether file-types 01 joins this ticket.
 - [ ] How the quickstart, `scmd apidoc` and the skills change for a project with models.
 - [ ] One PR, or several.
-- [ ] The real projects with models that test it ([testing on real projects](xx-real-projects.md)).
+- [ ] The real projects with models that test it ([testing on real projects, second round](xx-real-projects.md)).
 
 ## Comments
 

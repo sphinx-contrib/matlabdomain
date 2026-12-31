@@ -27,7 +27,7 @@ The way to 1.0.0 is clear: every item in scope has a decision. It is in the stac
 - **How many stack PRs Simulink is,** and what each holds: graduates from the Simulink grilling.
 - **A prototype of the docs site's outline** and its **front page**, for the four readers: only if the docs grilling finds it needs one to decide.
 - **A wishlist issue that joins 1.0.0** needs a stack ticket, and maybe a grilling of its own: graduates from the wishlist grilling.
-- **Further tickets the maintainer adds to #441.**
+- **Further tickets the maintainer adds to #441.** The first so far: [testing on real projects, first round](issues/13-testing-on-real-projects-first-round.md) (2026-12-31), now a grilling ticket.
 
 ## Out of scope
 
