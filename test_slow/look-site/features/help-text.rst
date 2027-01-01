@@ -1,7 +1,9 @@
 Help text
 =========
 
-Help text is read where MATLAB R2026b finds it, and rendered as reST.
+Help text is read where MATLAB R2026b finds it, and rendered as reST. One
+example differs from MATLAB, and says so: a ``...`` line above the
+declaration.
 
 Plain MATLAB style
 ------------------
@@ -54,7 +56,11 @@ not used.
 A ``...`` line above the declaration
 ------------------------------------
 
-It counts as a comment, so the file is a function, not a script.
+It counts as a comment, so the file is a function, not a script. Here the
+page differs from MATLAB: ``help continued_first`` in R2026b finds no help
+text, and the page shows the comment below the ``...`` line. The docs name
+this difference on their page "Differences from MATLAB", in "A file that
+starts with ``...``".
 
 .. look-example:: /help_styles/continued_first.m
 

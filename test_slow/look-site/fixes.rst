@@ -9,8 +9,17 @@ what was shown before: what 0.x did where ``docs/CHANGES.rst`` says so, else
 what ``big-update`` did, as the issue records it. No 0.x build was run, so a
 line taken from a CHF issue is not checked against 0.x.
 
-The objects have their anchors on other pages, so the examples have
-``:no-index:``, all but the two of CHF-18.
+Where another page describes the object, its example has ``:no-index:``.
+``ratio``, ``help_above``, ``block_in_arguments``, ``under`` and ``tools``
+have their anchors here, since no other page describes them, and the two
+examples of CHF-18 have none, on purpose.
+
+Three fixes have no example, as they need a file that would change other
+pages: CHF-20 (in the help of a private file, its own name linked the public
+file of that name), CHF-26 (a NUL byte in help text took the next character
+with it; git would take such a file for a binary one) and FT1-R10 (a listing
+kept one of several files of one name, such as ``thing.m`` and
+``thing.mlapp``).
 
 Signatures
 ----------
@@ -44,7 +53,14 @@ Classes
 -------
 
 **Issue 53 and Issue 54: events and enumeration members.** 0.x documented
-neither; now the sections "Event Summary" and "Enumeration Values".
+neither; now the sections "Event Summary", here with two events of
+``shapes.Canvas``, and "Enumeration Values".
+
+.. look-example:: /+shapes/Canvas.m
+
+   .. mat:autoclass:: shapes.Canvas
+      :members: ShapeAdded, Cleared
+      :no-index:
 
 .. look-example:: /+shapes/Direction.m
 
@@ -81,19 +97,25 @@ sealed, and the private ``validate`` is left out unless
       :no-index:
 
 **Issue 274: a static method of a class in a namespace.** ``:members:`` left
-it out; ``square`` is listed.
+it out; ``square`` is listed, under "Method Summary".
 
-.. look-example:: /+shapes/Canvas.m
+.. look-example::
 
-   .. mat:automethod:: shapes.Canvas.square
+   .. mat:autoclass:: shapes.Canvas
+      :members:
       :no-index:
+
+**Issue 180: inherited members.** 0.x listed none of the members that a class
+inherits from a class of the project. Now ``:members:`` lists them under
+"Inherited Members", and ``:inherited-members:`` describes them. The examples
+are on :doc:`features/inherited-members`.
 
 **Issue 275 and Issue 276: a nested function, a block comment before a
 method, and a local function after the class.** 0.x left out the method with
 the nested function, and hung on the block comment. ``fill`` is documented;
 the local function ``check`` is no member.
 
-.. look-example:: /plant/@Tank/Tank.m
+.. look-example:: /plant/@Tank/Tank.m, /plant/@Tank/level.m
 
    .. mat:autoclass:: Tank
       :members:
@@ -213,8 +235,8 @@ image from the page's folder; now from the folder of the file.
 Files and folders
 -----------------
 
-**Issue 271: excluded files.** ``/tools/draft_idea.m`` matches
-``matlab_src_exclude_patterns``: it is not listed. Under ``-n``, a role with
+**Issue 271: files that are left out.** ``/tools/draft_idea.m`` matches
+``matlab_src_exclude_patterns``: it is not listed. Under ``--nitpicky``, a role with
 its path warns ``mat.not_found`` and names the setting; one with its name gets
 Sphinx's own warning. Both on purpose.
 
@@ -260,6 +282,30 @@ scale
 
    This section is titled ``scale``, and :mat:func:`scale` links the function.
 
+**CHF-09: a path that starts with** ``../``. It was shown as a path from the
+project root, ``/plant/Pump.m``, and its warning named ``./plant/Pump.m``.
+Now it starts at the current folder. A path that finds nothing keeps the text
+written, in the result and in Sphinx's warning ``ref.func``, on purpose.
+
+.. look-example::
+
+   .. mat:currentfolder:: /tools/
+
+   :mat:class:`../plant/Pump.m` and :mat:func:`../plant/nothing.m`.
+
+   .. mat:currentfolder:: None
+
+**CHF-17: the text of** ``:mat:sidecar:``. With a text of its own, the link
+was in code font, and without one in plain text; now both are plain text.
+
+.. look-example::
+
+   :mat:sidecar:`/tools/guide.md` and :mat:sidecar:`the guide </tools/guide.md>`.
+
+**FT1-R11: scripts and apps in help text.** "See also" and the auto-links
+took classes and functions only. The example is on :doc:`features/auto-link`:
+the script ``setup_path`` is linked.
+
 **CHF-15: an object's own name in its help.** It was linked to itself; now
 it is text.
 
@@ -295,10 +341,22 @@ purpose.
 
    .. mat:autofunction:: old_scale
 
+**CHF-36: a namespace name with several folders, to** ``mat:folder``.
+``shapes`` has ``/+shapes/`` and ``/extra/+shapes/``. It warned
+``mat.ambiguous`` and still described a folder ``shapes/``, with an anchor and
+an index entry. Now it warns ``mat.not_found`` with the two paths to write, on
+purpose, and gives neither. The name is still shown, as
+``.scratch/look-site/issues/03-refused-directive-shows-signature.md`` records.
+
+.. look-example::
+
+   .. mat:folder:: shapes
+
 **CHF-37: a namespace and its only folder.** Both had the index entry
 ``util (namespace)``. Now the namespace is ``shapes.util (namespace)`` and the
 folder, described on :doc:`auto/namespace`, ``/+shapes/+util/ (folder)``. See
 the :ref:`genindex`, under S and under the symbols.
 
-**CHF-38: the order of a listing.** Upper case comes first, as before;
-``bysource`` is by path reference. See :doc:`auto/namespace`.
+**CHF-38, no fix: the order of a listing.** Upper case comes first, as
+before; the issue is ``wontfix``. ``bysource`` is by path reference. See
+:doc:`auto/namespace`.

@@ -1,4 +1,4 @@
-# A role to a shadowed file shows the name of the file that shadows it
+# A role to a shadowed, off-path or private file shows a name that does not find it
 
 Status: needs-triage
 Found: the build of the look site (PR 40), 2027-01-01, Sphinx 9.2.0 on Linux.
@@ -13,6 +13,11 @@ Spec: `sphinxcontrib/matlab/domain.md`, the table of the text a role shows, and 
 ```
 
 renders "scale links scale(); the other is scale()". The two links look the same; the first leads to `/tools/scale.m`, the second to `/extra/scale.m`. The description of `/extra/scale.m` shows the signature `y = scale(x, k)` too.
+
+The same page shows it for the other two cases of the rule below. Each time, the same build warns that the name shown finds nothing:
+
+- "A file off the search path": `:mat:data:`/examples/demo_plot.m`` shows `demo_plot`, and `:mat:data:`demo_plot`` warns `'demo_plot' finds nothing: MATLAB does not find such a file by its name from here; write /examples/demo_plot.m [mat.not_found]`.
+- "A private file": `:mat:func:`/tools/private/helper.m`` shows `helper()`, and `:mat:func:`helper`` outside `/tools/` warns the same, with `write /tools/private/helper.m`.
 
 ## Why it may be wrong
 

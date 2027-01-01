@@ -9,11 +9,16 @@ A folder, described
 -------------------
 
 This description is the folder's anchor and its entry in the folder index.
+``:synopsis:``, ``:platform:`` and ``:deprecated:`` are not shown here: the
+:ref:`folder index <mat-folderindex>` lists them, and a link to the folder,
+such as :mat:folder:`/tools/`, has them in its title.
 
 .. look-example::
 
    .. mat:autofolder:: /tools/
       :synopsis: Small functions and scripts.
+      :platform: Linux, Windows
+      :deprecated:
 
 ``:members:``
 -------------
@@ -81,14 +86,19 @@ Warns ``mat.not_found`` with the path to write, on purpose.
 
    .. mat:autofolder:: tools
 
-``:exclude-members:``, ``:platform:`` and ``:deprecated:``
-----------------------------------------------------------
+``:exclude-members:``
+---------------------
 
 .. look-example::
 
    .. mat:autofolder:: /tools/
       :members:
       :exclude-members: scale, stats
-      :platform: Linux, Windows
-      :deprecated:
       :no-index:
+
+The options of class members
+----------------------------
+
+``:private-members:``, ``:hidden-members:``, ``:show-inheritance:`` and the
+other options of class members reach each class that a listing has.
+``/tools/`` has no class, so their example is on :doc:`namespace`.

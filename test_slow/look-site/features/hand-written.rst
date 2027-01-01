@@ -74,7 +74,9 @@ A folder and a namespace
 A path that names no file
 -------------------------
 
-Describes nothing and warns ``mat.not_found``, on purpose.
+Describes nothing and warns ``mat.not_found``, on purpose. That the page
+still shows the path, as the name of a function without an anchor, is the
+finding of the next example.
 
 .. look-example::
 

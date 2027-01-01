@@ -8,6 +8,10 @@ Namespaces: ``mat:autonamespace``
 A namespace, described
 ----------------------
 
+As for a folder, ``:synopsis:``, ``:platform:`` and ``:deprecated:`` are not
+shown here: the :ref:`folder index <mat-folderindex>` lists them, and a link
+to the namespace, such as :mat:namespace:`shapes`, has them in its title.
+
 .. look-example::
 
    .. mat:autonamespace:: shapes
@@ -34,12 +38,14 @@ An inner namespace, and its only folder
 ``shapes.util`` has one folder: it shows ``namespace shapes.util``. Its
 files have their anchors here. The folder ``/+shapes/+util/`` is described
 too, below, and has an index entry of its own (CHF-37). ``while.m`` has the name of a keyword, which
-MATLAB allows in a namespace folder.
+MATLAB allows in a namespace folder. ``:deprecated:`` shows in the folder
+index.
 
 .. look-example:: /+shapes/+util/Box.m, /+shapes/+util/clamp.m, /+shapes/+util/while.m
 
    .. mat:autonamespace:: shapes.util
       :members:
+      :deprecated:
 
 .. look-example::
 
@@ -60,9 +66,9 @@ By path reference, one folder after the other.
 ``:undoc-members:`` and ``:exclude-members:``
 ---------------------------------------------
 
-Files without help text too, but those named.
+Files without help text too, such as ``legacyArea``, but those named.
 
-.. look-example::
+.. look-example:: /+shapes/legacyArea.m
 
    .. mat:autonamespace:: shapes
       :members:
@@ -70,11 +76,23 @@ Files without help text too, but those named.
       :exclude-members: Canvas, Shape, Polygon, Circle
       :no-index:
 
-``:deprecated:``
-----------------
+The options of class members
+----------------------------
+
+The options of class members, written at the listing, reach each class it
+has. ``Canvas`` shows its private, protected and hidden members and those of
+an access list; ``Circle`` shows its base class, and the members it inherits
+from ``shapes.Shape`` described in full. Without these options the listing
+above shows none of them.
 
 .. look-example::
 
-   .. mat:autonamespace:: shapes.util
-      :deprecated:
+   .. mat:autonamespace:: shapes
+      :members: Canvas, Circle
+      :private-members:
+      :protected-members:
+      :hidden-members:
+      :access-list-members:
+      :show-inheritance:
+      :inherited-members:
       :no-index:
