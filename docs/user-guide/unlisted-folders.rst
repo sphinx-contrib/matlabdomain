@@ -39,7 +39,8 @@ A folder is printed when it holds a file that the extension documents, a
   list can hold it;
 * a folder below a class folder, such as ``/tools/@Shape/helpers/``, is
   printed when :confval:`matlab_version` is R2026a or later only when it holds
-  a ``+`` or ``@`` folder with code, such as ``/tools/@Shape/helpers/+ns/``:
+  a ``+`` or ``@`` folder with code that MATLAB can call, such as
+  ``/tools/@Shape/helpers/+ns/``:
   from that release MATLAB calls none of the files directly in it, or in its
   ``private`` folder, but it calls the code of its ``+`` and ``@`` folders, as
   ``ns.x10``. Before R2026a it is printed when it holds code.

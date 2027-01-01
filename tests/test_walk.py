@@ -859,6 +859,10 @@ CODE_TREE = (
     "tools/@Shape/helpers/+ns/x10.m",
     "tools/@Shape/helpers/@K2/K2.m",
     "tools/@Shape/helpers/h.m",
+    # Nothing below this one has a name from R2026a: a + folder in a class
+    # folder, and one in a private folder.
+    "tools/@Shape/none/@D/+p/f.m",
+    "tools/@Shape/none/private/+x/f.m",
     "a/x/private/f.m",
     "a/x/private/y/f.m",
     "a/Y/f.m",
@@ -911,7 +915,8 @@ EVERY_CODE_FOLDER = [
         # Before R2026a a function in a subfolder of a class folder can be
         # called, so its folder can be listed. From R2026a only a folder that
         # brings code of a namespace or class folder is, as in no-list: not
-        # one with a private folder alone (/a/x/@C/sub/).
+        # one with a private folder alone (/a/x/@C/sub/), nor one whose + and
+        # @ folders have no name (/tools/@Shape/none/).
         pytest.param(
             (),
             (),
@@ -919,7 +924,12 @@ EVERY_CODE_FOLDER = [
             "R2025b",
             (),
             sorted(
-                [*EVERY_CODE_FOLDER, "/+q/@D/deep/", "/a/x/@C/sub/"],
+                [
+                    *EVERY_CODE_FOLDER,
+                    "/+q/@D/deep/",
+                    "/a/x/@C/sub/",
+                    "/tools/@Shape/none/",
+                ],
                 key=lambda text: text.split("/"),
             ),
             id="class-subfolders-before-R2026a",

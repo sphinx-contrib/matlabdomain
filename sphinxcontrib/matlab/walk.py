@@ -31,6 +31,7 @@ from sphinxcontrib.matlab.naming import (
     MatlabVersion,
     PathReference,
     bringing_folder,
+    matlab_name,
     placement,
 )
 from sphinxcontrib.matlab.owned_files import is_link
@@ -1045,14 +1046,15 @@ def _below_a_class_folder(folder: PathReference) -> bool:
     return any(placed.kind is FolderKind.CLASS for placed in placement(folder).folders)
 
 
-def _in_a_named_row(folder: PathReference, reference: PathReference) -> bool:
-    """Return whether a namespace or class folder is between folder and reference.
+def _has_a_name(reference: PathReference, version: MatlabVersion) -> bool:
+    """Return whether `naming` names the file, whatever it defines.
 
-    Such code has its name below a subfolder of a class folder at every
-    release (CHF-72, tests/matlab_runs/matlab-checks-30.md).
+    Below a subfolder of a class folder that is the code of its namespace and
+    class folders, from every release (CHF-72,
+    tests/matlab_runs/matlab-checks-30.md); not knowing what the file defines,
+    a class file there counts too.
     """
-    below = placement(reference).folders[len(folder.folders) :]
-    return any(placed.kind is not FolderKind.PRIVATE for placed in below)
+    return matlab_name(placement(reference), reference.stem or "", version) is not None
 
 
 class _Everywhere(Selection):
@@ -1093,9 +1095,10 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     listed folder brings are never named, and a plain folder below one of
     them is named when it has project files. A folder below a class folder
     is named for a release whose `MatlabVersion.class_subfolders_callable`
-    is false only when it brings code of a namespace or class folder: none of
-    the files directly in it, or in its private folder, can be called then,
-    so listing it for those alone would only warn.
+    is false only when it brings a file that `naming` names: the code of a
+    namespace or class folder below it. None of the files directly in it, or
+    in its private folder, can be called then, so listing it for those alone
+    would only warn.
 
     Parameters
     ----------
@@ -1126,7 +1129,7 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
         for folder, reference in brought
         if settings.version.class_subfolders_callable
         or not _below_a_class_folder(folder)
-        or _in_a_named_row(folder, reference)
+        or _has_a_name(reference, settings.version)
     }
     unreadable = (each.reference for each in walked.folders if each.unreadable)
     return Unlisted(_by_names(folders - listed), walked.warnings, _by_names(unreadable))

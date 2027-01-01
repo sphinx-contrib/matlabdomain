@@ -150,7 +150,8 @@ Files in a subfolder of a class folder
    examples and is nowhere documented, so the simple rule stands. The code of
    a ``+`` or ``@`` folder in such a subfolder is callable at every release, as
    in MATLAB: ``/@C/x/+ns/f.m`` is ``ns.f``, with ``/@C/x/`` on the search
-   path.
+   path. A class there needs an ``@`` folder of its own, as ``/@C/x/@K/K.m``;
+   MATLAB refuses ``/@C/x/+ns/K.m``.
 
 Files that the ``what`` command lists
    ``what`` lists some files that cannot be called, such as
