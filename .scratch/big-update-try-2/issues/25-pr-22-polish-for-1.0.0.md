@@ -42,7 +42,7 @@ Then clean up:
 
 Then make it ready:
 
-- [ ] The architecture page is rewritten and measured with [doc-rewrite-eval](../../../.agents/skills/doc-rewrite-eval/SKILL.md), for the contributor. `README.rst` and the front page were rewritten and measured by [the docs ticket](../../1.0-stack/issues/xx-docs-for-four-readers.md); here they are only checked against what 1.0.0 is after the second round of the look site: every fact still true, no link broken.
+- [ ] The architecture page is rewritten and measured with [doc-rewrite-eval](../../../.agents/skills/doc-rewrite-eval/SKILL.md), for the contributor. `README.rst` and the front page were rewritten and measured by [the docs ticket](../../1.0-stack/issues/30-pr-52-docs-for-four-readers.md); here they are only checked against what 1.0.0 is after the second round of the look site: every fact still true, no link broken.
 - [ ] `CHANGES.rst` is read once from top to bottom as a user of 0.x: every breaking change is there once, with what to do.
 - [ ] `CHANGES.rst` says that "See also" is found only at the start of a line, and that a help text included in itself is refused (`mat.directive`). It names both removed parser modules: `sphinxcontrib.mat_parser` (0.22.1) and `sphinxcontrib.mat_tree_sitter_parser` (`master`).
 - [ ] The `intent=` text and the docstring of each characterization scenario say what its snapshot shows. CH-HELP-10 still describes the behaviour before its fix; the others are read too.

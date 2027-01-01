@@ -8,7 +8,7 @@ Map: [the way to 1.0.0 after PR 39](../map.md)
 
 ## Question
 
-What does [the sphinx-autobuild ticket](../../1.0-stack/issues/xx-sphinx-autobuild-docs.md) build, and where does it go in the draft order? Settle these:
+What does [the sphinx-autobuild ticket](../../1.0-stack/issues/24-pr-46-sphinx-autobuild-docs.md) build, and where does it go in the draft order? Settle these:
 
 - Which page or pages explain running `sphinx-autobuild` with `-M` and with `-b`. Candidates are `building.rst`, `publishing.rst`, `quickstart.rst` and the quickstart's `BUILDING_DOCS.md`.
 - Whether the quickstart's `livehtml` changes to `-M`. It uses `-b` (the default) with `-d` today, while the package's own `docs/Makefile` uses `-M`.
@@ -17,13 +17,13 @@ What does [the sphinx-autobuild ticket](../../1.0-stack/issues/xx-sphinx-autobui
 
 ## Sources
 
-- [The stack ticket](../../1.0-stack/issues/xx-sphinx-autobuild-docs.md) and what it lists as known.
+- [The stack ticket](../../1.0-stack/issues/24-pr-46-sphinx-autobuild-docs.md) and what it lists as known.
 - `.scratch/big-update-try-2/notes/build-commands-and-publishing.md`: the doctree folders of `-M` and `-b`, and what sphinx-autobuild 2025.8.25 does.
 - `AGENTS.md`, "Command lines in text for others": the docs write `--builder` and `--doctree-dir`, not `-b` and `-d`; `-M` has no long form.
 
 ## Answer
 
-Resolved with the maintainer on 2027-01-01. [The sphinx-autobuild ticket](../../1.0-stack/issues/xx-sphinx-autobuild-docs.md) is `ready-for-agent`, a PR of its own, 7th in the draft order.
+Resolved with the maintainer on 2027-01-01. [The sphinx-autobuild ticket](../../1.0-stack/issues/24-pr-46-sphinx-autobuild-docs.md) is `ready-for-agent`, a PR of its own, 7th in the draft order.
 
 - **sphinx-autobuild is for authoring pages, not for changing which API pages there are** (the maintainer's words: "page authoring, not topology authoring"). When a file, folder or namespace is added, removed or renamed, run `make apidoc` (`scmd apidoc`) first, then `make livehtml`. So neither the quickstart's `livehtml` nor the docs' command runs `scmd apidoc` as `--pre-build`. The maintainer chose not to use the autoapi design, where the work of `scmd apidoc` happens inside the build, because of race conditions, and this keeps the two apart.
 - **The quickstart's `livehtml` moves to `-M`**, as the package's own `docs/Makefile`, every other target and the look site have it: `sphinx-autobuild -M html "$(SOURCEDIR)" "$(BUILDDIR)" --watch <root> --ignore "*/.venv/*" --ignore "*/.git/*" $(SPHINXOPTS) $(O)`, and the same in `make.bat`. The `-d` goes with the `-b` form, which also ends the short form that `AGENTS.md` forbids in files `scmd quickstart` writes.

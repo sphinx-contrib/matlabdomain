@@ -1,6 +1,6 @@
 # MATLAB checks 29 (R2026b): the Editor's default line width
 
-Run on 2026-12-31 on Linux (`glnxa64`) in R2026b, 26.2.0.3491903, Update 4. No files: the run reads the Editor's settings with `settings`. It settles the default width of the template that `scmd argument-sections` writes argument entries with ([the `arguments` blocks ticket](../../.scratch/1.0-stack/issues/xx-arguments-blocks.md)).
+Run on 2026-12-31 on Linux (`glnxa64`) in R2026b, 26.2.0.3491903, Update 4. No files: the run reads the Editor's settings with `settings`. It settles the default width of the template that `scmd argument-sections` writes argument entries with ([the `arguments` blocks ticket](../../.scratch/1.0-stack/issues/27-pr-49-arguments-blocks.md)).
 
 ## The run
 

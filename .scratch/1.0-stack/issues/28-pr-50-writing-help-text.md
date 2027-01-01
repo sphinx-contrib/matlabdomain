@@ -1,12 +1,14 @@
-# xx: PR xx: The skill `writing-help-text`
+# 28: PR 50: The skill `writing-help-text`
 
 **What to build:** A second shipped skill, `sphinxcontrib/matlab/skills/writing-help-text/`, that writes the **help text** of a project's MATLAB files to a **writing-help-text style guide**. A **writing-help-text director** splits the project into batches and gives each one to a **writing-help-text worker**. The workers change comments only. Along the way they record **writing-help-text code issues**, **writing-help-text help-text issues** and **writing-help-text inconsistencies** in three lists for the maintainer. Last, the director brings a strict build to no warning. The skill is the step after `setting-up-a-project`: that skill writes the Sphinx source folder, and this one fills in the help text.
 
-Blocked by: [the ticket of the argument sections](xx-argument-sections.md), matlabdomain's own parser of `Inputs`, `Name-Value Arguments` and `Outputs`, whose number is open. The style guide and its examples are written for that parser. It comes after [the `arguments` blocks](xx-arguments-blocks.md), whose command `scmd argument-sections` it runs. It is the first of the two PRs of the skills ([map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md)); [`migrating-from-0x`](xx-migrating-from-0x-skill.md) comes after it and hands over to it. Tickets 12 (PR 34, the quickstart this skill builds on) and 16 (PR 38, the kinds of object and namespaces in "See also" that the examples show) are done.
+Blocked by: 26 (PR 48), [the ticket of the argument sections](26-pr-48-argument-sections.md), matlabdomain's own parser of `Inputs`, `Name-Value Arguments` and `Outputs`. The style guide and its examples are written for that parser. It comes after [the `arguments` blocks](27-pr-49-arguments-blocks.md), whose command `scmd argument-sections` it runs. It is the first of the two PRs of the skills ([map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md)); [`migrating-from-0x`](29-pr-51-migrating-from-0x-skill.md) comes after it and hands over to it. Tickets 12 (PR 34, the quickstart this skill builds on) and 16 (PR 38, the kinds of object and namespaces in "See also" that the examples show) are done.
+
+In the stack it follows PR 49, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of this planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-50-writing-help-text`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Entries of the inventory:** none. Decided by the maintainer on 2026-12-30, in a grilling session; every decision below is the maintainer's.
 
@@ -66,7 +68,7 @@ The checklist of code issues in `worker.md`: unused arguments or variables, dead
 
 ## The default rules
 
-reST help text that reads well in MATLAB's `help` and builds well in Sphinx, with matlabdomain's own parser for the **argument sections**: each **argument entry** is written as an `arguments` block declares the argument, then `-` and its description, `x (1,:) double {mustBeFinite} - Text`, as [its ticket](xx-argument-sections.md) says. A bullet in front of an argument entry is removed.
+reST help text that reads well in MATLAB's `help` and builds well in Sphinx, with matlabdomain's own parser for the **argument sections**: each **argument entry** is written as an `arguments` block declares the argument, then `-` and its description, `x (1,:) double {mustBeFinite} - Text`, as [its ticket](26-pr-48-argument-sections.md) says. A bullet in front of an argument entry is removed.
 
 - The first line is the summary: one sentence, without the object's name in capitals. It ends with `::` when syntax lines follow, so that they are a code block on the page.
 - **Function or method:** the summary; the syntax lines, indented and without a label; then `Inputs`, `Name-Value Arguments` (when there are any), `Outputs`, `Description:`, `Examples:`. In `Examples:` an introducing sentence ends with `::` and the code is indented under it.
@@ -118,5 +120,5 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-30: drafted after a grilling session with the maintainer. Its number, branch and place in the stack are set when the tickets of this planning PR are put in order; the criterion that the stack is done then moves to the last of them. The parser is grilled in a session of its own.
-- 2026-12-31: for the grilling of the skills ([map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md)): [`scmd argument-sections`](xx-arguments-blocks.md) writes argument entries only under a heading the help text has, and reports a missing one. So the skill decides which argument sections a help text has and where, and writes their headings (an **empty argument section** is valid), with the summary, the syntax lines, the description and the examples; the command fills and keeps the argument entries from the `arguments` blocks.
-- 2027-01-01: grilled with the skills in [map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md), and `ready-for-agent`: the first of two PRs, before [`migrating-from-0x`](xx-migrating-from-0x-skill.md); `setting-up-a-project` hands over to it and its help-text fixes move here; the headings pass, so that the maintainer is asked to commit once, at most twice, and no agent runs `--force` ("`--force` shall be 'use at your own risk' done by the user"); the build options in their long forms, as `AGENTS.md` asks.
+- 2026-12-31: for the grilling of the skills ([map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md)): [`scmd argument-sections`](27-pr-49-arguments-blocks.md) writes argument entries only under a heading the help text has, and reports a missing one. So the skill decides which argument sections a help text has and where, and writes their headings (an **empty argument section** is valid), with the summary, the syntax lines, the description and the examples; the command fills and keeps the argument entries from the `arguments` blocks.
+- 2027-01-01: grilled with the skills in [map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md), and `ready-for-agent`: the first of two PRs, before [`migrating-from-0x`](29-pr-51-migrating-from-0x-skill.md); `setting-up-a-project` hands over to it and its help-text fixes move here; the headings pass, so that the maintainer is asked to commit once, at most twice, and no agent runs `--force` ("`--force` shall be 'use at your own risk' done by the user"); the build options in their long forms, as `AGENTS.md` asks.

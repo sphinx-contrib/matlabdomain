@@ -1,12 +1,14 @@
-# xx: PR xx: Ground work of the docs: hover tips, snippets and live examples
+# 23: PR 45: Ground work of the docs: hover tips, snippets and live examples
 
-**What to build:** what the pages need to be written by [ADR 0009](../../../.agents/adr/0009-docs-for-four-readers.md), before the PRs that change them: hover tips on glossary terms, a folder of snippets that pages include, and a sample MATLAB project whose examples render beside their source. The PRs after it (the argument sections, the `arguments` blocks, the skills) write their pages in this style, so [the docs for four readers](xx-docs-for-four-readers.md) does not rewrite them again. Decided by the maintainer on 2027-01-01, in [map ticket 08](../../1.0-after-39/issues/08-docs-for-four-readers.md). ADR 0009 and the "Writing the docs" section of `AGENTS.md` come with the planning PR (#441), not with this one.
+**What to build:** what the pages need to be written by [ADR 0009](../../../.agents/adr/0009-docs-for-four-readers.md), before the PRs that change them: hover tips on glossary terms, a folder of snippets that pages include, and a sample MATLAB project whose examples render beside their source. The PRs after it (the argument sections, the `arguments` blocks, the skills) write their pages in this style, so [the docs for four readers](30-pr-52-docs-for-four-readers.md) does not rewrite them again. Decided by the maintainer on 2027-01-01, in [map ticket 08](../../1.0-after-39/issues/08-docs-for-four-readers.md). ADR 0009 and the "Writing the docs" section of `AGENTS.md` come with the planning PR (#441), not with this one.
 
-Blocked by: nothing. It comes after [myst-parser 5.2 as the oldest supported release](xx-myst-parser-5-2-floor.md), which also changes `docs/`.
+Blocked by: nothing. It comes after [myst-parser 5.2 as the oldest supported release](22-pr-44-myst-parser-5-2-floor.md), which also changes `docs/`.
+
+In the stack it follows PR 44, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-45-docs-ground-work`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 ## What is known
 

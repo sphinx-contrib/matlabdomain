@@ -1,12 +1,14 @@
-# xx: PR xx: `scmd apidoc` and `scmd unlisted-folders` take the Sphinx source directory and the configuration directory apart
+# 21: PR 43: `scmd apidoc` and `scmd unlisted-folders` take the Sphinx source directory and the configuration directory apart
 
 **What to build:** both commands take the two folders that `sphinx-build` takes, in `sphinx-build`'s form: the **Sphinx source directory**, where the relative paths of `matlab_src_code_project_root` and `matlab_apidoc_output_dir` start, as a required positional argument, and the **configuration directory**, where `conf.py` is, with `--conf-dir`. Today each command takes one folder and uses it as both, so with a configuration directory apart from the Sphinx source directory the command and the build start those paths at different folders. With it, the words of the two folders change everywhere to the ones `GLOSSARY.md` now defines.
 
-Blocked by: [the loose ends of `scmd apidoc`](xx-apidoc-loose-ends.md), which changes the same files (`apidoc/command.py`, `docs/user-guide/apidoc.rst`).
+Blocked by: [the loose ends of `scmd apidoc`](20-pr-42-apidoc-loose-ends.md), which changes the same files (`apidoc/command.py`, `docs/user-guide/apidoc.rst`).
+
+In the stack it follows PR 42, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-43-two-folders`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 Decided by the maintainer on 2026-12-31, in [the grilling of the map ticket 04](../../1.0-after-39/issues/04-two-folders-before-or-after.md); every decision below is the maintainer's. It lands before 1.0.0: the interface freezes there, `scmd` has never been released, and after 1.0.0 the change would break the `Makefile` and `make.bat` of every project that `scmd quickstart` set up.
 
@@ -39,7 +41,7 @@ scmd unlisted-folders SPHINX_SOURCE_DIRECTORY [--conf-dir CONFIGURATION_DIRECTOR
 - **The words of the two folders:** "Sphinx source folder" becomes **Sphinx source directory**, and "configuration folder" **configuration directory**, wherever they are left: about 20 lines in the docs pages (`building.rst`, `configuration.rst`, `sidecars.rst`, `apidoc.rst`, `unlisted-folders.rst`, `quickstart.rst`, `warnings.rst`, `projects-and-versions.rst`, `sphinx-primer.rst`, `architecture.md`, `CHANGES.rst`), and about 70 in the modules, their specs, the tests and the skill `setting-up-a-project`. Error and warning texts that say it change with their snapshots. The two glossaries and their `:term:` links already changed in the planning PR.
 - **Long forms:** every command line that this PR touches, in the docs, the quickstart files, the skill, the help and the error texts, writes the long form of each option (`--conf-dir`, not `-c`). The rule is in `AGENTS.md`.
 - **The examples:** the help, `docs/user-guide/apidoc.rst`, `unlisted-folders.rst`, `projects-and-versions.rst`, and every other example of `--conf-dir` or of the old positional.
-- **The ticket of sphinx-autobuild** ([xx-sphinx-autobuild-docs](xx-sphinx-autobuild-docs.md)): its pages show the pre-build line of `livehtml`, which this PR changes. Whichever lands second takes the other's line.
+- **The ticket of sphinx-autobuild** ([ticket 24](24-pr-46-sphinx-autobuild-docs.md), PR 46): its pages show the pre-build line of `livehtml`, which this PR changes. Whichever lands second takes the other's line.
 
 **Modules and their specs:** [`apidoc.command`](../../../sphinxcontrib/matlab/apidoc/command.md), [`unlisted_folders`](../../../sphinxcontrib/matlab/unlisted_folders.md), [`command`](../../../sphinxcontrib/matlab/command.md) (the shared reading of `conf.py`), [`quickstart.write`](../../../sphinxcontrib/matlab/quickstart/write.md) and its templates, [`quickstart.command`](../../../sphinxcontrib/matlab/quickstart/command.md); the other modules only for the word.
 

@@ -1,12 +1,14 @@
-# xx: PR xx: Argument sections, matlabdomain's own parser
+# 26: PR 48: Argument sections, matlabdomain's own parser
 
 **What to build:** matlabdomain reads the **argument sections** of a **help text** itself: `Inputs`, `Name-Value Arguments` and `Outputs`, each a list of **argument entries** written as an `arguments` block declares an argument, then `-` and a description. The page shows an argument entry as it shows a property's declaration. The parser is on by default, the API check counts argument entries, and napoleon becomes discouraged: the quickstart and the skill `setting-up-a-project` stop setting it up. Why matlabdomain has its own parser, and why `-`: [ADR 0008](../../../.agents/adr/0008-own-argument-section-parser.md).
 
-Blocks: [the skill `writing-help-text`](xx-writing-help-text.md), whose style guide and examples are written for this parser.
+Blocks: [the skill `writing-help-text`](28-pr-50-writing-help-text.md), whose style guide and examples are written for this parser.
+
+In the stack it follows PR 47, as every PR is stacked on the one before; no ticket gates it.
 
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of this planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-48-argument-sections`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Entries of the inventory:** none. Decided by the maintainer on 2026-12-30, in a grilling session; every decision below is the maintainer's.
 
@@ -35,7 +37,7 @@ function y = smooth(x, opts)
 - The other spellings a project uses come from the list the API check reads, `matlab_api_check_section_labels`, so `Name Value Pairs` works for both. One list of labels, shared.
 - The sections come in any order. A second section of one kind gets the warning below and is shown as written.
 - A section ends at the first line that is not blank and is not indented deeper than its heading. Blank lines may follow the heading and stand between argument entries.
-- A heading with only blank lines after it, up to that line, is an **empty argument section**: valid, with no warning, and the page shows its heading alone. It marks where `scmd argument-sections` writes ([the `arguments` blocks](xx-arguments-blocks.md)).
+- A heading with only blank lines after it, up to that line, is an **empty argument section**: valid, with no warning, and the page shows its heading alone. It marks where `scmd argument-sections` writes ([the `arguments` blocks](27-pr-49-arguments-blocks.md)).
 
 ### An argument entry
 
@@ -56,7 +58,7 @@ An argument entry with no separator, with a bracket or a quote that does not clo
 
 The help text of a function, a method (a constructor too), a script and a class, whose help often documents its constructor; and that of a **help-only file** beside a MEX file or a P-file, which is the function's help. Not that of a property, an event or an **enumeration member**, nor `Contents.m`.
 
-The parser reads the help text only. It takes no part from the `arguments` block and does not compare the two: a check that they agree belongs to [the ticket of the `arguments` blocks](xx-arguments-blocks.md), which comes after this one.
+The parser reads the help text only. It takes no part from the `arguments` block and does not compare the two: a check that they agree belongs to [the ticket of the `arguments` blocks](27-pr-49-arguments-blocks.md), which comes after this one.
 
 ## The page
 

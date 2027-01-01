@@ -1,4 +1,4 @@
-# xx: PR xx: ready for file types after 1.0.0
+# 25: PR 47: ready for file types after 1.0.0
 
 **What to build:** 1.0.0 gets ready for file types that come after it (Simulink's `.slx` and `.mdl`, `.mlx`, `.ssc`, Stateflow's `.sfx`), so that each one can land in a 1.x release. By [ADR 0010](../../../.agents/adr/0010-new-file-types-are-opt-in.md), a new file type lands behind an **opt-in setting**, so it changes nothing until a project turns it on. Four things would still change for a 1.0.0 project whatever it turns on, so they are done now:
 
@@ -9,11 +9,13 @@
 
 This PR also records MATLAB's precedence order for every file it runs by name, and puts the possible file types on the roadmap for contributors, with what is known of each. Grilled in [map ticket 17](../../1.0-after-39/issues/17-core-features-for-file-types-after-1-0.md) on 2027-01-01.
 
-Blocked by: nothing. It comes after [the code below a class folder's subfolder](xx-code-below-a-class-subfolder.md), which also changes `walk.md`, and after [the ground work of the docs](xx-docs-ground-work.md), whose style its page text takes.
+Blocked by: nothing. It comes after [the code below a class folder's subfolder](19-pr-41-code-below-a-class-subfolder.md), which also changes `walk.md`, and after [the ground work of the docs](23-pr-45-docs-ground-work.md), whose style its page text takes.
+
+In the stack it follows PR 46, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
 Status: ready-for-agent
 
-**Branch:** open. It is set with the number when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-47-ready-for-file-types`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Modules and their specs:** [`walk`](../../../sphinxcontrib/matlab/walk.md), [`filetype`](../../../sphinxcontrib/matlab/filetype.md), [`api_check.rules`](../../../sphinxcontrib/matlab/api_check/rules.md).
 
@@ -36,7 +38,7 @@ Status: ready-for-agent
 - **`docs/user-guide/differences-from-matlab.rst`:**
   - "A file that is not documented can be the one MATLAB runs" names `.sfx`, `.slxp`, `.ssc` and `.sscp` beside `.p`, `.mlx`, MEX and Simulink. It also says that `.ssc` and `.sscp` lose to a `.m` file in one folder, and win from an earlier folder.
   - A new entry: a `.m` file in MATLAB's plain-text live code form (one with a `%[appendix]` line) is documented as a `.m` file, and its help text is shown as written, with its `[text] ` and `# ` marks.
-- **`docs/developer-guide/roadmap.rst`:** the new file types are possible contributions, beside Simulink, in the style the [docs ticket](xx-docs-for-four-readers.md) gives the roadmap: "what could be, if you contribute". There are no GitHub issues for them, and this PR files none. Each entry says what is known, so that a contributor in a few years starts from it, and links ADR 0010 and run 30:
+- **`docs/developer-guide/roadmap.rst`:** the new file types are possible contributions, beside Simulink, in the style the [docs ticket](30-pr-52-docs-for-four-readers.md) gives the roadmap: "what could be, if you contribute". There are no GitHub issues for them, and this PR files none. Each entry says what is known, so that a contributor in a few years starts from it, and links ADR 0010 and run 30:
   - **Opt-in file types.** A new file type lands behind an opt-in setting (ADR 0010). The first one decides the setting's shape: one list of file types, or one setting each. It also decides how a major release turns it on, and whether `precedence` is respaced.
   - **Live scripts and functions (`.mlx`).** A zip. The code is in `matlab/document.xml`, the outputs are in `matlab/output.xml`, and the help is in `documentation/doc.xml`, which the Live Editor writes for a live function only. A live script or class shows just "is a live function/script". It is a function, script or class, named by the `.m` rules. A help-only `.m` beside it is ignored. It wins over `.p` and `.m`, and loses to `.mlapp`.
   - **Simscape files (`.ssc`, `.sscp`).** A component, domain or Simscape function, callable by name. `+` and private folders work as for `.m`, but in a class folder such a file is neither a method nor callable. The help text is the comment block after the first line, and its first line is the title that names the library block. They need object types of their own, with members (nodes, parameters, variables, inputs, outputs), and a naming rule of their own: without one, `@ZqK/zqkm.ssc` would be named `ZqK.zqkm`, which MATLAB does not do. `.sscp` wins over `.ssc`, and both lose to `.m`. `ssc_build` makes `<namespace>_lib.slx`.

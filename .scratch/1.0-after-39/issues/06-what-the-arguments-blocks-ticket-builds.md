@@ -7,7 +7,7 @@ Map: [the way to 1.0.0 after PR 39](../map.md)
 
 ## Question
 
-What does [the `arguments` blocks ticket](../../1.0-stack/issues/xx-arguments-blocks.md) (#265) build, in enough detail to be `ready-for-agent`? Its three open points: what a page shows from an `arguments` block, and how that sits beside the argument sections of the help text when both describe one argument; the `scmd` command that keeps blocks and help text in step (its name, what it writes and what it only reports, its `--check`, how it edits a help text safely); and R2026b's syntax lines for a function without help text, shown in 1.0.0 or left as a deviation. A conflict with [the argument sections](../../1.0-stack/issues/xx-argument-sections.md), which are built first, reopens that ticket.
+What does [the `arguments` blocks ticket](../../1.0-stack/issues/27-pr-49-arguments-blocks.md) (#265) build, in enough detail to be `ready-for-agent`? Its three open points: what a page shows from an `arguments` block, and how that sits beside the argument sections of the help text when both describe one argument; the `scmd` command that keeps blocks and help text in step (its name, what it writes and what it only reports, its `--check`, how it edits a help text safely); and R2026b's syntax lines for a function without help text, shown in 1.0.0 or left as a deviation. A conflict with [the argument sections](../../1.0-stack/issues/26-pr-48-argument-sections.md), which are built first, reopens that ticket.
 
 ## Sources
 
@@ -16,7 +16,7 @@ What does [the `arguments` blocks ticket](../../1.0-stack/issues/xx-arguments-bl
 
 ## Answer
 
-Grilled with the maintainer on 2026-12-31. The decisions are written into [the `arguments` blocks ticket](../../1.0-stack/issues/xx-arguments-blocks.md), now `ready-for-agent`; this is their gist.
+Grilled with the maintainer on 2026-12-31. The decisions are written into [the `arguments` blocks ticket](../../1.0-stack/issues/27-pr-49-arguments-blocks.md), now `ready-for-agent`; this is their gist.
 
 - **The page** shows the help text as written, an **empty argument section** as its heading alone. It makes no argument section up from a block and does not compare the two. The signature stays as the function line writes it. R2026b's syntax lines stay a **deviation**.
 - **A block argument is read like a property:** its description is the comment above its line or to the right of it, by the member rule, which the parser does already; `model.md` gets the words. The block owns the declared parts, and the description when it has a comment; the help text owns the description otherwise.

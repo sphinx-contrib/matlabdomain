@@ -1,12 +1,14 @@
-# xx: PR xx: The code of a namespace or class folder below a class folder's subfolder gets its MATLAB name
+# 19: PR 41: The code of a namespace or class folder below a class folder's subfolder gets its MATLAB name
 
 **What to build:** in `/tools/@Shape/helpers/+ns/x10.m` and `/tools/@Shape/helpers/@K2/K2.m`, matlabdomain gives the code its MATLAB name (`ns.x10`, `K2`) at each release where MATLAB calls it. Today `naming` gives no name to a namespace folder or a class folder with a class folder above it, so a build that lists `/tools/@Shape/helpers/` gives `mat.not_callable` for both files. The maintainer decided on 2026-12-28 that this is a fix: match MATLAB.
 
 Blocked by: nothing. It is pulled in from the characterization tickets, which no PR had taken.
 
+In the stack it follows PR 40, as every PR is stacked on the one before; the ticket named is the one that really gates it.
+
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-41-code-below-a-class-subfolder`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Ready issues it resolves:**
 

@@ -16,7 +16,7 @@ How do `README.rst` and the docs site of the branch `big-update` compare with th
 
 ## Sources
 
-- [The docs ticket](../../1.0-stack/issues/xx-docs-for-four-readers.md), with a first list of pages that only `big-update` has.
+- [The docs ticket](../../1.0-stack/issues/30-pr-52-docs-for-four-readers.md), with a first list of pages that only `big-update` has.
 - [Ticket 15 of the stack](../../1.0-stack/issues/15-pr-37-docs-for-newcomers.md) (PR 37), which brought five pages from `big-update`.
 
 ## Answer

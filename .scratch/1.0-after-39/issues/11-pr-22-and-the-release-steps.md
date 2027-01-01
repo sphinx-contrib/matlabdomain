@@ -17,7 +17,7 @@ What changes in PR 22 ([ticket 25 of big-update-try-2](../../big-update-try-2/is
 
 ## Answer
 
-Resolved with the maintainer on 2027-01-01, who accepted all ten proposals. The decisions are written into [ticket 25](../../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md) (PR 22), [the release steps](../../release-1.0.0/issues/01-release-steps.md), [the docs ticket](../../1.0-stack/issues/xx-docs-for-four-readers.md), [the `arguments` blocks ticket](../../1.0-stack/issues/xx-arguments-blocks.md) and "After the stack" in [spec.md](../../1.0-stack/spec.md).
+Resolved with the maintainer on 2027-01-01, who accepted all ten proposals. The decisions are written into [ticket 25](../../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md) (PR 22), [the release steps](../../release-1.0.0/issues/01-release-steps.md), [the docs ticket](../../1.0-stack/issues/30-pr-52-docs-for-four-readers.md), [the `arguments` blocks ticket](../../1.0-stack/issues/27-pr-49-arguments-blocks.md) and "After the stack" in [spec.md](../../1.0-stack/spec.md).
 
 - **PR 22 is rebuilt, not reopened:** #405 is closed and its base was #404's branch. As with #404 ([ticket 09](09-the-three-skills-together.md)), PR 22 is a new PR on a branch cut from `1.0-rc` after the last stack PR. #405 gets a comment that links it. Its "Blocked by" names the stack as `spec.md` lists it, with no range of numbers.
 - **What the docs ticket already does:** it rewrites and measures the README and the front page. PR 22's boxes for the badge (`tests.yml`), for "Python 3.11 to 3.15 and Sphinx 8.0 or later" and for which systems a PR tests move into it. PR 22 keeps the architecture page, rewritten and measured, and only checks the README and the front page against 1.0.0 after the look site's second round.

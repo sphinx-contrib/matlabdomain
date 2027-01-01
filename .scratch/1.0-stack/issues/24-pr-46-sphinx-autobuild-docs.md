@@ -1,12 +1,14 @@
-# xx: PR xx: Documenting sphinx-autobuild with `-M` and with `-b`
+# 24: PR 46: Documenting sphinx-autobuild with `-M` and with `-b`
 
 **What to build:** the docs say how to run `sphinx-autobuild` directly, the `-M` way and the `-b` way: where each puts the HTML and the doctrees, which folder is served, and the order of the arguments that `-M` needs. The quickstart's `livehtml` moves to `-M` and stops running `scmd apidoc` before each build. Today the docs describe only `make livehtml`, and sphinx-autobuild's own `--help` and README don't mention `-M`. Grilled in [map ticket 14](../../1.0-after-39/issues/14-sphinx-autobuild-with-m-and-b.md) on 2027-01-01.
 
-Blocked by: [the ground work of the docs](xx-docs-ground-work.md), so that the new section is written in the style of ADR 0009. It comes after [the look site, first round](xx-look-site-first-round.md), whose stale-page findings may join it, and after [the two folders](xx-two-folders.md) and [the myst-parser floor](xx-myst-parser-5-2-floor.md), which change the same files (`Makefile.jinja`, `quickstart/write.md`, the CH-QSTART snapshots).
+Blocked by: [the ground work of the docs](23-pr-45-docs-ground-work.md), so that the new section is written in the style of ADR 0009. It comes after [the look site, first round](18-pr-40-look-site-first-round.md), whose stale-page findings may join it, and after [the two folders](21-pr-43-two-folders.md) and [the myst-parser floor](22-pr-44-myst-parser-5-2-floor.md), which change the same files (`Makefile.jinja`, `quickstart/write.md`, the CH-QSTART snapshots).
+
+In the stack it follows PR 45, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-46-sphinx-autobuild-docs`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Modules and their specs:** [`quickstart.write`](../../../sphinxcontrib/matlab/quickstart/write.md) and its templates `Makefile.jinja`, `make.bat.jinja` and `BUILDING_DOCS.md.jinja`.
 

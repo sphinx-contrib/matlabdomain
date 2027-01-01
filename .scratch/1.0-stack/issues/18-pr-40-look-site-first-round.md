@@ -1,16 +1,16 @@
-# xx: A site to look at, first round
+# 18: PR 40: A site to look at, first round
 
-**What to build:** a small MATLAB project and about 30 pages in `test_slow/look-site/`, built with `1.0-rc` as it stands after PR 39 and served on this machine with `sphinx-autobuild`, so the maintainer can browse what the extension produces. He looks for four things: what the auto directives render, the new features, the bug fixes, and whatever does not fit but no design described. What the look finds is filed as tickets before the PR merges. It comes before any other ticket after PR 39. Grilled in [map ticket 13](../../1.0-after-39/issues/13-testing-on-real-projects-first-round.md) on 2027-01-01. Until then this ticket was "Testing on real projects, first round". Real projects were dropped from this round as too much for a look. [The second round](xx-look-site-second-round.md) builds this site again at the end of the stack.
+**What to build:** a small MATLAB project and about 30 pages in `test_slow/look-site/`, built with `1.0-rc` as it stands after PR 39 and served on this machine with `sphinx-autobuild`, so the maintainer can browse what the extension produces. He looks for four things: what the auto directives render, the new features, the bug fixes, and whatever does not fit but no design described. What the look finds is filed as tickets before the PR merges. It comes before any other ticket after PR 39. Grilled in [map ticket 13](../../1.0-after-39/issues/13-testing-on-real-projects-first-round.md) on 2027-01-01. Until then this ticket was "Testing on real projects, first round". Real projects were dropped from this round as too much for a look. [The second round](31-pr-53-look-site-second-round.md) builds this site again at the end of the stack.
 
 Blocked by: nothing. It is the first ticket after PR 39.
 
 Status: ready-for-agent
 
-**Branch:** its own, cut from `1.0-rc` at `cbe6a7cf` (the merge of PR 39). One stack PR holds the project, its pages, the notes of the look and the tickets it files. It merges after the look.
+**Branch:** `1.0-pr-40-look-site-first-round`, cut from `1.0-rc` at `cbe6a7cf` (the merge of PR 39). One stack PR holds the project, its pages, the notes of the look and the tickets it files. It merges after the look.
 
 ## What is known
 
-- `1.0-rc`'s own docs set no `matlab_*` value, so no site shows rendered MATLAB objects today. The docs' sample project, `docs/src/`, comes with [the ground work of the docs](xx-docs-ground-work.md). It teaches, so it stays small. The look site needs coverage instead, so it is a project of its own. It may borrow files from `docs/src/` on `big-update` and from the fixtures in `tests/characterization/projects/`.
+- `1.0-rc`'s own docs set no `matlab_*` value, so no site shows rendered MATLAB objects today. The docs' sample project, `docs/src/`, comes with [the ground work of the docs](23-pr-45-docs-ground-work.md). It teaches, so it stays small. The look site needs coverage instead, so it is a project of its own. It may borrow files from `docs/src/` on `big-update` and from the fixtures in `tests/characterization/projects/`.
 - The characterization fixtures are 55 small projects, each for one behavior. Their snapshots are text, not a site to browse.
 - `sphinx-autobuild` is in the `dev` dependency group already.
 - The 1.0.0 section of `docs/CHANGES.rst` lists what is new and what changed since 0.x.
@@ -41,7 +41,7 @@ Status: ready-for-agent
 The agent writes the project and the pages and serves the site. The maintainer browses it, and the agent writes down what he says. Each problem becomes a `needs-triage` ticket in the topic folder it belongs to, linked from the notes.
 
 - A problem that does not fit and that no design described names the spec it falls outside.
-- A page that stays stale after its `.m` file changes is a finding. It goes to [the sphinx-autobuild ticket](xx-sphinx-autobuild-docs.md) or to the incremental build, whichever is at fault.
+- A page that stays stale after its `.m` file changes is a finding. It goes to [the sphinx-autobuild ticket](24-pr-46-sphinx-autobuild-docs.md) or to the incremental build, whichever is at fault.
 - A problem of [sidecars 01](../../sidecars/issues/01-warn-on-dead-fragment-links.md) or [02](../../sidecars/issues/02-which-page-a-link-goes-to.md) names that ticket. A finding here is the one way either comes back before 1.0.0.
 
 The look runs on Linux, in both rounds.

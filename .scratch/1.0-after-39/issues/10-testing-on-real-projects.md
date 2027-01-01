@@ -8,7 +8,7 @@ Map: [the way to 1.0.0 after PR 39](../map.md)
 
 ## Question
 
-What does [the second round of testing on real projects](../../1.0-stack/issues/xx-real-projects.md) do? Which projects (bids-matlab, spm_2_bids, bidspm, regularizeNd, the gauntlet's, others); which skill runs on which project; what counts as a pass and where the findings go; whether it is a stack PR, work outside the package, or both; on Linux, on the Windows machine with MATLAB, or both.
+What does [the second round of testing on real projects](../../1.0-stack/issues/31-pr-53-look-site-second-round.md) do? Which projects (bids-matlab, spm_2_bids, bidspm, regularizeNd, the gauntlet's, others); which skill runs on which project; what counts as a pass and where the findings go; whether it is a stack PR, work outside the package, or both; on Linux, on the Windows machine with MATLAB, or both.
 
 ## Sources
 
@@ -17,7 +17,7 @@ What does [the second round of testing on real projects](../../1.0-stack/issues/
 
 ## Answer
 
-Resolved with the maintainer on 2027-01-01. The ticket is now [a site to look at, second round](../../1.0-stack/issues/xx-look-site-second-round.md), still 12th and last in the draft order. The maintainer: "This should cover the same project as the previous ticket. It's just run later."
+Resolved with the maintainer on 2027-01-01. The ticket is now [a site to look at, second round](../../1.0-stack/issues/31-pr-53-look-site-second-round.md), still 12th and last in the draft order. The maintainer: "This should cover the same project as the previous ticket. It's just run later."
 
 - **What it is:** the first round's look site, the same project and pages in `test_slow/look-site/`, built again after the docs ticket and looked at again. No real project is in it.
 - **New pages:** this ticket writes a page for each feature added to the 1.0.0 section of `docs/CHANGES.rst` since the first round, and examples for the fixes added since then. The PRs in between add no look-site page. The page of `scmd argument-sections` shows help text before and after the command. First-round pages that a later PR changed are brought up to date.

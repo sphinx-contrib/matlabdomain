@@ -1,12 +1,14 @@
-# xx: PR xx: myst-parser 5.2 is the oldest supported release
+# 22: PR 44: myst-parser 5.2 is the oldest supported release
 
 **What to build:** the `markdown` extra and every other place that names it require `myst-parser>=5.2,<6`, and the code, tests and docs that exist only for myst-parser 4.0 to 5.1 go. Two MyST defects that matlabdomain works around or documents are fixed in 5.2: [MyST-Parser #1249](https://github.com/executablebooks/MyST-Parser/issues/1249) (`{eval-rst}` with `.. include::` gives later warnings the wrong file and line; LOC-2) and [MyST-Parser #1165](https://github.com/executablebooks/MyST-Parser/issues/1165) (a line in a file read by `{include}` is one too high; LOC-3). Added by the maintainer on 2026-12-31; the floor is `>=5.2`, not `>=5.2.1`, by his choice.
 
-Blocked by: nothing. It comes after [the two folders](xx-two-folders.md), which also change `quickstart/write.md`, `docs/user-guide/sidecars.rst` and the CH-QSTART-01 snapshot.
+Blocked by: nothing. It comes after [the two folders](21-pr-43-two-folders.md), which also change `quickstart/write.md`, `docs/user-guide/sidecars.rst` and the CH-QSTART-01 snapshot.
+
+In the stack it follows PR 43, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-44-myst-parser-5-2-floor`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Modules and their specs:** [`sidecars`](../../../sphinxcontrib/matlab/sidecars.md), [`quickstart.write`](../../../sphinxcontrib/matlab/quickstart/write.md).
 

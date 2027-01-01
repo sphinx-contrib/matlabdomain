@@ -26,4 +26,4 @@ A test beside `test_a_page_that_cannot_be_written_is_exit_code_1_with_the_path` 
 
 ## Comments
 
-- 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/xx-apidoc-loose-ends.md).
+- 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/20-pr-42-apidoc-loose-ends.md).

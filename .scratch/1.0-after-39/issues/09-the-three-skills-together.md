@@ -8,7 +8,7 @@ Map: [the way to 1.0.0 after PR 39](../map.md)
 
 ## Question
 
-How do `setting-up-a-project`, [`writing-help-text`](../../1.0-stack/issues/xx-writing-help-text.md) and `migrating-from-0x` ([ticket 22 of big-update-try-2](../../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md), #404) go together, as the skills ticket (now [the migration ticket](../../1.0-stack/issues/xx-migrating-from-0x-skill.md)) asked? One PR or three in order, and which order; how each hands over to the next; what `setting-up-a-project` changes for the argument sections and the `arguments` blocks; whether #404 is reopened or rebuilt on `1.0-rc`. Resolving it makes `writing-help-text` `ready-for-agent` or says what it lacks.
+How do `setting-up-a-project`, [`writing-help-text`](../../1.0-stack/issues/28-pr-50-writing-help-text.md) and `migrating-from-0x` ([ticket 22 of big-update-try-2](../../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md), #404) go together, as the skills ticket (now [the migration ticket](../../1.0-stack/issues/29-pr-51-migrating-from-0x-skill.md)) asked? One PR or three in order, and which order; how each hands over to the next; what `setting-up-a-project` changes for the argument sections and the `arguments` blocks; whether #404 is reopened or rebuilt on `1.0-rc`. Resolving it makes `writing-help-text` `ready-for-agent` or says what it lacks.
 
 ## Sources
 
@@ -16,7 +16,7 @@ How do `setting-up-a-project`, [`writing-help-text`](../../1.0-stack/issues/xx-w
 
 ## Answer
 
-Decided by the maintainer on 2027-01-01, in a grilling. The decisions are written into [the `writing-help-text` ticket](../../1.0-stack/issues/xx-writing-help-text.md), now `ready-for-agent`, and into [the migration ticket](../../1.0-stack/issues/xx-migrating-from-0x-skill.md), which the skills ticket became; the draft order of [spec.md](../../1.0-stack/spec.md) has them 9th and 10th, and the docs ticket moves to 11th.
+Decided by the maintainer on 2027-01-01, in a grilling. The decisions are written into [the `writing-help-text` ticket](../../1.0-stack/issues/28-pr-50-writing-help-text.md), now `ready-for-agent`, and into [the migration ticket](../../1.0-stack/issues/29-pr-51-migrating-from-0x-skill.md), which the skills ticket became; the draft order of [spec.md](../../1.0-stack/spec.md) has them 9th and 10th, and the docs ticket moves to 11th.
 
 - **Two PRs, not one or three:** `writing-help-text` first, which also makes `setting-up-a-project` hand over to it; then `migrating-from-0x`, which hands over to `writing-help-text`. Each PR ships a whole skill, and each handover points to a skill already on `1.0-rc`. The migration PR comes last, so its snapshot CH-SKILLS-02, which holds a copy of `setting-up-a-project/SKILL.md`, is taken of that skill as it stays.
 - **#404 is rebuilt, not reopened:** its branch is 484 commits behind `1.0-rc`. A new branch `1.0-pr-NN-migrating-from-0x-skill` is cut from `1.0-rc`, and the skill folder, its scripts and tests and the scenarios CH-SKILLS-01 to 06 (not on `1.0-rc`) are carried over, with their snapshots taken again. #404 stays closed, with a comment that links the new PR. The checklist of 2026-12-23 in [ticket 22 of big-update-try-2](../../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md) goes into the new ticket; ticket 22 is `wontfix`.

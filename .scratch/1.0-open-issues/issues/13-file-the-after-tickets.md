@@ -19,7 +19,7 @@ Done on 2026-12-23. Four rows of [the triage](../triage.md) are decided "after".
 
 | Row | Ticket                                                                                                                                | Decided in                      |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| A1  | [arguments-blocks 01](../../1.0-stack/issues/xx-arguments-blocks.md), for `arguments` blocks only; the outputs are before             | [ticket 04](04-rows-a-and-b.md) |
+| A1  | [arguments-blocks 01](../../1.0-stack/issues/27-pr-49-arguments-blocks.md), for `arguments` blocks only; the outputs are before       | [ticket 04](04-rows-a-and-b.md) |
 | B5  | [sidecars 01](../../sidecars/issues/01-warn-on-dead-fragment-links.md), which also holds Q57 of the lookup rules, a gap without a row | [ticket 04](04-rows-a-and-b.md) |
 | C6  | [file-types 01](../../file-types/issues/01-refuse-an-object-type-without-an-object-class.md)                                          | [ticket 05](05-rows-c.md)       |
 | D1  | [sidecars 02](../../sidecars/issues/02-which-page-a-link-goes-to.md)                                                                  | [ticket 06](06-rows-d-and-e.md) |

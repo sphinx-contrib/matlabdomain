@@ -14,7 +14,7 @@ Status: done
 
 **Modules and their specs:** [`domain`](../../../sphinxcontrib/matlab/domain.md), [`documenters`](../../../sphinxcontrib/matlab/documenters.md), [`class_documenters`](../../../sphinxcontrib/matlab/class_documenters.md), [`model`](../../../sphinxcontrib/matlab/model.md), [`objects`](../../../sphinxcontrib/matlab/objects.md), [`page_records`](../../../sphinxcontrib/matlab/page_records.md), [`output_names`](../../../sphinxcontrib/matlab/output_names.md) (likely), [`api_check.rules`](../../../sphinxcontrib/matlab/api_check/rules.md).
 
-**Outputs (A1).** A signature shows the outputs before the name, as the `function` line writes them: `[total, count] = f(x, y)`, `[r] = f(x)`, `varargout = f(varargin)`. A page and the first line of a help text go on writing `f(x) -> out`, which is shown in MATLAB's form too. What `arguments` blocks declare is not shown; that is a ticket for after 1.0.0 ([arguments-blocks 01](xx-arguments-blocks.md)).
+**Outputs (A1).** A signature shows the outputs before the name, as the `function` line writes them: `[total, count] = f(x, y)`, `[r] = f(x)`, `varargout = f(varargin)`. A page and the first line of a help text go on writing `f(x) -> out`, which is shown in MATLAB's form too. What `arguments` blocks declare is not shown; that is a ticket for after 1.0.0 ([arguments-blocks 01](27-pr-49-arguments-blocks.md)).
 
 **Commas and brackets (D3).** A comma separates arguments only outside MATLAB texts and outside `()`, `{}` and `[]` that hold a value. A `[` marks an optional argument, as in `f(x[, y])`, unless it is in a text or starts a value (`x=[1,2]`). `f(delimiter=",", x={1,2}, y='a[1]')` is three arguments, each as written. Today the comma in a text splits it.
 

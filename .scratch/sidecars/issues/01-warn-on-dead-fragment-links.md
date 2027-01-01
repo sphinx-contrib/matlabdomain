@@ -16,4 +16,4 @@ Until then, [the lookup rules](../../1.0-open-issues/lookup-rules.md) list it in
 ## Source
 
 Decided "after" in the grilling of the lookup rules on 2026-12-22 (Q57), from [the fourth review](../../1.0-open-issues/sources/lookup-rules-review-4.md), finding R2. Widened by ticket 04 (B5).
-Kept "after" on 2026-12-31 by [ticket 05 of the map after PR 39](../../1.0-after-39/issues/05-sidecars-before-or-after.md); only a finding of [the site to look at, first round](../../1.0-stack/issues/xx-look-site-first-round.md) can bring it before 1.0.0 (until 2027-01-01, the grilling of the first round on real projects).
+Kept "after" on 2026-12-31 by [ticket 05 of the map after PR 39](../../1.0-after-39/issues/05-sidecars-before-or-after.md); only a finding of [the site to look at, first round](../../1.0-stack/issues/18-pr-40-look-site-first-round.md) can bring it before 1.0.0 (until 2027-01-01, the grilling of the first round on real projects).

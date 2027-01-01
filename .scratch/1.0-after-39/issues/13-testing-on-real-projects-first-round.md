@@ -8,7 +8,7 @@ Map: [the way to 1.0.0 after PR 39](../map.md)
 
 ## Question
 
-What does [the first round of testing on real projects](../../1.0-stack/issues/xx-look-site-first-round.md) do? Which projects, set up by hand since the skills are not on `1.0-rc` yet; how the maintainer sees the sites (served on this machine, or published); what is written down from a look and where the findings go; whether the sites come before the docs grilling (08), so that it can use them; on Linux, on the Windows machine with MATLAB, or both.
+What does [the first round of testing on real projects](../../1.0-stack/issues/18-pr-40-look-site-first-round.md) do? Which projects, set up by hand since the skills are not on `1.0-rc` yet; how the maintainer sees the sites (served on this machine, or published); what is written down from a look and where the findings go; whether the sites come before the docs grilling (08), so that it can use them; on Linux, on the Windows machine with MATLAB, or both.
 
 If a site shows a problem of [sidecars 01 or 02](05-sidecars-before-or-after.md), this grilling may bring that ticket before 1.0.0; it is the only way back in.
 
@@ -23,7 +23,7 @@ If a site shows a problem of [sidecars 01 or 02](05-sidecars-before-or-after.md)
 
 ## Answer
 
-Resolved with the maintainer on 2027-01-01. The ticket is now [a site to look at, first round](../../1.0-stack/issues/xx-look-site-first-round.md), still first after PR 39. The maintainer wants to see what the extension produces, and real projects are too much for that.
+Resolved with the maintainer on 2027-01-01. The ticket is now [a site to look at, first round](../../1.0-stack/issues/18-pr-40-look-site-first-round.md), still first after PR 39. The maintainer wants to see what the extension produces, and real projects are too much for that.
 
 - **What it is:** a small MATLAB project and about 30 pages in `test_slow/look-site/`, kept in the repo. It is its own project, not the docs' sample `docs/src/`, which teaches and stays small. It is not the characterization fixtures either, which are too scattered to browse.
 - **What the maintainer checks:** what the auto directives render, the new features, the bug fixes, and whatever does not fit but no design described. The `mat` roles will be used rarely, so they get one page.

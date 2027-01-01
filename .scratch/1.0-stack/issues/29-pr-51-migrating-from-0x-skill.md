@@ -1,12 +1,14 @@
-# xx: PR xx: The skill `migrating-from-0x`, rebuilt on `1.0-rc`
+# 29: PR 51: The skill `migrating-from-0x`, rebuilt on `1.0-rc`
 
-**What to build:** the skill `migrating-from-0x` of PR 21 ([ticket 22 of big-update-try-2](../../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md), #404), rebuilt on `1.0-rc`: it tells an agent how to move a project's docs from 0.x to 1.0, and brings the scripts that find what must change: the removed settings, the directives and roles that were renamed, and the dotted names that become **MATLAB names** or path references. It is the second of the two PRs of the skills, after [`writing-help-text`](xx-writing-help-text.md), and hands over to it: a project on 0.x is migrated, then its help text is written.
+**What to build:** the skill `migrating-from-0x` of PR 21 ([ticket 22 of big-update-try-2](../../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md), #404), rebuilt on `1.0-rc`: it tells an agent how to move a project's docs from 0.x to 1.0, and brings the scripts that find what must change: the removed settings, the directives and roles that were renamed, and the dotted names that become **MATLAB names** or path references. It is the second of the two PRs of the skills, after [`writing-help-text`](28-pr-50-writing-help-text.md), and hands over to it: a project on 0.x is migrated, then its help text is written.
 
-Blocked by: [`writing-help-text`](xx-writing-help-text.md), which it hands over to, and whose PR gives `setting-up-a-project` the form that this PR's snapshot CH-SKILLS-02 holds.
+Blocked by: [`writing-help-text`](28-pr-50-writing-help-text.md), which it hands over to, and whose PR gives `setting-up-a-project` the form that this PR's snapshot CH-SKILLS-02 holds.
+
+In the stack it follows PR 50, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
 Status: ready-for-agent
 
-**Branch:** `1.0-pr-NN-migrating-from-0x-skill`, cut from `1.0-rc`; its number is set when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-51-migrating-from-0x-skill`, cut from `1.0-rc`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Entries of the inventory:** none. Decided by the maintainer on 2026-12-30 (the skills go together), 2027-01-01 ([map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md)); every decision below is the maintainer's.
 
@@ -35,11 +37,11 @@ The branch of #404 is 484 commits behind `1.0-rc`. A new branch is cut from `1.0
   - [ ] `find_help_before_declaration.py` takes more than one root.
   - [ ] The duplicate warning after `:no-index:` that a trial migration reported (#357) is tried, and fixed or answered there.
 - The build commands keep the doctrees out of the HTML folder, as ticket 22 asks.
-- **Its `sphinx-autobuild` command** (step 12 on PR 21: `sphinx-autobuild docs docs/_build/html …`) takes the form of `building.rst`, from [the sphinx-autobuild ticket](xx-sphinx-autobuild-docs.md): `-M html docs docs/_build`, with `--watch` of the project root and the two `--ignore`s, no `-d` and no `--pre-build`; `scmd apidoc` runs before it when the API pages must change ([map ticket 14](../../1.0-after-39/issues/14-sphinx-autobuild-with-m-and-b.md)).
+- **Its `sphinx-autobuild` command** (step 12 on PR 21: `sphinx-autobuild docs docs/_build/html …`) takes the form of `building.rst`, from [the sphinx-autobuild ticket](24-pr-46-sphinx-autobuild-docs.md): `-M html docs docs/_build`, with `--watch` of the project root and the two `--ignore`s, no `-d` and no `--pre-build`; `scmd apidoc` runs before it when the API pages must change ([map ticket 14](../../1.0-after-39/issues/14-sphinx-autobuild-with-m-and-b.md)).
 
 ## The trial run
 
-Before the PR merges: `bids-matlab`'s `main` (0.x, it sets `matlab_src_dir`) is migrated with the skill, then `writing-help-text` is run on the result, so the whole chain is tried on one project. Its report is kept in this ticket's folder of measurements. No other PR of the stack runs a skill on a real project: [the second round](xx-look-site-second-round.md) is the look site again, and the real projects are release step #357.
+Before the PR merges: `bids-matlab`'s `main` (0.x, it sets `matlab_src_dir`) is migrated with the skill, then `writing-help-text` is run on the result, so the whole chain is tried on one project. Its report is kept in this ticket's folder of measurements. No other PR of the stack runs a skill on a real project: [the second round](31-pr-53-look-site-second-round.md) is the look site again, and the real projects are release step #357.
 
 **Characterization snapshots that change:** the ones of CH-SKILLS-01 to 06, new on `1.0-rc`; CH-SKILLS-02 holds a copy of `setting-up-a-project/SKILL.md` as the `writing-help-text` PR left it.
 

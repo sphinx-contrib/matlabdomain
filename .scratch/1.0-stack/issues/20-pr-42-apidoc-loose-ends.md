@@ -1,12 +1,14 @@
-# xx: PR xx: Loose ends of `scmd apidoc`
+# 20: PR 42: Loose ends of `scmd apidoc`
 
 **What to build:** four gaps of `scmd apidoc` that the agent review of PR 31 (#423) found and that are older than it: the guide gives one order of sections where there are two, the guide does not say what a template's fields hold or where the default templates are, no test catches a ranged page that describes its group again, and a locked page is reported as the output folder.
 
 Blocked by: nothing. It is pulled in from the characterization tickets, which no PR had taken.
 
+In the stack it follows PR 41, as every PR is stacked on the one before; the ticket named is the one that really gates it.
+
 Status: ready-for-agent
 
-**Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
+**Branch:** `1.0-pr-42-apidoc-loose-ends`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
 **Ready issues it resolves:**
 

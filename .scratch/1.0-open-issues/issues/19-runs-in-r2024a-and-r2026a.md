@@ -52,4 +52,4 @@ Done on 2026-12-23: [MATLAB checks 10](../../../tests/matlab_runs/matlab-checks-
 
 **One difference, outside the claims:** before R2026a a function in `@C/sub/` calls a function in `@C/sub/private/`, and `naming.md` gives that file no name at any version. It is [ticket 20](20-private-folder-below-a-class-subfolder.md).
 
-The texts that said "not run" name the run now: the search path (sections 6 and 8), the lookup rules (section 3), checks 3 and 4, the review of the search path (F3), and [arguments-blocks 01](../../1.0-stack/issues/xx-arguments-blocks.md).
+The texts that said "not run" name the run now: the search path (sections 6 and 8), the lookup rules (section 3), checks 3 and 4, the review of the search path (F3), and [arguments-blocks 01](../../1.0-stack/issues/27-pr-49-arguments-blocks.md).

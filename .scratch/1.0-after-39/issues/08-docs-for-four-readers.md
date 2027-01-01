@@ -8,7 +8,7 @@ Map: [the way to 1.0.0 after PR 39](../map.md)
 
 ## Question
 
-What does [the docs ticket](../../1.0-stack/issues/xx-docs-for-four-readers.md) build, starting from the comparison of [ticket 02](02-docs-of-big-update-and-1-0-rc.md)? What makes `big-update`'s docs better, in the maintainer's view; for each of the four readers (brand new, new but not brand new, coming back, reading deeply) the page they enter by and the path from there, and the "wow" for the brand-new reader; the structure of the site and what the README holds; whether the readers get names in `GLOSSARY.md`; and how the result is checked (#360, `doc-rewrite-eval`). A wishlist issue that joins 1.0.0 ([ticket 03](03-wishlist-issues-for-1-0-0.md)) may add a page.
+What does [the docs ticket](../../1.0-stack/issues/30-pr-52-docs-for-four-readers.md) build, starting from the comparison of [ticket 02](02-docs-of-big-update-and-1-0-rc.md)? What makes `big-update`'s docs better, in the maintainer's view; for each of the four readers (brand new, new but not brand new, coming back, reading deeply) the page they enter by and the path from there, and the "wow" for the brand-new reader; the structure of the site and what the README holds; whether the readers get names in `GLOSSARY.md`; and how the result is checked (#360, `doc-rewrite-eval`). A wishlist issue that joins 1.0.0 ([ticket 03](03-wishlist-issues-for-1-0-0.md)) may add a page.
 
 ## Sources
 
@@ -16,7 +16,7 @@ What does [the docs ticket](../../1.0-stack/issues/xx-docs-for-four-readers.md) 
 
 ## Answer
 
-Decided by the maintainer on 2027-01-01, in a grilling. The decisions are written into [the docs ticket](../../1.0-stack/issues/xx-docs-for-four-readers.md), now `ready-for-agent`; a new ticket, [the ground work of the docs](../../1.0-stack/issues/xx-docs-ground-work.md), is 6th in the draft order of [spec.md](../../1.0-stack/spec.md), and the docs ticket moves to 10th. The why is [ADR 0009](../../../.agents/adr/0009-docs-for-four-readers.md); how to write a page by it is "Writing the docs" in `AGENTS.md`.
+Decided by the maintainer on 2027-01-01, in a grilling. The decisions are written into [the docs ticket](../../1.0-stack/issues/30-pr-52-docs-for-four-readers.md), now `ready-for-agent`; a new ticket, [the ground work of the docs](../../1.0-stack/issues/23-pr-45-docs-ground-work.md), is 6th in the draft order of [spec.md](../../1.0-stack/spec.md), and the docs ticket moves to 10th. The why is [ADR 0009](../../../.agents/adr/0009-docs-for-four-readers.md); how to write a page by it is "Writing the docs" in `AGENTS.md`.
 
 - **What is better on `big-update`:** all of it: a front page that leads somewhere, live examples, a tutorial quickstart with a path by hand, pages by task, reference pages of the commands and the directives, a migration page, a short README all about 1.0, and hover tips on glossary terms. The docs PR takes `big-update`'s shape and `1.0-rc`'s facts, with a lost-facts audit on each merged page.
 - **The rule:** minimize context switching. The maintainer: "They hover, read the tip, and then keep moving." A task page shows the options and values its task uses, each written once as a snippet that the reference page includes too.
