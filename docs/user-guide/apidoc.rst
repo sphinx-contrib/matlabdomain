@@ -263,7 +263,8 @@ A warning never changes the exit code.
        command uses, or a template that cannot be rendered.
 
 An error is one line on stderr, ``scmd apidoc: error: ...``. A page that cannot
-be written gives ``cannot write <path> (<the reason>).``; the pages written
+be written gives ``cannot write <path> (<the reason>).``, with the path of the
+page, also when another program holds it open and locked; the pages written
 before it stay.
 
 .. _apidoc-templates:

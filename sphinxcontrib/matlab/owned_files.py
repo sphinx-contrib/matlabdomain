@@ -12,8 +12,8 @@ import stat
 import tempfile
 import unicodedata
 import uuid
-from collections.abc import Iterable
-from contextlib import suppress
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
@@ -72,6 +72,22 @@ def _carries(data: bytes, marker: Marker) -> bool:
     if marker.anywhere:
         return marker.text in text
     return text.partition("\n")[0].removesuffix("\r") == marker.text
+
+
+@contextmanager
+def _naming(path: Path) -> Iterator[None]:
+    """Give an `OSError` of reading or writing ``path`` its name.
+
+    An error of opening a file names it, as ``str(path)``. One of reading or
+    writing a file that is open names none: a lock on a part of the file,
+    which another program can hold on Windows, gives such an error.
+    """
+    try:
+        yield
+    except OSError as error:
+        error.strerror = error.strerror or str(error)
+        error.filename = str(path)
+        raise
 
 
 def is_owned(path: Path, marker: Marker) -> bool:
@@ -147,7 +163,8 @@ def write_if_changed(
         When ``marker`` is given and ``text`` does not carry it.
     OSError
         When the file cannot be read or written for another reason than that
-        it is missing.
+        it is missing. Its ``filename`` is the path of the file, also when the
+        system's error names none.
     """
     data = text.encode("utf-8") if isinstance(text, str) else text
     if marker is not None and not _carries(data, marker):
@@ -155,7 +172,8 @@ def write_if_changed(
             f"The text for {path.as_posix()} does not carry the marker '{marker.text}'."
         )
     try:
-        old = path.read_bytes()
+        with _naming(path):
+            old = path.read_bytes()
     except FileNotFoundError:
         old = None
     if old is None:
@@ -168,7 +186,8 @@ def write_if_changed(
         return Outcome.KEPT
     if not dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+        with _naming(path):
+            path.write_bytes(data)
     return outcome
 
 
@@ -480,9 +499,10 @@ def remove_owned(
     ------
     OSError
         When a file cannot be read or removed for another reason than that it
-        is missing. A file of ``keep`` is not read. A probe of `folds_case`
-        that cannot be removed, as one that another process holds open on
-        Windows, is no error: it stays and is not in the result.
+        is missing; its ``filename`` is the path of the file, also when the
+        system's error names none. A file of ``keep`` is not read. A probe of
+        `folds_case` that cannot be removed, as one that another process holds
+        open on Windows, is no error: it stays and is not in the result.
     """
     top = Path(os.path.abspath(root))
     links = _LinkFinder(top)
@@ -492,7 +512,8 @@ def remove_owned(
         if links.leads_through(path) or _identity(path) in kept:
             continue
         try:
-            data = path.read_bytes()
+            with _naming(path):
+                data = path.read_bytes()
         except FileNotFoundError:
             continue
         if not _carries(data, marker):

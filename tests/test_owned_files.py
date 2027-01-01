@@ -247,10 +247,78 @@ def test_a_text_without_its_marker_is_refused(tmp_path, text, marker):
     assert tree(tmp_path) == {}
 
 
-def test_a_file_that_cannot_be_read_passes_its_error(tmp_path):
-    (tmp_path / "f.html").mkdir()
-    with pytest.raises(OSError):
-        write_if_changed(tmp_path / "f.html", "x")
+def fail_unnamed(monkeypatch, path: Path, method: str, *args: object) -> None:
+    """Make a method of `Path` fail for ``path`` with an error that names no file.
+
+    Reading or writing a file that another program holds locked does so on
+    Windows (CHF-77). Every other path goes to the method itself.
+    """
+    original = getattr(Path, method)
+
+    def failing(self: Path, *rest, **options):
+        if self == path:
+            raise OSError(*args)
+        return original(self, *rest, **options)
+
+    monkeypatch.setattr(Path, method, failing)
+
+
+# Each row: the call, the method of Path that fails for the file without a
+# name (None: a folder in the file's place), the arguments of its OSError, and
+# the strerror the raised error has.
+CANNOT = [
+    pytest.param("write", None, (), None, id="write-a-folder-in-its-place"),
+    pytest.param(
+        "write",
+        "read_bytes",
+        (13, "Permission denied"),
+        "Permission denied",
+        id="write-read-names-no-file",
+    ),
+    pytest.param(
+        "write",
+        "write_bytes",
+        (13, "Permission denied"),
+        "Permission denied",
+        id="write-write-names-no-file",
+    ),
+    pytest.param(
+        "write",
+        "write_bytes",
+        ("The file is locked",),
+        "The file is locked",
+        id="write-no-errno",
+    ),
+    pytest.param(
+        "remove",
+        "read_bytes",
+        (13, "Permission denied"),
+        "Permission denied",
+        id="remove-read-names-no-file",
+    ),
+]
+
+
+@pytest.mark.parametrize(("call", "method", "args", "reason"), CANNOT)
+def test_a_file_that_cannot_be_read_or_written_passes_its_error_with_its_path(
+    tmp_path, monkeypatch, call, method, args, reason
+):
+    path = tmp_path / "f.html"
+    if method is None:
+        path.mkdir()
+    else:
+        path.write_bytes(b"mine")
+        fail_unnamed(monkeypatch, path, method, *args)
+    with pytest.raises(OSError) as raised:
+        if call == "write":
+            write_if_changed(path, "x")
+        else:
+            # A file before it is read as usual, and stays: it has no marker.
+            (tmp_path / "e.html").write_bytes(b"other")
+            remove_owned([tmp_path / "e.html", path], ANYWHERE, root=tmp_path)
+    assert raised.value.filename == str(path)
+    if reason is not None:
+        assert raised.value.strerror == reason
 
 
 # --- rename_case ------------------------------------------------------------
