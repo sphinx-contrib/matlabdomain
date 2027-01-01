@@ -144,8 +144,9 @@ These values say which files are the project and how they are read.
    an error. For code of a later release, use the newest supported one. The
    setting decides the naming rules that changed between releases: the
    longest name MATLAB accepts (63 characters before R2025a, 2048 from
-   R2025a) and whether a file in a subfolder of a class folder is callable
-   (only before R2026a).
+   R2025a) and whether a function or script directly in a subfolder of a
+   class folder, or in its ``private`` folder, is callable (only before
+   R2026a).
 
 The pages
 ---------

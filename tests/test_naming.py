@@ -988,6 +988,7 @@ def test_the_name_agrees_with_matlab_r2026a(path, defines, expected):
         ("@C/sub/+p/private/y.m", FUNCTION, "y", "y"),
         ("@C/sub/@D/m.m", FUNCTION, "D.m", "D.m"),
         ("@C/sub/deeper/+p/f.m", FUNCTION, "p.f", "p.f"),
+        ("@C/@I/x/h.m", FUNCTION, "h", None),
         ("@C/private/sub/+p/f.m", FUNCTION, "p.f", "p.f"),
         ("@C/@I/x/+p/f.m", FUNCTION, "p.f", "p.f"),
         ("+n/@D/sub/@K/K.m", CLASS, "K", "K"),
@@ -1126,6 +1127,36 @@ REASONS = [
         R2026A,
         "folder name 'for' is a MATLAB keyword",
     ),
+    # Rules 1 and 2 look at the file's row alone: the class folders above it
+    # are rule 3's, and another name of theirs would change nothing.
+    (
+        "2-row",
+        "@C/@I/sub/+for/f.m",
+        FUNCTION,
+        R2025B,
+        "folder name 'for' is a MATLAB keyword",
+    ),
+    (
+        "3-above-keyword",
+        "+for/@C/sub/+p/C.m",
+        CLASS,
+        R2024A,
+        "classes in subfolders of a class folder are not callable",
+    ),
+    (
+        "3-above-class-name",
+        "@for/sub/f.m",
+        FUNCTION,
+        R2026A,
+        "files in subfolders of a class folder are not callable since R2026a",
+    ),
+    (
+        "5-below-nested",
+        "@C/+p/sub/end.m",
+        FUNCTION,
+        R2025B,
+        "its name 'end' is a MATLAB keyword",
+    ),
     (
         "2-class-length",
         "@" + "B" * 64 + "/f.m",
@@ -1184,6 +1215,14 @@ REASONS = [
         "its name 'bad-name' is not a valid MATLAB identifier",
     ),
     ("5-keyword-ns", "+pkg/for.m", CLASS, R2026A, "its name 'for' is a MATLAB keyword"),
+    # A keyword after the first name of a run is no reason.
+    (
+        "5-keyword-run",
+        "+pkg/+for/end.m",
+        CLASS,
+        R2026A,
+        "its name 'end' is a MATLAB keyword",
+    ),
     (
         "5-class-folder",
         "@C/a-b.m",
