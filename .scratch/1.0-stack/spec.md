@@ -227,7 +227,7 @@ The maintainer added the sphinx-autobuild ticket on 2026-12-31 and placed it on 
 
 ## After the stack
 
-PR 22 is rebuilt as a new PR on a branch cut from `1.0-rc`, not reopened: #405 stays closed, with a link to the new PR ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md), decided in [map ticket 11](../1.0-after-39/issues/11-pr-22-and-the-release-steps.md)). It also removes this folder, `1.0-open-issues/`, `1.0-after-39/` and `look-site/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md). PR 21 is no longer here: it is part of the stack, with the other skills.
+PR 22 is rebuilt as a new PR on a branch cut from `1.0-rc`, not reopened: #405 stays closed, with a link to the new PR ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md), decided in [map ticket 11](../1.0-after-39/issues/11-release-steps-and-pr-22.md)). It also removes this folder, `1.0-open-issues/`, `1.0-after-39/` and `look-site/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md). PR 21 is no longer here: it is part of the stack, with the other skills.
 
 ## Out of scope
 

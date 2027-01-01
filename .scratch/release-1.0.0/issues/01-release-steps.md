@@ -2,7 +2,7 @@
 
 Status: ready-for-human
 
-For the maintainer, on GitHub, PyPI, Read the Docs and Zenodo. Nothing here changes the package. Decided on 2026-12-23 in ticket 10 of `1.0-open-issues` (triage rows M1 to M7, N1, N4 to N9). Changed on 2027-01-01 by [map ticket 11](../../1.0-after-39/issues/11-pr-22-and-the-release-steps.md): #357 as it is now, #360 read by the docs PR, #265 fixed by 1.0, a line for each old PR.
+For the maintainer, on GitHub, PyPI, Read the Docs and Zenodo. Nothing here changes the package. Decided on 2026-12-23 in ticket 10 of `1.0-open-issues` (triage rows M1 to M7, N1, N4 to N9). Changed on 2027-01-01 by [map ticket 11](../../1.0-after-39/issues/11-release-steps-and-pr-22.md): #357 as it is now, #360 read by the docs PR, #265 fixed by 1.0, a line for each old PR.
 
 ## Before the PR to `master`
 
