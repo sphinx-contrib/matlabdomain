@@ -38,7 +38,7 @@ The branch of #404 is 484 commits behind `1.0-rc`. A new branch is cut from `1.0
 
 ## The trial run
 
-Before the PR merges: `bids-matlab`'s `main` (0.x, it sets `matlab_src_dir`) is migrated with the skill, then `writing-help-text` is run on the result, so the whole chain is tried on one project. Its report is kept in this ticket's folder of measurements. The projects of the second round of testing are [map ticket 10](../../1.0-after-39/issues/10-testing-on-real-projects.md)'s question.
+Before the PR merges: `bids-matlab`'s `main` (0.x, it sets `matlab_src_dir`) is migrated with the skill, then `writing-help-text` is run on the result, so the whole chain is tried on one project. Its report is kept in this ticket's folder of measurements. No other PR of the stack runs a skill on a real project: [the second round](xx-look-site-second-round.md) is the look site again, and the real projects are release step #357.
 
 **Characterization snapshots that change:** the ones of CH-SKILLS-01 to 06, new on `1.0-rc`; CH-SKILLS-02 holds a copy of `setting-up-a-project/SKILL.md` as the `writing-help-text` PR left it.
 

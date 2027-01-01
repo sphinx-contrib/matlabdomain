@@ -1,6 +1,6 @@
 # xx: A site to look at, first round
 
-**What to build:** a small MATLAB project and about 30 pages in `test_slow/look-site/`, built with `1.0-rc` as it stands after PR 39 and served on this machine with `sphinx-autobuild`, so the maintainer can browse what the extension produces. He looks for four things: what the auto directives render, the new features, the bug fixes, and whatever does not fit but no design described. What the look finds is filed as tickets before the PR merges. It comes before any other ticket after PR 39. Grilled in [map ticket 13](../../1.0-after-39/issues/13-testing-on-real-projects-first-round.md) on 2027-01-01. Until then this ticket was "Testing on real projects, first round". Real projects were dropped from this round as too much for a look. [The second round](xx-real-projects.md) keeps them.
+**What to build:** a small MATLAB project and about 30 pages in `test_slow/look-site/`, built with `1.0-rc` as it stands after PR 39 and served on this machine with `sphinx-autobuild`, so the maintainer can browse what the extension produces. He looks for four things: what the auto directives render, the new features, the bug fixes, and whatever does not fit but no design described. What the look finds is filed as tickets before the PR merges. It comes before any other ticket after PR 39. Grilled in [map ticket 13](../../1.0-after-39/issues/13-testing-on-real-projects-first-round.md) on 2027-01-01. Until then this ticket was "Testing on real projects, first round". Real projects were dropped from this round as too much for a look. [The second round](xx-look-site-second-round.md) builds this site again at the end of the stack.
 
 Blocked by: nothing. It is the first ticket after PR 39.
 
@@ -44,7 +44,7 @@ The agent writes the project and the pages and serves the site. The maintainer b
 - A page that stays stale after its `.m` file changes is a finding. It goes to [the sphinx-autobuild ticket](xx-sphinx-autobuild-docs.md) or to the incremental build, whichever is at fault.
 - A problem of [sidecars 01](../../sidecars/issues/01-warn-on-dead-fragment-links.md) or [02](../../sidecars/issues/02-which-page-a-link-goes-to.md) names that ticket. A finding here is the one way either comes back before 1.0.0.
 
-The look runs on Linux. Windows waits for the second round, if that round asks for it.
+The look runs on Linux, in both rounds.
 
 ## Acceptance criteria
 
