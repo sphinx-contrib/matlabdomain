@@ -8,6 +8,8 @@ Status: ready-for-agent
 
 **Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
+**Upstream issues it closes:** #265, when `1.0-rc` merges into `master`; it joins the milestone 1.0.0 and the `Closes` lines of [the release steps](../../release-1.0.0/issues/01-release-steps.md) (map ticket 11, 2027-01-01).
+
 **Entries of the inventory:** none. Decided by the maintainer on 2026-12-31, in the grilling of [map ticket 06](../../1.0-after-39/issues/06-what-the-arguments-blocks-ticket-builds.md); every decision below is the maintainer's.
 
 ## What
@@ -164,3 +166,4 @@ Decided "after" in the grilling of [ticket 04 of 1.0-open-issues](../../1.0-open
 
 - 2026-12-30: moved from `.scratch/arguments-blocks/issues/01-document-arguments-blocks.md` into the stack by the maintainer. It comes after the ticket of the argument sections, and may need a grilling session (`/grill-with-docs`) to get its detail.
 - 2026-12-31: grilled with the maintainer ([map ticket 06](../../1.0-after-39/issues/06-what-the-arguments-blocks-ticket-builds.md)) and `ready-for-agent`. The three open points are settled: the page shows the help text, not the block; the command is `scmd argument-sections`; R2026b's syntax lines stay a deviation. The grilling added two lines to [the argument sections](xx-argument-sections.md): an empty argument section, and a ` -` at the end of a line.
+- 2027-01-01: [map ticket 11](../../1.0-after-39/issues/11-pr-22-and-the-release-steps.md): this command fixes #265, which is closed by the merge into `master` rather than left open with a comment.

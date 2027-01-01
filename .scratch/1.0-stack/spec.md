@@ -8,7 +8,7 @@ The 1.0 series is built through PR 20. Its audits left rows that have to be in 1
 
 ## Solution
 
-Seventeen PRs into `1.0-rc`, numbered 23 to 39 in the order they merge, each stacked on the one before. When the last has merged, PR 22 is reopened. PR 21 joined the stack on 2026-12-30 (see "After PR 39: the draft order").
+Seventeen PRs into `1.0-rc`, numbered 23 to 39 in the order they merge, each stacked on the one before. When the last has merged, PR 22 is rebuilt as a new PR. PR 21 joined the stack on 2026-12-30 (see "After PR 39: the draft order").
 
 The rules are not repeated here. They are in:
 
@@ -168,7 +168,7 @@ Not placed yet: [documenting sphinx-autobuild with `-M` and with `-b`](issues/xx
 
 ## After the stack
 
-PR 22 is reopened ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md)), which also removes this folder and `1.0-open-issues/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md). PR 21 is no longer here: it is part of the stack, with the other skills.
+PR 22 is rebuilt as a new PR on a branch cut from `1.0-rc`, not reopened: #405 stays closed, with a link to the new PR ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md), decided in [map ticket 11](../1.0-after-39/issues/11-pr-22-and-the-release-steps.md)). It also removes this folder, `1.0-open-issues/`, `1.0-after-39/` and `look-site/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md). PR 21 is no longer here: it is part of the stack, with the other skills.
 
 ## Out of scope
 
