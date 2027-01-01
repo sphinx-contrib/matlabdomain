@@ -43,7 +43,8 @@ A folder is printed when it holds a file that the extension documents, a
   ``/tools/@Shape/helpers/+ns/``:
   from that release MATLAB calls none of the files directly in it, or in its
   ``private`` folder, but it calls the code of its ``+`` and ``@`` folders, as
-  ``ns.x10``. Before R2026a it is printed when it holds code.
+  ``ns.x10``. A sidecar doc there does not count. Before R2026a it is printed
+  when it holds code, or sidecar docs whose suffix is set.
 
 The folders come in the order of their names, as ``genpath`` gives them. That
 order is right for :confval:`matlab_src_off_path_folders`. For

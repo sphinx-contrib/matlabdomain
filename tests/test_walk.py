@@ -863,6 +863,9 @@ CODE_TREE = (
     # folder, and one in a private folder.
     "tools/@Shape/none/@D/+p/f.m",
     "tools/@Shape/none/private/+x/f.m",
+    # A sidecar doc is no code: from R2026a this folder is not named for it,
+    # though its stem would be a name.
+    "tools/@Shape/notes/+ns/notes.md",
     "a/x/private/f.m",
     "a/x/private/y/f.m",
     "a/Y/f.m",
@@ -902,7 +905,8 @@ EVERY_CODE_FOLDER = [
     [
         pytest.param((), (), (), "R2026b", (), EVERY_CODE_FOLDER, id="no-list"),
         # A folder of sidecar docs only is named when its suffix is set; the
-        # Sphinx source folder and README.* are no sidecar docs.
+        # Sphinx source folder and README.* are no sidecar docs, and from
+        # R2026a a subfolder of a class folder is not named for them.
         pytest.param(
             (),
             (),
