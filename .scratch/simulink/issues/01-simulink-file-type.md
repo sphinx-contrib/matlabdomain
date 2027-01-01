@@ -4,7 +4,7 @@
 
 Status: needs-triage
 
-After 1.0.0. Blocked by: [file-types 01](../../file-types/issues/01-refuse-an-object-type-without-an-object-class.md), its first step; [file-types 02](../../file-types/issues/02-a-file-type-claims-its-sidecar-docs.md); a way to show one section of a sidecar doc (open below).
+After 1.0.0. Blocked by: [file-types 01](../../file-types/issues/01-refuse-an-object-type-without-an-object-class.md), its first step; [ticket 03](03-simulink-sidecar-docs-go-with-their-file.md), Simulink sidecar docs going with their file; a way to show one section of a sidecar doc (open below).
 
 ## History
 
@@ -26,7 +26,7 @@ The full answer, with the MATLAB runs behind it, is in [map ticket 07](../../1.0
 - apidoc, the quickstart and the API check treat `.slx` as one more file type; no API-check rules yet.
 - A method of the project part, called once with the diagram already read, lets a subclass add reST after the port table (GoTo and Data Store blocks, for Eric); not in the user docs.
 - The Help button is [ticket 02](02-help-button-linker.md).
-- Two PRs: the core first (file-types 01 and 02, one section of a sidecar doc), then the file type.
+- Two PRs: the core first (file-types 01, the place in the contract for ticket 03, one section of a sidecar doc), then the file type.
 - Real projects with models: WEC-Sim and WEC-Sim_Applications.
 
 ## Open
