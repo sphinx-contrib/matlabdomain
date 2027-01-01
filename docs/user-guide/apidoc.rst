@@ -111,8 +111,9 @@ folder that holds a README is introduced by it.
 A page lists its files in sections, by object type. A namespace page has
 Functions, Classes, Scripts and Apps, in that order; a folder page has the
 classes first: Classes, Functions, Scripts and Apps. A section sorts its files
-by title, without case. The sidecar docs of a page, but a folder's README,
-come last, under "Sidecar docs". Two page names that are equal, or differ
+by title, without case. The sidecar docs of a page come last, under "Sidecar
+docs"; in folder grouping a folder's README is not among them, since it
+introduces the page. Two page names that are equal, or differ
 only by upper and lower case, would be one file on some systems; the command
 writes the clashing character as ``~`` and two hex digits, and warns.
 
@@ -381,11 +382,16 @@ its own:
    * - ``private``
      - Whether a folder above the file is a ``private`` folder.
    * - ``docname``
-     - The name of the file's own page with ``separate``, ``None`` without.
+     - The name of the file's own page with ``separate``, as a toctree of
+       the page that lists the file reads it: ``+geom/Shape.m`` in
+       ``object.rst.jinja`` and on a namespace page, ``Shape.m`` on the page
+       of the folder ``+geom``. ``None`` without ``separate``.
 
 ``object.rst.jinja`` writes one listed file with these lines. A namespace or
-folder template writes each file of ``sections`` with the same lines, as
-``entry.directive``, ``entry.ref`` and so on:
+folder template writes the directive of each file of ``sections`` with the
+same lines, as ``entry.directive``, ``entry.ref`` and so on, under a title of
+level 3; with ``separate`` it lists the ``entry.docname`` of each in a toctree
+instead:
 
 .. code-block:: jinja
 
@@ -397,8 +403,9 @@ folder template writes each file of ``sections`` with the same lines, as
    {%- endfor %}
 
 ``sidecars`` are the sidecar docs of the page, with ``ref`` (the text of the
-path reference), ``name`` (the file name) and ``docname``. A variable or a
-field may be added in a later release; none is renamed or removed.
+path reference), ``name`` (the file name) and ``docname``, the name of its
+own page in folder grouping and ``None`` in namespace grouping, where the
+namespace page renders it. A variable or a field may be added in a later release; none is renamed or removed.
 
 The default templates are in the folder ``apidoc/templates/`` of the installed
 package ``sphinxcontrib.matlab``. Copy the one to change from there into the
