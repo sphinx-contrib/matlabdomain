@@ -39,6 +39,7 @@ A recorded run holds:
 | [matlab-checks-27.md](matlab-checks-27.md) | a sealed method of one superclass, `delete` in two, what `help`, `methods` and "See also" give for an inherited member, and the package compared with MATLAB on random classes | [sealed_members.m](sealed_members.m)                                         |
 | [matlab-checks-28.md](matlab-checks-28.md) | which namespaces and plain folders a "See also" line links, on and off the search path                                                                                         | [see_also_namespaces.m](see_also_namespaces.m)                               |
 | [matlab-checks-29.md](matlab-checks-29.md) | the Editor's default line width for code and for comments, and where it is counted from                                                                                        | none: the run reads settings                                                 |
+| [matlab-checks-30.md](matlab-checks-30.md) | the code of a namespace folder and a class folder below a subfolder of a class folder, at five releases                                                                        | [class_sub_code.m](class_sub_code.m)                                         |
 | [linux-R2026b.md](linux-R2026b.md)         | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Linux, to compare with a run on Windows                                                  | [windows_checks.m](windows_checks.m)                                         |
 | [windows-R2026b.md](windows-R2026b.md)     | the encoding of a file that is not UTF-8, the order of `genpath`, and letter case, on Windows                                                                                  | [windows_checks.m](windows_checks.m)                                         |
 
@@ -62,10 +63,11 @@ matlab -batch once_misread_code
 matlab -batch "property_and_method('<a new folder>')"
 matlab -batch "sealed_members('<a new folder>')"
 matlab -batch "priv_below_sub('<a new folder>'); class_sub_edges('<another new folder>')"
+matlab -batch "class_sub_code('<a new folder>')"
 matlab -batch "mlapp_naming_rules('<an app>.mlapp', '<a new folder>', '<out>.md')"
 matlab -batch "windows_checks('windows-R2026b.md')"
 ```
 
-The first ten print; compare them with the sections of `matlab-checks-10.md`, `matlab-checks-17.md`, `matlab-checks-19.md`, `matlab-checks-20.md`, `matlab-checks-21.md`, `matlab-checks-22.md`, `matlab-checks-23.md`, `matlab-checks-24.md`, `matlab-checks-27.md` and `matlab-checks-18.md`. `mlapp_naming_rules` writes a table to compare with section 4 of `matlab-checks-9.md`. `windows_checks` writes its own record, on any system. What differs in a new release is what that release changed.
+The first eleven print; compare them with the sections of `matlab-checks-10.md`, `matlab-checks-17.md`, `matlab-checks-19.md`, `matlab-checks-20.md`, `matlab-checks-21.md`, `matlab-checks-22.md`, `matlab-checks-23.md`, `matlab-checks-24.md`, `matlab-checks-27.md`, `matlab-checks-18.md` and `matlab-checks-30.md`. `mlapp_naming_rules` writes a table to compare with section 4 of `matlab-checks-9.md`. `windows_checks` writes its own record, on any system. What differs in a new release is what that release changed.
 
 A record that replaces an older one is a new file or a new section with its date. Leave out user names and home folders.
