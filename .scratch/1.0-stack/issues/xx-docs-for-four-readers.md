@@ -1,40 +1,63 @@
 # xx: PR xx: The README and the docs site, one whole, for four readers
 
-**What to build:** `README.rst` and the docs site read as one whole, written for four readers. The maintainer finds the docs of 1.0-rc not as good as those of the branch `big-update`. Not settled yet: the ticket needs a grilling session (`/grill-with-docs`) before it is ready.
+**What to build:** `README.rst` and the docs site read as one whole, written for the four readers of [ADR 0009](../../../.agents/adr/0009-docs-for-four-readers.md), held to its rule: minimize context switching. The site takes the shape of the docs of the branch `big-update`, which the maintainer finds better, and the facts of `1.0-rc`, which are right. Grilled in [map ticket 08](../../1.0-after-39/issues/08-docs-for-four-readers.md) on 2027-01-01.
 
-Blocked by: everything before it in the stack that changes what the docs describe: [the skills together](xx-skills-together.md), [the argument sections](xx-argument-sections.md) and [the `arguments` blocks](xx-arguments-blocks.md).
+Blocked by: [the ground work of the docs](xx-docs-ground-work.md) (hover tips, snippets, live examples), and everything before it in the stack that changes what the docs describe: [the argument sections](xx-argument-sections.md), [the `arguments` blocks](xx-arguments-blocks.md) and [the skills together](xx-skills-together.md).
 
-Status: needs-triage
+Status: ready-for-agent
 
 **Branch:** open; set with the number, when the tickets of the planning PR are put in order. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
-## The four readers
+## Sources
 
-In the maintainer's words, the docs serve users who are:
+- The comparison of the two branches, page by page: [map ticket 02](../../1.0-after-39/issues/02-docs-of-big-update-and-1-0-rc.md), findings on the branch `research/docs-of-big-update-and-1-0-rc`. `big-update` is `sphinx-contrib/big-update` at `cddfbbb4`.
+- [ADR 0009](../../../.agents/adr/0009-docs-for-four-readers.md) and "Writing the docs" in `AGENTS.md`.
 
-1. **Brand new.** Give them what they need to get started, make their path through the docs site short, and give them a "wow".
-2. **New, but not brand new.** Let them get in and move on.
-3. **Coming back for the next thing they need to know:** troubleshooting, and expanding what they do.
-4. **Reading deeply,** because they want to know everything.
+## The readers and their ways in
 
-## What is known
+Each way in is named at the top of the front page, in plain words. Installation is a page the ways in link to, not a way in of its own.
 
-- [Ticket 15](15-pr-37-docs-for-newcomers.md) (PR 37) brought five pages from `big-update`, renamed to the names and settings of 1.0.
-- `README.rst` is 352 lines on `1.0-rc` and 82 on `big-update`.
-- Pages on `big-update` with no page of the same kind on `1.0-rc` (a first list, not a judgement): `reference/cli.rst`, `reference/directives.rst`, `reference/templates.rst`, `reference/api-check-report.rst`, `getting-started/quickstart.rst`, `user-guide/migration.rst`, `user-guide/referencing.rst`, `user-guide/linking-projects.rst`, `developer-guide/contributing.rst`, `testing.rst`, `debugging.rst`.
+| Reader         | Kind                              | Way in                                                                 | Path from there                                                       |
+| -------------- | --------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| New user       | new to Sphinx                     | "New to Sphinx?": the Sphinx primer                                    | one path, about fifteen minutes, ending with their own code as a site |
+|                | knows Sphinx, new to matlabdomain | "Know Sphinx?": the quickstart                                         | `scmd quickstart`, or by hand; then the task page they need           |
+| Migrating user | from 0.x                          | "Using 0.x?": the migration page                                       | the `migrating-from-0x` skill, then the release notes                 |
+| Returning user | comes to look up one thing        | the task pages in the sidebar, search, the FAQ, warnings, known issues | the reference pages                                                   |
+| Contributor    | changes matlabdomain              | the developer guide                                                    | contributing                                                          |
 
-## Decided before the grilling
+**The "wow" of the new user,** in two places: on the front page, a live example (a short MATLAB function beside its rendered description), seen before anything is installed; at the end of the primer, their own code as a site, with API pages from `scmd apidoc`, links between objects and hover tips on the words they do not know.
 
+## What to build
+
+- **`big-update`'s shape, `1.0-rc`'s facts.** From `big-update`: a front page that leads somewhere (an example, the tools, the requirements, the ways in); live examples; a tutorial quickstart with a path by hand (`conf.py` and one `mat:autofunction`, with its rendered result); user-guide pages by task ("Documenting MATLAB code", "Names, references and links", "Linking between projects") in place of pages by mechanism; reference pages of the commands and of the directives; a migration page; hover tips. `big-update`'s facts are out of date (pins, paths without `/`, a removed setting, no `matlab_src_search_path`) and are not taken.
+- **Nothing of `1.0-rc` is lost.** Its pages with no match on `big-update` (the search path, `scmd unlisted-folders`, stable addresses, large projects, publishing, `scmd skills`, "Where matlabdomain differs from MATLAB", known issues) each keep a place. Each page made by merging pages gets the lost-facts audit of `doc-rewrite-eval` (its step 5).
+- **Each fact written once.** A task page shows the options and configuration values its task uses, from a snippet that the reference page (`reference/cli.rst`, `reference/configuration.rst`) includes too.
+- **The README,** about 80 lines, all 1.0: what the extension does; one picture or short example of the output; the install line; the commands of a first build; links (not paths) to the hosted site's primer, migration page and release notes. It keeps the CI badge, the Read the Docs badge (pointed at `stable`) and the Zenodo citation. It drops the 0.x text, the online demo marked "highly outdated", and the list of users (Cantera, CoSMo MVPA, The Cobra Toolbox, RepLAB) until those projects run 1.0.
+- **The developer guide,** for the contributor: contributing, testing and making a release, moved from `DEVELOPMENT.rst`; debugging and profiling, from `big-update`; architecture; the roadmap. `DEVELOPMENT.rst` stays at the root, a few lines that link to the hosted contributing page. `big-update`'s four spec and plan pages (MATLAB markup, the MATLAB help system) stay out.
+- **The roadmap reads as "what could be, if you contribute":** possible projects for an interested contributor, each with its issue, not a list of what will be built. The GitHub milestone stays the list of record. (The maintainer, 2027-01-01.)
 - **The known issue `known-issue-sidecars-02`** ([map ticket 05](../../1.0-after-39/issues/05-sidecars-before-or-after.md)): an entry in `docs/reference/known-issues.rst` for a sidecar doc rendered on its API page and on a page a person wrote. Each object it describes by hand gives `mat.duplicate`, whose advice ("use :no-index: for one of them") cannot be followed: both places are one line of one file. What to do instead: render the sidecar doc only on its API page, or put `:no-index:` on the description and describe the object elsewhere. The same commit sets `Known issue: yes` on [sidecars 02](../../sidecars/issues/02-which-page-a-link-goes-to.md).
 
-## Open for the grilling
+## How it is checked
 
-- [ ] What the maintainer finds better on `big-update`, page by page and in the README.
-- [ ] Which page is each reader's way in, and the path from there; what the "wow" is.
-- [ ] The structure of the site (sections, order, the front page), and what the README holds and leaves to the site.
-- [ ] Whether the four readers get names in `GLOSSARY.md`.
-- [ ] How to check the result: [ticket 360](https://github.com/sphinx-contrib/matlabdomain/issues/360) (reading the docs end to end) and `doc-rewrite-eval`.
+- **`doc-rewrite-eval`** on `README.rst` and on the front page, each for the new user, with the page before this PR as the baseline.
+- **[#360](https://github.com/sphinx-contrib/matlabdomain/issues/360), reading the docs end to end:** three reads of the built site by fresh subagents, one each as the new user (both ways in), the migrating user and the returning user, each following its path and writing down what is wrong, missing, unclear or inconsistent. Each finding is fixed in the PR or filed as a ticket. The examples are checked by building them (`test_the_docs_build_without_warnings`). The maintainer's own read is the fourth, and closes #360.
+
+## Acceptance criteria
+
+- [ ] The front page names the four ways in, and has a live example.
+- [ ] The primer ends with the reader's own code as a site, with API pages, links and hover tips.
+- [ ] The site's sections are those of `big-update` (Getting started, User guide, Reference, Developer guide, Changes), with every page of `1.0-rc` kept or merged, and a lost-facts audit for each merged page with nothing lost.
+- [ ] Each option and configuration value a task page uses comes from a snippet that its reference page includes too.
+- [ ] `README.rst` as above; `DEVELOPMENT.rst` is a pointer; the roadmap reads as possible projects.
+- [ ] `known-issue-sidecars-02` is on the known issues page, and sidecars 02 has `Known issue: yes`.
+- [ ] `doc-rewrite-eval` results for the README and the front page are in the PR description.
+- [ ] Three subagent reads for #360, each finding fixed or filed; the maintainer's read.
+
+For every PR of the stack:
+
+- [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skills, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
 
 ## Comments
 
-- 2026-12-30: from the maintainer, after reading the new docs.
+- 2026-12-30: from the maintainer, after reading the new docs: they are not as good as those of `big-update`.
+- 2027-01-01: grilled in [map ticket 08](../../1.0-after-39/issues/08-docs-for-four-readers.md); `needs-triage` to `ready-for-agent`.

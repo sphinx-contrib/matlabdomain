@@ -19,7 +19,7 @@ Status: needs-triage
 - [ ] Which projects, and how many.
 - [ ] How the maintainer sees the sites: served on this machine, or published somewhere (publishing a site is outward and needs his word for each).
 - [ ] What is written down from a look, and where the findings go.
-- [ ] Whether the sites are seen before the docs grilling ([ticket 08 of the map](../../1.0-after-39/issues/08-docs-for-four-readers.md)), so that grilling can use them.
+- [x] Whether the sites are seen before the docs grilling ([ticket 08 of the map](../../1.0-after-39/issues/08-docs-for-four-readers.md)), so that grilling can use them: no, the docs grilling came first, on 2027-01-01, and needed no sites to decide. What the first round finds can still change [the docs ticket](xx-docs-for-four-readers.md), which comes 10th.
 - [ ] Where it runs: on Linux, on the Windows machine with MATLAB, or both.
 
 ## Comments
