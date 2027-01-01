@@ -22,7 +22,7 @@ The rules are not repeated here. They are in:
 - **After it merges, `1.0-rc` passes every check and is consistent.** Code, spec, docs, snapshots, the shipped skill, the import contracts, the architecture page and the release notes of what it changes are in the same PR. No text advises a setting that is gone.
 - **The cut is a boundary of work, not a number of lines.** The guide of 400 package lines does not hold for this stack.
 - **Review:** the review loop, whose reviewer runs on Windows, then the maintainer, who reviews every PR. The description opens with the 20-minute path.
-- **The gauntlet** is run by hand after each PR that changes the lookup, the parser or the output (of PRs 23 to 39, all but 23, 35, 36 and 37; of PRs 40 to 53, those whose ticket asks for it), and each difference from the baseline is explained in the PR.
+- **The gauntlet** is run by hand after each PR that changes the lookup, the parser or the output (of PRs 23 to 39, all but 23, 35, 36 and 37; of PRs 40 to 53, 41, 43, 47 and 48), and each difference from the baseline is explained in the PR.
 - **MATLAB runs:** a PR that puts a rule into a spec moves the runs behind it from `1.0-open-issues/sources/` to `tests/matlab_runs/`, and its tests name them.
 - **Deviations:** from PR 26 on, a PR that adds a deviation adds it to the page "Where matlabdomain differs from MATLAB".
 - **Specs:** a changed spec is edited in place. Only a new module's spec is rewritten and measured with `doc-rewrite-eval`.

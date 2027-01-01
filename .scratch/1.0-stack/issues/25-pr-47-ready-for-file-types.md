@@ -59,3 +59,4 @@ Status: ready-for-agent
 For every PR of the stack:
 
 - [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skills, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [ ] The gauntlet is run, since this changes the lookup (a folder named like a file MATLAB runs is left out), and each difference from the baseline is explained in the PR.

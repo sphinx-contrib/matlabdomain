@@ -41,6 +41,7 @@ scmd unlisted-folders SPHINX_SOURCE_DIRECTORY [--conf-dir CONFIGURATION_DIRECTOR
 - **The words of the two folders:** "Sphinx source folder" becomes **Sphinx source directory**, and "configuration folder" **configuration directory**, wherever they are left: about 20 lines in the docs pages (`building.rst`, `configuration.rst`, `sidecars.rst`, `apidoc.rst`, `unlisted-folders.rst`, `quickstart.rst`, `warnings.rst`, `projects-and-versions.rst`, `sphinx-primer.rst`, `architecture.md`, `CHANGES.rst`), and about 70 in the modules, their specs, the tests and the skill `setting-up-a-project`. Error and warning texts that say it change with their snapshots. The two glossaries and their `:term:` links already changed in the planning PR.
 - **Long forms:** every command line that this PR touches, in the docs, the quickstart files, the skill, the help and the error texts, writes the long form of each option (`--conf-dir`, not `-c`). The rule is in `AGENTS.md`.
 - **The examples:** the help, `docs/user-guide/apidoc.rst`, `unlisted-folders.rst`, `projects-and-versions.rst`, and every other example of `--conf-dir` or of the old positional.
+- **The gauntlet:** `test_slow/gauntlet/gauntlet.py` calls `apidoc -c docs`, which ends with a usage error once the positional is required. It calls `apidoc docs` instead.
 - **The ticket of sphinx-autobuild** ([ticket 24](24-pr-46-sphinx-autobuild-docs.md), PR 46): its pages show the pre-build line of `livehtml`, which this PR changes. Whichever lands second takes the other's line.
 
 **Modules and their specs:** [`apidoc.command`](../../../sphinxcontrib/matlab/apidoc/command.md), [`unlisted_folders`](../../../sphinxcontrib/matlab/unlisted_folders.md), [`command`](../../../sphinxcontrib/matlab/command.md) (the shared reading of `conf.py`), [`quickstart.write`](../../../sphinxcontrib/matlab/quickstart/write.md) and its templates, [`quickstart.command`](../../../sphinxcontrib/matlab/quickstart/command.md); the other modules only for the word.
@@ -56,6 +57,7 @@ scmd unlisted-folders SPHINX_SOURCE_DIRECTORY [--conf-dir CONFIGURATION_DIRECTOR
 For every PR of the stack:
 
 - [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skills, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+- [ ] The gauntlet is run with its new call of `scmd apidoc`, and its API pages and API check match the baseline.
 - [ ] The docs build strictly, and `docs/CHANGES.rst` has the release notes of what this PR changes, and nothing else new.
 - [ ] The fast suite passes with 100% line and branch coverage on Linux and Windows. The import contract, the architecture test, Ruff, pyright and pre-commit pass, with no new suppression that lacks a reason.
 - [ ] The PR description opens with the 20-minute path, the agent review is done and its findings answered, as [review.md](../../big-update-try-2/review.md) says, and the maintainer has reviewed the whole PR. It merges into `1.0-rc` with a merge commit.
