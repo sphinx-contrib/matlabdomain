@@ -64,4 +64,4 @@ For every PR of the stack:
 
 - 2026-12-30: from the maintainer, after reading the new docs: they are not as good as those of `big-update`.
 - 2027-01-01: grilled in [map ticket 08](../../1.0-after-39/issues/08-docs-for-four-readers.md); `needs-triage` to `ready-for-agent`.
-- 2027-01-01: from [map ticket 11](../../1.0-after-39/issues/11-pr-22-and-the-release-steps.md): three boxes of PR 22 moved here, since this PR rewrites those files: the badge, the requirements in the README, and which systems a PR tests. PR 22 only checks the README and the front page afterwards. #360 is no longer a release step of its own.
+- 2027-01-01: from [map ticket 11](../../1.0-after-39/issues/11-release-steps-and-pr-22.md): three boxes of PR 22 moved here, since this PR rewrites those files: the badge, the requirements in the README, and which systems a PR tests. PR 22 only checks the README and the front page afterwards. #360 is no longer a release step of its own.
