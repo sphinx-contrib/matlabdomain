@@ -1,0 +1,12 @@
+.look-example {
+  margin: 1.5em 0;
+}
+.look-result {
+  border-left: 4px solid #3b82f6;
+  padding: 0.2em 1em;
+  margin-top: 0.5em;
+}
+.look-result > .rubric {
+  margin-top: 0.2em;
+  color: #3b82f6;
+}
