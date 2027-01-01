@@ -536,6 +536,8 @@ def test_namespace_grouping(tmp_path):
             "+a/private/notes.md": b"# Notes\n",
             "+a/README.md": b"# Read me\n",
             "@D/sub/guide.md": b"# Guide\n",
+            "+a/@E/sub/+ns/x10.m": function("x10"),
+            "+a/@E/sub/@K/K.m": CLASS % b"K",
             "top.m": function("top"),
         },
     )
@@ -543,9 +545,15 @@ def test_namespace_grouping(tmp_path):
     # The global namespace first, then the namespaces without case; a + folder
     # that gives no names (+for/) is in the global namespace, with its sidecar
     # docs and without its files. A namespace in two folders is one group.
+    # Below a subfolder of a class folder a row starts afresh: ns.x10 is on
+    # the page of ns, and K on the global one, not on the page of a.
     root = page(model, "index")
-    assert root.context["pages"] == ("global", "a", "b")
-    assert listing(page(model, "global")) == [("Functions", ["top"])]
+    assert root.context["pages"] == ("global", "a", "b", "ns")
+    assert listing(page(model, "global")) == [
+        ("Functions", ["top"]),
+        ("Classes", ["K"]),
+    ]
+    assert listing(page(model, "ns")) == [("Functions", ["ns.x10"])]
     assert listing(page(model, "b")) == [("Functions", ["b.f", "b.g"])]
     a = page(model, "a")
     assert listing(a) == [("Classes", ["a.C"])]
@@ -623,12 +631,17 @@ def test_folder_grouping(tmp_path):
             "a/h.m": function("h"),
             "private/notes.md": b"# Notes\n",
             "q/private/p.m": function("p"),
+            "+p/@C/sub/+ns/x10.m": function("x10"),
+            "+p/@C/sub/@K/K.m": CLASS % b"K",
+            "+p/@C/other/guide.md": b"# Guide\n",
         },
     )
     index = index_of(tmp_path, sidecars=(".md", ".rst"))
     model = build_pages(index, M_ONLY, ApidocOptions(group="folder"))
     # A class folder gets no page; a private folder gets one for its sidecar
-    # doc, and q/private/ none without the option.
+    # doc, and q/private/ none without the option. What is below a subfolder
+    # of a class folder goes with that subfolder, and the class folder gets no
+    # page where two of them meet.
     assert page(model, "index").context["pages"] == (
         "root",
         "+p/index",
@@ -636,6 +649,13 @@ def test_folder_grouping(tmp_path):
         "B/index",
         "private/index",
     )
+    assert page(model, "+p/index").context["children"] == (
+        "@C/other/index",
+        "@C/sub/index",
+    )
+    assert "+p/@C/index" not in names(model)
+    assert listing(page(model, "+p/@C/sub/index")) == [("Classes", ["K"])]
+    assert listing(page(model, "+p/@C/sub/+ns/index")) == [("Functions", ["ns.x10"])]
     root = page(model, "root")
     # The README is the first sidecar doc by name whose stem is readme; the
     # other one is an item with a page of its own.

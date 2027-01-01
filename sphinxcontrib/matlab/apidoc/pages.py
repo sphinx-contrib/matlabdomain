@@ -206,9 +206,21 @@ def _folder(folders: Sequence[str]) -> PathReference:
 
 
 def _page_folder(reference: PathReference) -> PathReference:
-    """Return the folder of a reference, cut before its first class folder."""
+    """Return the folder of a reference, cut before the first class folder of its row.
+
+    The row starts after the last plain folder, which ends it as it ends a
+    MATLAB name: the code of ``/@C/sub/+ns/`` goes with ``/@C/sub/+ns/``, and
+    a class folder below ``/@C/sub/`` with ``/@C/sub/``.
+    """
     kinds = [folder.kind for folder in placement(reference).folders]
-    cut = kinds.index(FolderKind.CLASS) if FolderKind.CLASS in kinds else len(kinds)
+    start = next(
+        (i + 1 for i in reversed(range(len(kinds))) if kinds[i] is FolderKind.PLAIN),
+        0,
+    )
+    cut = next(
+        (i for i in range(start, len(kinds)) if kinds[i] is FolderKind.CLASS),
+        len(kinds),
+    )
     return _folder(reference.folders[:cut])
 
 
@@ -312,6 +324,8 @@ def _tree(places: Collection[_Place]) -> dict[_Place, list[_Place]]:
     that is not in ``places`` has nothing of its own, and gets a page when two
     or more child pages would stand below it. The empty place is no parent:
     what it has here are the pages without one, which the root page lists.
+    A class folder, a place whose last name starts with ``@``, is never in
+    ``places`` and gets no page: its child pages go to the place above.
     """
     below: dict[_Place, list[_Place]] = {(): [], **{place: [] for place in places}}
     for place in places:
@@ -320,7 +334,8 @@ def _tree(places: Collection[_Place]) -> dict[_Place, list[_Place]]:
     for place in sorted(below, key=len, reverse=True):
         if not place:
             continue
-        if place in places or len(below[place]) > 1:
+        meets = len(below[place]) > 1 and not place[-1].startswith("@")
+        if place in places or meets:
             below[place[:-1]].append(place)
         else:
             below[place[:-1]] += below.pop(place)
