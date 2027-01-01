@@ -766,6 +766,16 @@ def test_pages_that_another_page_size_leaves_are_removed(tmp_path, capsys, group
     own = docs / "api" / ("pk" if group == "namespace" else "+pk/index")
     ranged = [own.with_name(f"{own.name}-{number}.rst") for number in (1, 2)]
     assert [each.exists() for each in ranged] == [True, True]
+    # Only the overview page describes the group (CHF-75): a ranged page that
+    # did so too would take the entry of the MATLAB Folder Index from it.
+    describes = (
+        ".. mat:namespace:: pk\n"
+        if group == "namespace"
+        else ".. mat:autofolder:: /+pk/\n"
+    )
+    pages = [own.with_suffix(".rst"), *ranged]
+    texts = [page.read_text(encoding="utf-8") for page in pages]
+    assert [text.count(describes) for text in texts] == [1, 0, 0]
     (docs / "conf.py").write_text(conf, encoding="utf-8")
     code, out, err = run(capsys, "-c", "docs", "--check")
     assert code == EXIT_PROBLEMS
