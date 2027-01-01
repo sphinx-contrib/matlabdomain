@@ -119,6 +119,10 @@ _Avoid_: property (for one)
 A documentation file (reST or Markdown) kept next to the code it documents.
 _Avoid_: companion file
 
+**Simulink sidecar doc**:
+A **sidecar doc** with the stem of the Simulink file beside it (`plant.md` beside `plant.slx`) that holds that file's documentation, as **help text** does for a `.m` file. The file's page shows it after the description; a library's is split by **library block**. It is listed nowhere by itself.
+_Avoid_: documentation file, Simulink sidecar document
+
 ### Objects and names
 
 **Object**:
@@ -138,6 +142,14 @@ The Python class of a parsed **object**, such as the class for functions. Severa
 
 **Member**:
 An **object** inside the object a file defines: a property, method, event or **enumeration member** of a class. A page can also describe, in a class's content, a member that no `.m` file declares: a method in a P-file or MEX file of the class folder, a member inherited from a MATLAB class, a dynamic property.
+
+**Library block**:
+A block of a Simulink library that is documented as a **member** of the library: a masked block, or a subsystem without a mask that has ports, found at the top of the library or inside subsystems that have neither a mask nor ports; or one that the configuration adds. A block linked from another library is not one.
+_Avoid_: masked block (for one without a mask)
+
+**Valid block name**:
+A **library block**'s name as its **member** key holds it: each block name on its path made a valid MATLAB name, as `matlab.lang.makeValidName` does (`Floating (3DOF)` becomes `Floating_3DOF_`). A page shows the block's own name, with a line break written as a space, as Simulink allows.
+_Avoid_: sanitized name, cleaned name
 
 **Enumeration class**:
 A class with an `enumeration` block, which declares a fixed set of named instances. Its **object type** is `class`, as for any other class.

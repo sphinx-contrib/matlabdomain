@@ -150,12 +150,13 @@ Decided by the maintainer on 2026-12-30, in draft PR #441. What each ticket stil
 5. [myst-parser 5.2 as the oldest supported release](issues/xx-myst-parser-5-2-floor.md): `myst-parser>=5.2,<6`, and the workarounds of MyST #1249 and #1165 go; ready, and needing nothing before it.
 6. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
 7. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser: `scmd argument-sections`, which writes what each block declares into the help text under the headings it has; grilled in [map ticket 06](../1.0-after-39/issues/06-what-the-arguments-blocks-ticket-builds.md).
-8. [Simulink](issues/xx-simulink.md), before the skills because it affects them; it needs a grilling session first.
-9. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
-10. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
-11. [Testing on real projects, second round](issues/xx-real-projects.md).
+8. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
+9. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md).
+10. [Testing on real projects, second round](issues/xx-real-projects.md).
 
 The maintainer added the first round on 2026-12-31: testing on real projects happens twice, so he can see the sites that are created and get a sense of them. The next two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come early because they are ready and need nothing before them. The two folders were placed by the maintainer on 2026-12-31: before 1.0.0, where the interface freezes. The maintainer added the myst-parser floor on 2026-12-31, after asking whether 5.2 supports every Python and Sphinx of matlabdomain (it does; the ticket has the facts); it comes early because it is ready and needs nothing before it, and after the two folders, which also change `quickstart/write.md`, `sidecars.rst` and the CH-QSTART-01 snapshot.
+
+Simulink was 8th from 2026-12-30 until the maintainer took it out again on 2026-12-31, after its grilling ([map ticket 07](../1.0-after-39/issues/07-simulink-in-1-0-0.md)): too many unknowns with high uncertainty. Its ticket is now [simulink 01](../simulink/issues/01-simulink-file-type.md), after 1.0.0.
 
 Not placed yet: [documenting sphinx-autobuild with `-M` and with `-b`](issues/xx-sphinx-autobuild-docs.md), added by the maintainer on 2026-12-31, which gets its place after its grilling.
 
@@ -165,4 +166,4 @@ PR 22 is reopened ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.
 
 ## Out of scope
 
-The "after" tickets ([sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), kept after by [map ticket 05](../1.0-after-39/issues/05-sidecars-before-or-after.md); [file types](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md), unless the grilling of Simulink takes it in), and the feature requests of the milestone "Parked, Wishlist": none of them joins 1.0.0 ([map ticket 03](../1.0-after-39/issues/03-wishlist-issues-for-1-0-0.md)).
+The "after" tickets ([sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), kept after by [map ticket 05](../1.0-after-39/issues/05-sidecars-before-or-after.md); [file types 01](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md) and [02](../file-types/issues/02-a-file-type-claims-its-sidecar-docs.md); Simulink, [simulink 01](../simulink/issues/01-simulink-file-type.md) and [02](../simulink/issues/02-help-button-linker.md), taken out again by [map ticket 07](../1.0-after-39/issues/07-simulink-in-1-0-0.md)), and the feature requests of the milestone "Parked, Wishlist": none of them joins 1.0.0 ([map ticket 03](../1.0-after-39/issues/03-wishlist-issues-for-1-0-0.md)).

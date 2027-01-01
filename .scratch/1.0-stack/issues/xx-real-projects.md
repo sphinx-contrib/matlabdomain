@@ -1,6 +1,6 @@
 # xx: Testing on real projects, second round
 
-**What to build:** the second round, after [the first](xx-real-projects-first-round.md): everything the stack adds after PR 39 is tried on real MATLAB projects before 1.0.0: the argument sections, the `arguments` blocks, Simulink, the three skills, and the docs that tell a reader how. Not settled yet: the ticket needs a grilling session before it is ready.
+**What to build:** the second round, after [the first](xx-real-projects-first-round.md): everything the stack adds after PR 39 is tried on real MATLAB projects before 1.0.0: the argument sections, the `arguments` blocks, the three skills, and the docs that tell a reader how. Not settled yet: the ticket needs a grilling session before it is ready.
 
 Blocked by: every ticket before it in the stack.
 
@@ -17,7 +17,7 @@ Status: needs-triage
 
 ## Open
 
-- [ ] Which projects, and which of them have Simulink models.
+- [ ] Which projects.
 - [ ] Which skill is run on which project: setting up, writing help text, migrating from 0.x.
 - [ ] What counts as a pass, and where the findings go.
 - [ ] Whether this takes #357 out of the release steps.

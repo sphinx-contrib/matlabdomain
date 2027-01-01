@@ -2,7 +2,7 @@
 
 **What to build:** `README.rst` and the docs site read as one whole, written for four readers. The maintainer finds the docs of 1.0-rc not as good as those of the branch `big-update`. Not settled yet: the ticket needs a grilling session (`/grill-with-docs`) before it is ready.
 
-Blocked by: everything before it in the stack that changes what the docs describe: [Simulink](xx-simulink.md), [the skills together](xx-skills-together.md), [the argument sections](xx-argument-sections.md) and [the `arguments` blocks](xx-arguments-blocks.md).
+Blocked by: everything before it in the stack that changes what the docs describe: [the skills together](xx-skills-together.md), [the argument sections](xx-argument-sections.md) and [the `arguments` blocks](xx-arguments-blocks.md).
 
 Status: needs-triage
 

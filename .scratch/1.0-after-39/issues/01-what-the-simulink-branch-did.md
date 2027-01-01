@@ -16,7 +16,7 @@ What did Simulink support do on the branch `simulink` (at `b81df51`), and what w
 ## Sources
 
 - The memory of 2026-11-24 and 2026-12-12: the maintainer cut Simulink because it was interleaved through the core, and said the contract "shall be ready" for it, `.slx` and `.mdl` both.
-- [The Simulink ticket](../../1.0-stack/issues/xx-simulink.md), GitHub #409.
+- [The Simulink ticket](../../simulink/issues/01-simulink-file-type.md), GitHub #409.
 
 ## Answer
 
