@@ -345,11 +345,69 @@ These variables tell them apart:
      - The numbers of the first and the last item on the page. Both are 0 on a
        page without items, such as an overview page.
 
-``sections`` is a list of pairs, a title and the listed files under it, each
-with the fields above and ``docname``, which is the name of its own page with
-``separate``. ``ref`` is what a directive takes, the MATLAB name or the path. ``sidecars`` are the sidecar docs of the page, with ``ref``,
-``name`` and ``docname``. A variable may be added in a later release; none is
-renamed or removed.
+``sections`` is a list of pairs, a title and the listed files under it. A
+listed file has these fields, which ``object.rst.jinja`` gets as variables of
+its own:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Field
+     - Value
+   * - ``ref``
+     - What the directive takes: the MATLAB name where the search path finds
+       the file by it, ``geom.scale``, else its path reference,
+       ``/old/scale.m``.
+   * - ``object_type``
+     - The name of its object type: ``function``, ``class``, ``script`` or
+       ``application``.
+   * - ``directive``
+     - The whole name of the directive: ``mat:auto`` and the object type, such
+       as ``mat:autofunction``. Write ``.. {{ directive }}::``, with no
+       ``mat:`` in front.
+   * - ``options``
+     - The options of the directive, a mapping from the name of each to its
+       value, which is ``""``. A class has ``members``, ``undoc-members`` and
+       ``show-inheritance``; a function, a script and an app have none.
+   * - ``title``, ``display``
+     - Both hold the same text: the MATLAB name, or the path reference of a
+       file without one. Of the files of one name on a page in namespace
+       grouping, each has its ``ref``: the one that the name finds, if any,
+       is titled by the name, the others by their paths.
+   * - ``matlab_name``
+     - The MATLAB name, ``None`` for a file without one.
+   * - ``private``
+     - Whether a folder above the file is a ``private`` folder.
+   * - ``docname``
+     - The name of the file's own page with ``separate``, ``None`` without.
+
+``object.rst.jinja`` writes one listed file with these lines. A namespace or
+folder template writes each file of ``sections`` with the same lines, as
+``entry.directive``, ``entry.ref`` and so on:
+
+.. code-block:: jinja
+
+   {{ title | e | heading }}
+
+   .. {{ directive }}:: {{ ref }}
+   {%- for name, value in options.items() %}
+      :{{ name }}:{% if value %} {{ value }}{% endif %}
+   {%- endfor %}
+
+``sidecars`` are the sidecar docs of the page, with ``ref`` (the text of the
+path reference), ``name`` (the file name) and ``docname``. A variable or a
+field may be added in a later release; none is renamed or removed.
+
+The default templates are in the folder ``apidoc/templates/`` of the installed
+package ``sphinxcontrib.matlab``. Copy the one to change from there into the
+folder of :confval:`matlab_apidoc_templatedir`. This line prints where that
+folder is, for the Python of your project (put ``uv run`` in front in a uv
+project):
+
+.. code-block:: console
+
+   $ python -I -c "import os, sphinxcontrib.matlab.apidoc as a; print(os.path.join(os.path.dirname(a.__file__), 'templates'))"
 
 Two filters write reST text safely. ``e`` (or ``escape``) puts a backslash
 before each ASCII punctuation mark, and before a ``.`` that starts the text;
