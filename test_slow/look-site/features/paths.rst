@@ -39,3 +39,21 @@ The name is written as it is, without quotes. In the anchor, the space is
    .. mat:autofunction:: /my folder/spaced.m
 
    A link to it: :mat:func:`/my folder/spaced.m`.
+
+A current folder set in the content of a description
+----------------------------------------------------
+
+It ends with that content. Inside, ``./stats.m`` finds ``/tools/stats.m``;
+after it, the current folder is the one before, none here, and the same role
+warns, on purpose.
+
+.. look-example::
+
+   .. mat:function:: Notes
+      :no-index:
+
+      .. mat:currentfolder:: /tools/
+
+      Inside: :mat:func:`./stats.m`.
+
+   After: :mat:func:`./stats.m`.

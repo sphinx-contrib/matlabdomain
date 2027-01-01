@@ -5,8 +5,8 @@ The directives that describe an object from what the page says, with no
 code read. These are described with ``:no-index:`` where the code has the
 object, so that they do not take its anchor.
 
-A function and a class, with their flags
-----------------------------------------
+A function and a class, with their attributes
+---------------------------------------------
 
 .. look-example::
 
@@ -70,6 +70,15 @@ A folder and a namespace
 
    .. mat:namespace:: shapes.util
       :no-index:
+
+A path that names no file
+-------------------------
+
+Describes nothing and warns ``mat.not_found``, on purpose.
+
+.. look-example::
+
+   .. mat:function:: /tools/nothing.m
 
 The wrong object type
 ---------------------

@@ -45,4 +45,12 @@ classdef Polygon < shapes.Shape
 
         p = perimeter(obj)
     end
+
+    methods (Sealed)
+        c = centroid(obj)
+    end
+
+    methods (Access = private)
+        validate(obj)
+    end
 end

@@ -15,5 +15,22 @@ classdef Tank < handle
             % DRAIN Empty the tank.
             obj.level = 0;
         end
+
+        %{
+        A block comment before a method.
+        %}
+        function fill(obj, liters)
+            % FILL Add LITERS, up to the volume. It has a nested function.
+            obj.level = limited(obj.level + liters);
+
+            function v = limited(v)
+                v = min(v, obj.Volume);
+            end
+        end
     end
+end
+
+function check(tank)
+% A local function after the class.
+assert(tank.level <= tank.Volume);
 end

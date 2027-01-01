@@ -39,8 +39,21 @@ matlab_src_search_path = [
     "/apps",
     "/help_styles",
     "/my folder",
+    "/_internal",
 ]
 matlab_src_off_path_folders = ["/examples"]
+# The defaults, and the drafts of /tools/.
+matlab_src_exclude_patterns = [
+    "README.*",
+    "CHANGES.*",
+    "CHANGELOG.*",
+    "LICENSE.*",
+    "CONTRIBUTING.*",
+    "CODE_OF_CONDUCT.*",
+    "SECURITY.*",
+    "**/node_modules",
+    "tools/draft_*.m",
+]
 matlab_src_sidecar_suffixes = [".rst", ".md"]
 matlab_auto_link = "all"
 matlab_warn_shadowed = False

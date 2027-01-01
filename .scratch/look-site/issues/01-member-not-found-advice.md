@@ -16,7 +16,7 @@ Spec: `sphinxcontrib/matlab/documenters.md`, the row "the argument names nothing
 warns
 
 ```text
-auto/method.rst:91: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for 'shapes.Canvas.paint' (use a MATLAB name, a path reference, or a "mat:currentfolder" directive) [mat.not_found]
+auto/method.rst:93: WARNING: [sphinxcontrib-matlabdomain] don't know which object to document for 'shapes.Canvas.paint' (use a MATLAB name, a path reference, or a "mat:currentfolder" directive) [mat.not_found]
 ```
 
 ## Why it may be wrong

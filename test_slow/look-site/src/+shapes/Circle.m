@@ -9,7 +9,7 @@ classdef Circle < shapes.Shape
         Radius (1,1) double {mustBePositive} = 1  % Radius, in meters
     end
 
-    properties (Constant)
+    properties
         Corners = 0  % A circle has no corners
     end
 

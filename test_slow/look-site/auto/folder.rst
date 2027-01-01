@@ -80,3 +80,15 @@ Warns ``mat.not_found`` with the path to write, on purpose.
 .. look-example::
 
    .. mat:autofolder:: tools
+
+``:exclude-members:``, ``:platform:`` and ``:deprecated:``
+----------------------------------------------------------
+
+.. look-example::
+
+   .. mat:autofolder:: /tools/
+      :members:
+      :exclude-members: scale, stats
+      :platform: Linux, Windows
+      :deprecated:
+      :no-index:

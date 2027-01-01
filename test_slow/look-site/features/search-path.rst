@@ -50,4 +50,19 @@ write.
 
 .. look-example::
 
-   :mat:func:`tools/scale.m`, :mat:folder:`/tools`, :mat:folder:`tools`.
+   :mat:func:`tools/scale.m` and :mat:folder:`/tools`.
+
+A name whose file no page describes
+-----------------------------------
+
+``/tools/norm2.m`` shadows ``/extra/norm2.m``. This page describes the one in
+``/extra``, and no page the one in ``/tools``. So the name ``norm2`` stays
+text and warns ``mat.undescribed``, on purpose: a link would show code that
+MATLAB does not run. The help of ``/extra/norm2.m`` names ``norm2`` too, and
+warns the same at its line.
+
+.. look-example:: /tools/norm2.m, /extra/norm2.m
+
+   .. mat:autofunction:: /extra/norm2.m
+
+   :mat:func:`norm2`

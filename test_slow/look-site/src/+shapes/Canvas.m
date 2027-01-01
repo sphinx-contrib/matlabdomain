@@ -102,7 +102,7 @@ classdef (Sealed) Canvas < handle
         end
     end
 
-    methods (Access = protected)
+    methods (Access = 'protected')
         function redraw(obj)
             % REDRAW Paint the shapes again.
             obj.Dirty = false;

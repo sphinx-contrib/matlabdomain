@@ -53,6 +53,9 @@ class LookExample(SphinxDirective):
             self.env.note_dependency(str(path))
             caption = f"src{argument}"
             language = _LANGUAGES.get(path.suffix)
+            if not path.is_file():
+                box += nodes.paragraph(text=f"{caption}: no such file.")
+                continue
             if language is None:
                 box += nodes.paragraph(text=f"{caption}: a binary file, not shown.")
                 continue

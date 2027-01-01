@@ -1,8 +1,8 @@
 Classes: ``mat:autoclass``
 ==========================
 
-``mat:autoclass`` documents a class: its flags, its help text and, with
-``:members:``, its members in sections. ``shapes.Canvas`` has a member of
+``mat:autoclass`` documents a class: its attributes ``abstract`` and
+``sealed``, its help text and, with ``:members:``, its members in sections. ``shapes.Canvas`` has a member of
 each object type and each access.
 
 Every member
@@ -64,6 +64,20 @@ Summary" goes with them.
    .. mat:autoclass:: shapes.Canvas
       :members:
       :exclude-members: Width, Height, Palette, MaxShapes, Area, Shapes
+      :no-index:
+
+Access options with names
+-------------------------
+
+``:private-members: resetCache`` adds that private member only, and
+``:protected-members: Dirty`` that protected one.
+
+.. look-example::
+
+   .. mat:autoclass:: shapes.Canvas
+      :members:
+      :private-members: resetCache
+      :protected-members: Dirty
       :no-index:
 
 ``:member-order:``
@@ -145,13 +159,24 @@ An enumeration with values, whose member ``West`` has no help text.
       :undoc-members:
       :show-inheritance:
 
-An option the directive does not have
--------------------------------------
+A value on an option that takes none
+------------------------------------
 
-An error, on purpose: the directive documents nothing.
+``:noindex:`` takes no value: ``false`` is an error, on purpose, and the
+directive documents nothing.
 
 .. look-example::
 
    .. mat:autoclass:: shapes.Color
       :no-index:
       :noindex: false
+
+A class in a private folder
+---------------------------
+
+MATLAB allows no class directly in a ``private`` folder: it warns
+``mat.not_callable``, on purpose, and is documented by its path.
+
+.. look-example:: /tools/private/Secret.m
+
+   .. mat:autoclass:: /tools/private/Secret.m

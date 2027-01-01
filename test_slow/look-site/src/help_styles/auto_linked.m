@@ -5,4 +5,6 @@ function auto_linked()
 %   setup_path. Its own name, auto_linked, is not linked.
 %
 %   See also scale, shapes.Canvas/add, shapes.util
+%
+%   demo_plot is off the search path, so its name warns here.
 end

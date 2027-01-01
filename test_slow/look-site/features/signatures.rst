@@ -7,7 +7,7 @@ writes them. It never comes from the help text.
 Outputs
 -------
 
-.. look-example::
+.. look-example:: /tools/stats.m, /tools/spread.m
 
    .. mat:autofunction:: stats
       :no-index:
@@ -45,7 +45,7 @@ A class
 No arguments, as ``matlab_class_signature`` is off; with the arguments in the
 directive, they are shown.
 
-.. look-example::
+.. look-example:: /+shapes/Circle.m
 
    .. mat:autoclass:: shapes.Circle
       :no-index:

@@ -10,7 +10,7 @@ A method
 
 The signature leaves out the first ``obj``.
 
-.. look-example::
+.. look-example:: /+shapes/Canvas.m
 
    .. mat:automethod:: shapes.Canvas.add
       :no-index:
@@ -44,7 +44,7 @@ The directive names them, so they are documented whatever their access.
 Abstract and sealed methods
 ---------------------------
 
-.. look-example::
+.. look-example:: /+shapes/Shape.m
 
    .. mat:automethod:: shapes.Shape.area
       :no-index:
@@ -55,7 +55,7 @@ Abstract and sealed methods
 A method in a file of its own
 -----------------------------
 
-.. look-example::
+.. look-example:: /+shapes/@Polygon/Polygon.m, /+shapes/@Polygon/perimeter.m
 
    .. mat:automethod:: shapes.Polygon.perimeter
       :no-index:
@@ -63,7 +63,7 @@ A method in a file of its own
 By its path
 -----------
 
-.. look-example::
+.. look-example:: /+shapes/Circle.m
 
    .. mat:automethod:: /+shapes/Circle.m.area
       :no-index:
