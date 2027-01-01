@@ -1,6 +1,6 @@
 # `scmd apidoc` names the output folder, not the page, when a page is locked
 
-Status: ready-for-agent
+Status: done
 
 Found by the agent review of PR 423 on Windows 10 (contract pass, round 1, under "Not from this PR"). It is older than that PR.
 
@@ -27,3 +27,4 @@ A test beside `test_a_page_that_cannot_be_written_is_exit_code_1_with_the_path` 
 ## Comments
 
 - 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/20-pr-42-apidoc-loose-ends.md).
+- 2027-01-01: fixed in PR 42, [#446](https://github.com/sphinx-contrib/matlabdomain/pull/446): `owned_files.write_if_changed` and `remove_owned` give an `OSError` of reading or writing a file the path of the file, so `scmd apidoc` and `scmd quickstart` name the page. The rows `read-names-no-file`, `write-names-no-file` and `no-errno` of `test_a_page_that_cannot_be_written_is_exit_code_1_with_the_path`, and the table of `tests/test_owned_files.py`, raise such an error on every system. Not reproduced with a real lock: the author's system is Linux.

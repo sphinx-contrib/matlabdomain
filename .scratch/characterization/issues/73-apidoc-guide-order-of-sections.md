@@ -1,6 +1,6 @@
 # The guide gives one order of the sections of an API page, and folder grouping has another
 
-Status: ready-for-agent
+Status: done
 
 Found by the agent review of PR 423 (user pass, round 1, under "Not from this PR"). It is older than that PR.
 
@@ -19,3 +19,4 @@ Say both orders in that paragraph of the guide. The code, its spec and the snaps
 ## Comments
 
 - 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/20-pr-42-apidoc-loose-ends.md).
+- 2027-01-01: fixed in PR 42, [#446](https://github.com/sphinx-contrib/matlabdomain/pull/446): `apidoc.rst` gives the order of the sections of a namespace page and of a folder page, and where the sidecar docs go. The code, its spec and the snapshots stay.

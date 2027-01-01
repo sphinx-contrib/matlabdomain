@@ -39,3 +39,4 @@ For every PR of the stack:
 ## Comments
 
 - 2026-12-30: pulled into the stack by the maintainer, with the other open characterization tickets.
+- 2027-01-01: built on the branch `1.0-pr-42-apidoc-loose-ends`, draft PR [#446](https://github.com/sphinx-contrib/matlabdomain/pull/446). CHF-77 is fixed in `owned_files`, for every caller: `quickstart.command` printed its docs folder in the same case and now names the file too; `skills.command` and `walk` use only `is_link`. `docs/CHANGES.rst` is unchanged: `scmd apidoc` is new in 1.0, and no note of it changes.
