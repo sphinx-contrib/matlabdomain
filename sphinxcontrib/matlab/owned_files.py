@@ -499,8 +499,9 @@ def remove_owned(
     ------
     OSError
         When a file cannot be read or removed for another reason than that it
-        is missing; its ``filename`` is the path of the file, also when the
-        system's error names none. A file of ``keep`` is not read. A probe of
+        is missing. An error of reading it has the path of the file as its
+        ``filename``, also when the system's error names none; one of removing
+        it is the system's, which names it. A file of ``keep`` is not read. A probe of
         `folds_case` that cannot be removed, as one that another process holds
         open on Windows, is no error: it stays and is not in the result.
     """
