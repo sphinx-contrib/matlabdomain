@@ -1,6 +1,6 @@
 # A file type other than .m gets .m behaviour: naming, kind directives, unknown files
 
-Status: ready-for-agent
+Status: done
 Scenarios: CH-NAMES-08, CH-FTYPE-04, CH-APIDOC-08, CH-QSTART-04
 
 A known defect of `big-update`, recorded as FT1-R8 before the characterization suite was built (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ Naming applies the `.m` rules to every file (`mat_types.name_sources` calls `for
 A file type is an add (ADR 0003, decision 18): its handler, not the core, decides its naming and kinds, and a directive of one kind should not document a file of another kind silently.
 
 ## Comments
+
+- 2026-12-30: set to `done`. PR 6 of big-update-try-2 (#388) lists it under "Ready issues it resolves" ([its ticket](../../big-update-try-2/issues/07-pr-06-documenters.md)), and the audit of 2026-12-21 ([the triage](../../1.0-open-issues/triage.md), "Sources") found a test or snapshot that pins the fix. The status line had not been changed.

@@ -1,6 +1,6 @@
 # matlabdomain
 
-A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed. A MATLAB word that is not listed has the meaning it has in the MathWorks documentation. An entry says so where MathWorks uses the word for something else. The glossary page of the docs, `docs/reference/glossary.rst`, is for users: Sphinx's words, and the first words of the extension that a user meets. For a word that both define, this file is the authority. The page says the same in plainer words, may leave out what a user does not need, and never says otherwise. A change of such a word changes both, in one commit; `tests/test_documentation.py` holds the list of the words in both.
+A Sphinx extension that documents MATLAB code. These are the words for how MATLAB code is laid out, and for how its documented objects are named, found and addressed. A MATLAB thing, such as a `.m` or `.slx` file, has MATLAB's word, and a word for it that is not listed has the meaning it has in the MathWorks documentation. A Sphinx thing, such as a folder that `sphinx-build` takes, has Sphinx's word. An entry says so where MathWorks uses the word for something else. The glossary page of the docs, `docs/reference/glossary.rst`, is for users: Sphinx's words, and the first words of the extension that a user meets. For a word that both define, this file is the authority. The page says the same in plainer words, may leave out what a user does not need, and never says otherwise. A change of such a word changes both, in one commit; `tests/test_documentation.py` holds the list of the words in both.
 
 ## Language
 
@@ -95,9 +95,33 @@ _Avoid_: docstring, help comment
 **Help-only file**:
 A `.m` file with **help text** and no code: `Contents.m`, or the file beside a MEX file or a P-file that holds its help, which MathWorks calls a help file.
 
+**Argument section**:
+A section of a **help text** that describes one kind of argument of a function, one **argument entry** for each: its inputs, its **name-value arguments** or its outputs. Its heading says which: `Inputs`, `Name-Value Arguments`, `Outputs`.
+_Avoid_: parameter section, entry section
+
+**Empty argument section**:
+An **argument section** with its heading and no **argument entry**: the author's mark of where the argument entries of that kind go.
+_Avoid_: placeholder section
+
+**Argument entry**:
+One argument in an **argument section**: its name, then what an `arguments` block declares of it (size, class, **validation functions**, default value), each part optional, then its description. Say "argument entry", never "entry" alone, which would be an **object**.
+_Avoid_: parameter, field, entry (alone)
+
+**Name-value argument**:
+An optional input that a caller gives by its name and a value, `Tolerance=1e-6`; an `arguments` block declares it as a field of a structure, `opts.Tolerance`.
+_Avoid_: name-value pair, option, keyword argument, kwarg
+
+**Validation function**:
+A function in the braces of an argument's declaration that checks its value, such as `mustBePositive`; MathWorks also says validator.
+_Avoid_: property (for one)
+
 **Sidecar doc**:
 A documentation file (reST or Markdown) kept next to the code it documents.
 _Avoid_: companion file
+
+**Simulink sidecar doc**:
+A **sidecar doc** with the stem of the Simulink file beside it (`plant.md` beside `plant.slx`) that holds that file's documentation, as **help text** does for a `.m` file. The file's page shows it after the description; a library's is split by **library block**. It is listed nowhere by itself.
+_Avoid_: documentation file, Simulink sidecar document
 
 ### Objects and names
 
@@ -118,6 +142,14 @@ The Python class of a parsed **object**, such as the class for functions. Severa
 
 **Member**:
 An **object** inside the object a file defines: a property, method, event or **enumeration member** of a class. A page can also describe, in a class's content, a member that no `.m` file declares: a method in a P-file or MEX file of the class folder, a member inherited from a MATLAB class, a dynamic property.
+
+**Library block**:
+A block of a Simulink library that is documented as a **member** of the library: a masked block, or a subsystem without a mask that has ports, found at the top of the library or inside subsystems that have neither a mask nor ports; or one that the configuration adds. A block linked from another library is not one.
+_Avoid_: masked block (for one without a mask)
+
+**Valid block name**:
+A **library block**'s name as its **member** key holds it: each block name on its path made a valid MATLAB name, as `matlab.lang.makeValidName` does (`Floating (3DOF)` becomes `Floating_3DOF_`). A page shows the block's own name, with a line break written as a space, as Simulink allows.
+_Avoid_: sanitized name, cleaned name
 
 **Enumeration class**:
 A class with an `enumeration` block, which declares a fixed set of named instances. Its **object type** is `class`, as for any other class.
@@ -219,13 +251,17 @@ A warning that a file type or `objects` gives while it parses a file, as opposed
 
 ### The Sphinx project
 
-**Sphinx source folder**:
-The folder of a Sphinx project's pages, which Sphinx calls the source directory, usually `docs`: the first folder that `sphinx-build` takes, the same folder in each version's copy under sphinx-multiversion, or a folder that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It need not be the **project root**, the folder of the MATLAB code: the word says nothing about where the code is.
-_Avoid_: source directory, source dir
+**Sphinx source directory**:
+The folder of a Sphinx project's pages, usually `docs`: the first folder that `sphinx-build` takes, the same folder in each version's copy under sphinx-multiversion, or a folder that sphinx-multiproject sets for a project. The relative paths of `exclude_patterns`, of an inventory in `intersphinx_mapping`, of `matlab_src_code_project_root` and of `matlab_apidoc_output_dir` start there. It need not be the **project root**, the folder of the MATLAB code: the word says nothing about where the code is. Sphinx calls it the source directory; "Sphinx" in front says whose source it is, since "source" alone is the MATLAB code here.
+_Avoid_: source directory, source dir, Sphinx source folder
 
-**Configuration folder**:
-The folder of the `conf.py` that `sphinx-build` reads first, which Sphinx calls the configuration directory: the first folder that `sphinx-build` takes, unless its `-c` option names another one. The relative paths of `html_static_path` and `templates_path` start there. It differs from the **Sphinx source folder** of a build in three cases: with `-c`; under sphinx-multiversion, which builds each version in that version's copy, with the configuration folder of the checkout that it runs in; and under sphinx-multiproject, which sets a Sphinx source folder for each project and keeps the configuration folder, also for a path that the `conf.py` of a project sets.
-_Avoid_: configuration directory, config folder
+**Configuration directory**:
+The folder of the `conf.py` that `sphinx-build` reads first: the first folder that `sphinx-build` takes, unless its `--conf-dir` option names another one. The relative paths of `html_static_path` and `templates_path` start there. It differs from the **Sphinx source directory** of a build in three cases: with `--conf-dir`; under sphinx-multiversion, which builds each version in that version's copy, with the configuration directory of the checkout that it runs in; and under sphinx-multiproject, which sets a Sphinx source directory for each project and keeps the configuration directory, also for a path that the `conf.py` of a project sets. The word is Sphinx's, as is the option that names it, `--conf-dir` (`-c`), which `scmd` keeps.
+_Avoid_: configuration folder, conf directory, config directory, config folder
+
+**Doctree directory**:
+The folder where Sphinx keeps the doctrees, the pickled pages and the environment of a build, so that the next build reads only what changed. `sphinx-build -M html docs docs/_build` puts it at `docs/_build/doctrees`, beside the output directory `docs/_build/html`. With `--builder html` and no `--doctree-dir` it is `.doctrees` inside the output directory, where a tool that publishes that folder publishes it too. The word is Sphinx's, as is the option that names it, `--doctree-dir` (`-d`).
+_Avoid_: doctrees folder, doctree folder, `.doctrees`
 
 ### Documentation output
 
@@ -252,6 +288,10 @@ An output (one builder writing into one folder) is in step with the doctrees whe
 A page that `scmd apidoc` writes from the **project**, as opposed to one a person writes.
 _Avoid_: autogenerated page
 
+**Front page**:
+The page a reader of a docs site opens first: the root document of the **Sphinx source directory**.
+_Avoid_: landing page, home page
+
 **Overview page**:
 The **API page** of a namespace or folder that has more items than one page holds. It has the description, the child pages and the list of the **ranged pages**, and none of the items.
 _Avoid_: index page, landing page
@@ -273,3 +313,39 @@ _Avoid_: doc check, lint
 **Known issue**:
 A limitation of a release that a user can hit, listed in the docs with what to do instead and the upstream report where there is one. An issue file says it is one with `Known issue: yes`; its docs entry goes when the issue is `done`.
 _Avoid_: known bug, known limitation
+
+**Opt-in setting**:
+A `matlab_` setting, off by default, that turns on a change a 1.x release brings which alters what an existing **project** sees: a new **file type**, or a **deviation** taken away. Only a major release turns one on by default ([ADR 0010](.agents/adr/0010-new-file-types-are-opt-in.md)).
+_Avoid_: feature flag, experimental setting
+
+### Agent skills
+
+These are the words of the shipped skill `writing-help-text`. Each carries the skill's name, so that common words keep their common meaning.
+
+**writing-help-text style guide**:
+A project's rules for its **help text**, with examples. The project's maintainer approves it before any help text is written to it.
+_Avoid_: style guide (alone, for this one)
+
+**writing-help-text director**:
+The agent that runs the skill: it splits the **project** into batches, hands each to a **writing-help-text worker** with the **writing-help-text style guide**, and merges the lists the workers bring back. It writes no help text itself.
+_Avoid_: director (alone), orchestrator, coordinator
+
+**writing-help-text worker**:
+An agent that a **writing-help-text director** gives one batch: it writes that batch's **help text** to the **writing-help-text style guide** and records what it finds along the way. It changes comments only, never code.
+_Avoid_: worker (alone), sub-agent (for the role)
+
+**writing-help-text code issue**:
+A problem in a **project**'s code that a **writing-help-text worker** notices while it writes **help text**: recorded for the maintainer, never fixed by the worker.
+_Avoid_: code smell (for the entry)
+
+**writing-help-text help-text issue**:
+A problem in a **help text** that a **writing-help-text worker** cannot settle from the code alone, such as an unknown unit or an unclear purpose: recorded for the maintainer.
+_Avoid_: documentation issue, doc issue
+
+**writing-help-text inconsistency**:
+A place where a **help text** says something the code does not do. The **writing-help-text worker** rewrites the help text to match the code and records the old text, in case the code is what is wrong.
+_Avoid_: mismatch, discrepancy
+
+**writing-help-text headings pass**:
+The first run of the **writing-help-text workers** over the whole scope, before any prose: each writes only the headings of the **argument sections** its files need, an **empty argument section** where an `arguments` block declares the arguments. The maintainer commits it once, so that `scmd argument-sections` can fill the sections without `--force`.
+_Avoid_: headings step, first pass

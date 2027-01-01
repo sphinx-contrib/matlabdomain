@@ -25,3 +25,5 @@ Give the error the path of the page where `generate` calls `write_if_changed`, o
 A test beside `test_a_page_that_cannot_be_written_is_exit_code_1_with_the_path` can raise the error without a file name on every system.
 
 ## Comments
+
+- 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/20-pr-42-apidoc-loose-ends.md).

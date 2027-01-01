@@ -1,6 +1,6 @@
 # mat:autoclass of a function with "See also" and auto-linking stops the build
 
-Status: ready-for-agent
+Status: done
 Scenarios: CH-REFS-10
 
 A known defect of `big-update`, recorded as FT1-R9 before the characterization suite was built (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -14,3 +14,5 @@ A known defect of `big-update`, recorded as FT1-R9 before the characterization s
 A wrong directive kind must not crash the build; it should warn and go on.
 
 ## Comments
+
+- 2026-12-30: set to `done`. PR 6 of big-update-try-2 (#388) lists it under "Ready issues it resolves" ([its ticket](../../big-update-try-2/issues/07-pr-06-documenters.md)), and the audit of 2026-12-21 ([the triage](../../1.0-open-issues/triage.md), "Sources") found a test or snapshot that pins the fix. The status line had not been changed.

@@ -17,3 +17,5 @@ A build would not show the mistake either. A folder or a namespace may be descri
 Hold it in a test that already writes split groups in both groupings, such as `test_pages_that_another_page_size_leaves_are_removed` in `tests/test_apidoc_command.py`: over all pages of a split group, the directive that describes it stands once, on the overview page. Check that the test fails with each of the two changes above.
 
 ## Comments
+
+- 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/20-pr-42-apidoc-loose-ends.md).

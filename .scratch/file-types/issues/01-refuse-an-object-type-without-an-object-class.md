@@ -14,3 +14,5 @@ No file type of matlabdomain does this. Only a new file type can, and custom fil
 ## Source
 
 Decided "after" in the grilling of [ticket 05 of 1.0-open-issues](../../1.0-open-issues/issues/05-rows-c.md) on 2026-12-23 (triage row C6; #384).
+
+[Map ticket 07](../../1.0-after-39/issues/07-simulink-in-1-0-0.md) made it the first step of [the Simulink work](../../simulink/issues/01-simulink-file-type.md) on 2026-12-31; both are after 1.0.0.

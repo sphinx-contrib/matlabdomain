@@ -1,6 +1,6 @@
 # A quickstart test writes `nul.m`, which Windows 10 cannot
 
-Status: ready-for-agent
+Status: done
 
 Found by the agent review of PR 423 on Windows 10, build 19045 (contract pass, round 1, under "Not from this PR"). It is older than that PR.
 
@@ -21,3 +21,5 @@ PR 34 changes this test file too, so do it once PR 34 is merged, or on its branc
 ## Comments
 
 - 2026-12-28: done on the branch of PR 34 (#428): the file is `nulbyte.m`.
+
+- 2026-12-30: set to `done`. The fix merged with PR 34 (#428), as the comment above says; `tests/test_quickstart_detect.py` writes `nulbyte.m`.

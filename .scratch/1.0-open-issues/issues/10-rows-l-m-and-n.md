@@ -43,7 +43,7 @@ Grilled on 2026-12-23. All rows of sections L, M and N of [the triage](../triage
 - It points to the milestone "Parked, Wishlist" and says that the milestone is right where the two differ.
 - It highlights Simulink. Its issue is #409, made on 2026-12-23 in the same milestone.
 - It highlights MATLAB markup as the format of help text (#140), and says that someone else will likely need to build it.
-- It has the tool that writes the comments of `arguments` blocks into the help text: #265, already in the milestone. It is an `scmd` command, not a builder as the old page says: [arguments-blocks 01](../../arguments-blocks/issues/01-document-arguments-blocks.md).
+- It has the tool that writes the comments of `arguments` blocks into the help text: #265, already in the milestone. It is an `scmd` command, not a builder as the old page says: [arguments-blocks 01](../../1.0-stack/issues/27-pr-49-arguments-blocks.md).
 - The old page's "file-type registry" is gone from the design and from the text.
 
 **For [ticket 12](12-draw-the-stack.md).** L3, L5, M3, M7 and N3 are small and depend on nothing, but N3 touches the default that the search path's PR also touches. L2 is a docs page. L1 waits for ticket 18.

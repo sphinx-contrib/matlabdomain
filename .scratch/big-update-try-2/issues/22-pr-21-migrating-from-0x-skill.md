@@ -4,7 +4,7 @@
 
 Blocked by: 21 (PR 20), and every PR of the stack in `.scratch/1.0-stack/` (PRs 23 on; decided on 2026-12-23).
 
-Status: ready-for-agent
+Status: wontfix
 
 **Modules and their specs:** none; the skill is a folder of `skills`, whose command has the spec [`skills.command`](../../../sphinxcontrib/matlab/skills/command.md).
 
@@ -53,3 +53,5 @@ Status: ready-for-agent
 ## Comments
 
 - 2026-12-26: `:inherited-members:`, which stopped every build in 0.x, works in 1.0 without a setting, and a class's page lists its inherited members by default. The skill's table of warnings has `mat.property_and_method`, for a property and a method file in one class folder only ([the design of inherited members](../../inherited-members/spec.md)).
+- 2026-12-30: the maintainer moves this skill into the stack, with `setting-up-a-project` and `writing-help-text`, after Simulink: the skills together (now [the migration ticket](../../1.0-stack/issues/29-pr-51-migrating-from-0x-skill.md)). It no longer waits until the whole stack has merged.
+- 2027-01-01: `wontfix`: rebuilt on `1.0-rc` as [the migration ticket of the stack](../../1.0-stack/issues/29-pr-51-migrating-from-0x-skill.md), which carries this ticket's body and its checklist of 2026-12-23 ([map ticket 09](../../1.0-after-39/issues/09-the-three-skills-together.md)). The branch `1.0-pr-21-migrating-from-0x-skill` is not rebased; #404 stays closed, with a comment that links the new PR.

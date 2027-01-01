@@ -45,7 +45,7 @@ Windows and macOS were not tried.
 Several projects
 ----------------
 
-Give each project a :term:`Sphinx source folder` of its own, with its own
+Give each project a :term:`Sphinx source directory` of its own, with its own
 ``conf.py``. The settings they share can be in a module that each ``conf.py``
 imports:
 

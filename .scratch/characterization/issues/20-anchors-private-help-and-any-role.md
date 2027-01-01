@@ -1,6 +1,6 @@
 # A private file's own name links to the public file, and :any: ignores the current folder
 
-Status: ready-for-agent
+Status: done
 Scenarios: CH-ANCHORS-06
 Related: E2E-F1 (matlabdomain-ai-files/open-items.md)
 
@@ -17,3 +17,5 @@ MATLAB calls the private file from inside `c/private/`; `:any:` and the typed ro
 ## Comments
 
 Triage 2026-12-12 (planning session; the maintainer may revise): defect. D: inside `c/private/g.m`, MATLAB resolves `g` to the private `g`.
+
+- 2026-12-30: set to `done`. PR 4 of big-update-try-2 (#386) lists it under "Ready issues it resolves" ([its ticket](../../big-update-try-2/issues/05-pr-04-domain.md)), and the audit of 2026-12-21 ([the triage](../../1.0-open-issues/triage.md), "Sources") found a test or snapshot that pins the fix. The status line had not been changed.

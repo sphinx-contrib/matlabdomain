@@ -1,6 +1,6 @@
 # Several warnings name no file or line
 
-Status: ready-for-agent
+Status: done
 Scenarios: CH-CLASSIFY-01, CH-CLASSIFY-04, CH-FAULT-02, CH-FAULT-03, CH-FTYPE-05, CH-APICHECK-04, CH-NAMES-09
 
 A suspected defect, found while building the characterization suite of `big-update` (branch `big-update-characterize`, `tests/characterization/`); the scenarios above snapshot it as it is.
@@ -16,3 +16,5 @@ Other warnings of the same files have `file:line`; users find these only from th
 ## Comments
 
 Triage 2026-12-12 (planning session; the maintainer may revise): defect. A
+
+- 2026-12-30: set to `done`. PR 1 of big-update-try-2 (#381) lists it under "Ready issues it resolves" ([its ticket](../../big-update-try-2/issues/02-pr-01-foundation.md)), and the audit of 2026-12-21 ([the triage](../../1.0-open-issues/triage.md), "Sources") found a test or snapshot that pins the fix. The status line had not been changed.

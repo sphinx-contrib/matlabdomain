@@ -21,7 +21,7 @@ The tools and their jobs
   :term:`objects <object>`, many of them from their :term:`help text`, and
   :term:`roles <role>` that link to them.
 * ``conf.py``, a Python file, holds the settings of the site. It lies in the
-  :term:`Sphinx source folder`, usually ``docs``, beside the pages.
+  :term:`Sphinx source directory`, usually ``docs``, beside the pages.
 * `uv`_ installs Python and the packages that Sphinx needs, in a
   :term:`virtual environment` of the project.
 

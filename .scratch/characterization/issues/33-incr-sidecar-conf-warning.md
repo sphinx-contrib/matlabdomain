@@ -1,6 +1,6 @@
 # "is not a sidecar doc (see matlab_src_sidecar_suffixes)" when a conf.py is the cause
 
-Status: ready-for-agent
+Status: done
 Scenarios: CH-INCR-05
 Related: E2E-F6 (matlabdomain-ai-files/open-items.md)
 
@@ -17,3 +17,5 @@ The message names the wrong cause.
 ## Comments
 
 Triage 2026-12-12 (planning session; the maintainer may revise): defect. B, E2E-F6.
+
+- 2026-12-30: set to `done`. PR 10 of big-update-try-2 (#393) lists it under "Ready issues it resolves" ([its ticket](../../big-update-try-2/issues/11-pr-10-sidecars.md)), and the audit of 2026-12-21 ([the triage](../../1.0-open-issues/triage.md), "Sources") found a test or snapshot that pins the fix. The status line had not been changed.

@@ -1,4 +1,4 @@
-# Spec: the stack before PR 21, PRs 23 to 39
+# Spec: the stack before PR 22, PRs 23 to 53
 
 Written on 2026-12-23 from [the triage](../1.0-open-issues/triage.md) and its decision tickets. Ready for `/to-tickets`.
 
@@ -8,7 +8,7 @@ The 1.0 series is built through PR 20. Its audits left rows that have to be in 1
 
 ## Solution
 
-Seventeen PRs into `1.0-rc`, numbered 23 to 39 in the order they merge, each stacked on the one before. When the last has merged, PR 21 and PR 22 are reopened.
+Thirty-one PRs into `1.0-rc`, numbered 23 to 53 in the order they merge, each stacked on the one before. When the last has merged, PR 22 is rebuilt as a new PR. PRs 23 to 39 were planned on 2026-12-23 and after; PRs 40 to 53 were added by the planning PR #441 (see "After PR 39: the draft order"). PR 21 joined the stack on 2026-12-30 and is rebuilt as PR 51.
 
 The rules are not repeated here. They are in:
 
@@ -22,7 +22,7 @@ The rules are not repeated here. They are in:
 - **After it merges, `1.0-rc` passes every check and is consistent.** Code, spec, docs, snapshots, the shipped skill, the import contracts, the architecture page and the release notes of what it changes are in the same PR. No text advises a setting that is gone.
 - **The cut is a boundary of work, not a number of lines.** The guide of 400 package lines does not hold for this stack.
 - **Review:** the review loop, whose reviewer runs on Windows, then the maintainer, who reviews every PR. The description opens with the 20-minute path.
-- **The gauntlet** is run by hand after each PR that changes the lookup, the parser or the output (all but 23, 35, 36 and 37), and each difference from the baseline is explained in the PR.
+- **The gauntlet** is run by hand after each PR that changes the lookup, the parser or the output (of PRs 23 to 39, all but 23, 35, 36 and 37; of PRs 40 to 53, 41, 43, 47 and 48), and each difference from the baseline is explained in the PR.
 - **MATLAB runs:** a PR that puts a rule into a spec moves the runs behind it from `1.0-open-issues/sources/` to `tests/matlab_runs/`, and its tests name them.
 - **Deviations:** from PR 26 on, a PR that adds a deviation adds it to the page "Where matlabdomain differs from MATLAB".
 - **Specs:** a changed spec is edited in place. Only a new module's spec is rewritten and measured with `doc-rewrite-eval`.
@@ -35,25 +35,39 @@ A PR without a number brings the planning files to `1.0-rc`: this folder with it
 
 ## The PRs
 
-| Ticket | PR  | Slug                     | Holds                                                                           |
-| ------ | --- | ------------------------ | ------------------------------------------------------------------------------- |
-| 01     | 23  | `ground-work`            | E02, E03, E04, E05                                                              |
-| 02     | 24  | `parser-and-releases`    | E10, E11, E12, E13, E54                                                         |
-| 03     | 25  | `reading-a-file`         | E51, E27                                                                        |
-| 04     | 26  | `callable`               | E24, E25, E26, E70                                                              |
-| 05     | 27  | `paths`                  | E20, E21, E23, E28, E29, E44, E46, E71                                          |
-| 06     | 28  | `refusals-and-hints`     | E22, E45, E48                                                                   |
-| 07     | 29  | `search-path`            | E30, E31, E32, E33, E34, E35, E37, E39, E40, E41, E43, part of E38, E73 and E74 |
-| 08     | 30  | `members-and-signatures` | E42, E52, E53, E55                                                              |
-| 09     | 31  | `api-pages`              | E66, E67, E69                                                                   |
-| 10     | 32  | `incremental-builds`     | E47, E49, E50, E68                                                              |
-| 11     | 33  | `checks`                 | E36, E56, E57, E75                                                              |
-| 12     | 34  | `quickstart`             | the rest of E38 and E73, E60 to E65, the rest of E74                            |
-| 13     | 35  | `docs-for-projects`      | E76, E77, E78, E79                                                              |
-| 14     | 36  | `test-systems`           | R7                                                                              |
-| 15     | 37  | `docs-for-newcomers`     | R8                                                                              |
-| 16     | 38  | `kinds-and-namespaces`   | E80, E81                                                                        |
-| 17     | 39  | `glossaries`             | the maintainer's decision of 2026-12-30                                         |
+| Ticket | PR  | Slug                           | Holds                                                                           |
+| ------ | --- | ------------------------------ | ------------------------------------------------------------------------------- |
+| 01     | 23  | `ground-work`                  | E02, E03, E04, E05                                                              |
+| 02     | 24  | `parser-and-releases`          | E10, E11, E12, E13, E54                                                         |
+| 03     | 25  | `reading-a-file`               | E51, E27                                                                        |
+| 04     | 26  | `callable`                     | E24, E25, E26, E70                                                              |
+| 05     | 27  | `paths`                        | E20, E21, E23, E28, E29, E44, E46, E71                                          |
+| 06     | 28  | `refusals-and-hints`           | E22, E45, E48                                                                   |
+| 07     | 29  | `search-path`                  | E30, E31, E32, E33, E34, E35, E37, E39, E40, E41, E43, part of E38, E73 and E74 |
+| 08     | 30  | `members-and-signatures`       | E42, E52, E53, E55                                                              |
+| 09     | 31  | `api-pages`                    | E66, E67, E69                                                                   |
+| 10     | 32  | `incremental-builds`           | E47, E49, E50, E68                                                              |
+| 11     | 33  | `checks`                       | E36, E56, E57, E75                                                              |
+| 12     | 34  | `quickstart`                   | the rest of E38 and E73, E60 to E65, the rest of E74                            |
+| 13     | 35  | `docs-for-projects`            | E76, E77, E78, E79                                                              |
+| 14     | 36  | `test-systems`                 | R7                                                                              |
+| 15     | 37  | `docs-for-newcomers`           | R8                                                                              |
+| 16     | 38  | `kinds-and-namespaces`         | E80, E81                                                                        |
+| 17     | 39  | `glossaries`                   | the maintainer's decision of 2026-12-30                                         |
+| 18     | 40  | `look-site-first-round`        | the first look of the maintainer (map ticket 13)                                |
+| 19     | 41  | `code-below-a-class-subfolder` | CHF-72                                                                          |
+| 20     | 42  | `apidoc-loose-ends`            | CHF-73, 74, 75 and 77                                                           |
+| 21     | 43  | `two-folders`                  | map ticket 04                                                                   |
+| 22     | 44  | `myst-parser-5-2-floor`        | the maintainer's decision of 2026-12-31                                         |
+| 23     | 45  | `docs-ground-work`             | map ticket 08                                                                   |
+| 24     | 46  | `sphinx-autobuild-docs`        | map ticket 14                                                                   |
+| 25     | 47  | `ready-for-file-types`         | map ticket 17, ADR 0010                                                         |
+| 26     | 48  | `argument-sections`            | ADR 0008                                                                        |
+| 27     | 49  | `arguments-blocks`             | map ticket 06                                                                   |
+| 28     | 50  | `writing-help-text`            | map ticket 09                                                                   |
+| 29     | 51  | `migrating-from-0x-skill`      | PR 21 (#404), map ticket 09                                                     |
+| 30     | 52  | `docs-for-four-readers`        | map ticket 08, ADR 0009                                                         |
+| 31     | 53  | `look-site-second-round`       | the second look of the maintainer (map ticket 10)                               |
 
 ### PR 23, ground work
 
@@ -139,10 +153,82 @@ Added on 2026-12-24, from PR 28. A hand-written directive refuses an object of a
 
 Added on 2026-12-30, after the agent review of PR 37. `GLOSSARY.md` and the glossary page of the docs stay two, for two readers. Where both define a word, `GLOSSARY.md` is the authority; a test holds the list of shared words and the _Avoid_ words of the page, and `GLOSSARY.md` gets the Sphinx source folder and the configuration folder.
 
+### PR 40, a site to look at, first round
+
+Ticket 18. [A site to look at, first round](issues/18-pr-40-look-site-first-round.md): a small project and its pages in `test_slow/look-site/`, served with `sphinx-autobuild`. The maintainer browses it for the auto directives, the new features, the bug fixes and what does not fit. It was grilled in [map ticket 13](../1.0-after-39/issues/13-testing-on-real-projects-first-round.md).
+
+### PR 41, the code below a class folder's subfolder
+
+Ticket 19. [The code below a class folder's subfolder](issues/19-pr-41-code-below-a-class-subfolder.md): CHF-72, a naming fix.
+
+### PR 42, loose ends of `scmd apidoc`
+
+Ticket 20. [Loose ends of `scmd apidoc`](issues/20-pr-42-apidoc-loose-ends.md): CHF-73, 74, 75 and 77.
+
+### PR 43, the two folders of `scmd apidoc` and `scmd unlisted-folders`
+
+Ticket 21. [The two folders of `scmd apidoc` and `scmd unlisted-folders`](issues/21-pr-43-two-folders.md): the Sphinx source directory as a required positional and `--conf-dir` apart from it, as `sphinx-build` takes them, with the new words of the two folders everywhere; after the loose ends, which change the same files, and before the skills and the docs, which teach the command line.
+
+### PR 44, myst-parser 5.2 as the oldest supported release
+
+Ticket 22. [myst-parser 5.2 as the oldest supported release](issues/22-pr-44-myst-parser-5-2-floor.md): `myst-parser>=5.2,<6`, and the workarounds of MyST #1249 and #1165 go; ready, and needing nothing before it.
+
+### PR 45, the ground work of the docs
+
+Ticket 23. [The ground work of the docs](issues/23-pr-45-docs-ground-work.md): hover tips on glossary terms, snippets and live examples, so that the PRs after it write their pages in the style of [ADR 0009](../../.agents/adr/0009-docs-for-four-readers.md).
+
+### PR 46, documenting sphinx-autobuild
+
+Ticket 24. [Documenting sphinx-autobuild with `-M` and with `-b`](issues/24-pr-46-sphinx-autobuild-docs.md): a section of `building.rst` with both forms and the trap of `-M`, and the quickstart's `livehtml` on `-M` without `scmd apidoc` as its pre-build; grilled in [map ticket 14](../1.0-after-39/issues/14-sphinx-autobuild-with-m-and-b.md).
+
+### PR 47, ready for file types after 1.0.0
+
+Ticket 25. [Ready for file types after 1.0.0](issues/25-pr-47-ready-for-file-types.md): every extension MATLAB runs by name is refused as a folder name, the precedence order of run 30 is recorded, the API-check JSON may gain keys, the docs say what a 1.x release may change, and the roadmap lists the possible file types with what is known of each; grilled in [map ticket 17](../1.0-after-39/issues/17-core-features-for-file-types-after-1-0.md).
+
+### PR 48, the argument sections
+
+Ticket 26. [The argument sections](issues/26-pr-48-argument-sections.md), matlabdomain's own parser.
+
+### PR 49, the `arguments` blocks
+
+Ticket 27. [The `arguments` blocks](issues/27-pr-49-arguments-blocks.md), after the parser: `scmd argument-sections`, which writes what each block declares into the help text under the headings it has; grilled in [map ticket 06](../1.0-after-39/issues/06-what-the-arguments-blocks-ticket-builds.md).
+
+### PR 50, the skill `writing-help-text`
+
+Ticket 28. [The skill `writing-help-text`](issues/28-pr-50-writing-help-text.md), which also makes `setting-up-a-project` hand over to it: setup stops changing help text, and its help-text fixes move into the new skill.
+
+### PR 51, the skill `migrating-from-0x`
+
+Ticket 29. [The skill `migrating-from-0x`, rebuilt on `1.0-rc`](issues/29-pr-51-migrating-from-0x-skill.md): PR 21 (#404) on a new branch cut from `1.0-rc`; it hands over to `writing-help-text`.
+
+### PR 52, the README and the docs site for four readers
+
+Ticket 30. [The README and the docs site for four readers](issues/30-pr-52-docs-for-four-readers.md): `big-update`'s shape with `1.0-rc`'s facts, for the four readers of ADR 0009; grilled in [map ticket 08](../1.0-after-39/issues/08-docs-for-four-readers.md).
+
+### PR 53, a site to look at, second round
+
+Ticket 31. [A site to look at, second round](issues/31-pr-53-look-site-second-round.md): the first round's site again, after the docs ticket, with pages for what came after the first round; grilled in [map ticket 10](../1.0-after-39/issues/10-testing-on-real-projects.md).
+
+## After PR 39: the draft order
+
+Decided by the maintainer from 2026-12-30 to 2027-01-01, in the planning PR #441; what each ticket needed was decided in [the map after PR 39](../1.0-after-39/map.md). On 2027-01-01 [map ticket 12](../1.0-after-39/issues/12-order-and-number-the-stack.md) gave the tickets their numbers, 18 to 31, and their PRs, 40 to 53, in the table and the sections above, and the criterion that the stack is done moved from ticket 17 to ticket 31. Why the order is what it is:
+
+The maintainer added the first round on 2026-12-31: testing on real projects happens twice, so he can see the sites that are created and get a sense of them. On 2027-01-01, in map ticket 13, he made the first round a site to look at, because real projects were too much for a look. In map ticket 10, the same day, he made the second round the same site, built again at the end; the real projects stay release step #357. The next two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come early because they are ready and need nothing before them. The two folders were placed by the maintainer on 2026-12-31: before 1.0.0, where the interface freezes. The maintainer added the myst-parser floor on 2026-12-31, after asking whether 5.2 supports every Python and Sphinx of matlabdomain (it does; the ticket has the facts); it comes early because it is ready and needs nothing before it, and after the two folders, which also change `quickstart/write.md`, `sidecars.rst` and the CH-QSTART-01 snapshot.
+
+The maintainer split the ground work of the docs from the docs ticket on 2027-01-01, in [map ticket 08](../1.0-after-39/issues/08-docs-for-four-readers.md): it describes nothing that the argument sections, the `arguments` blocks or the skills change, and with it in place those PRs write their pages in the new style, so the docs ticket does not rewrite them.
+
+The skills were one ticket, 9th, until the maintainer split them into two PRs on 2027-01-01, in [map ticket 09](../1.0-after-39/issues/09-the-three-skills-together.md): `writing-help-text` first, with the handover of `setting-up-a-project`, then `migrating-from-0x`, so that each handover points to a skill already on `1.0-rc`. #404 is rebuilt on `1.0-rc`, not reopened: its branch is 484 commits behind.
+
+The maintainer added the ticket that gets 1.0.0 ready for file types on 2027-01-01, in [map ticket 17](../1.0-after-39/issues/17-core-features-for-file-types-after-1-0.md): "We want the addition of Simulink to be 1.0 to 1.1 and not 1.0 to 2.0." By [ADR 0010](../../.agents/adr/0010-new-file-types-are-opt-in.md) a new file type lands behind an opt-in setting. So 1.0.0 only does what would change a project's pages whatever it turns on: it reserves folder names, lets the API-check JSON gain keys, says what a 1.x release may change, and adds the deviations. The new file types themselves get no tickets. They are on the roadmap as possible contributions, with what is known of each. The ticket comes after the ground work, whose style its pages take, and after CHF-72, which also changes `walk.md`, and well before the docs ticket, which carries its pages over.
+
+Simulink was 8th from 2026-12-30 until the maintainer took it out again on 2026-12-31, after its grilling ([map ticket 07](../1.0-after-39/issues/07-simulink-in-1-0-0.md)): too many unknowns with high uncertainty. Its ticket is now [simulink 01](../simulink/issues/01-simulink-file-type.md), after 1.0.0.
+
+The maintainer added the sphinx-autobuild ticket on 2026-12-31 and placed it on 2027-01-01, in [map ticket 14](../1.0-after-39/issues/14-sphinx-autobuild-with-m-and-b.md): a PR of its own, since it changes the quickstart's templates as well as pages. It comes after the ground work, whose style its section takes, and after the two folders and the myst-parser floor, which change the same templates and snapshots; before the skills, whose trials run `make livehtml`, and the docs ticket, which carries the section over. sphinx-autobuild is for authoring pages: when the API pages must change, `scmd apidoc` runs first, not as a pre-build.
+
 ## After the stack
 
-PR 21 is reopened with the boxes that [its ticket](../big-update-try-2/issues/22-pr-21-migrating-from-0x-skill.md) got on 2026-12-23, then PR 22 ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md)), which also removes this folder and `1.0-open-issues/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md).
+PR 22 is rebuilt as a new PR on a branch cut from `1.0-rc`, not reopened: #405 stays closed, with a link to the new PR ([ticket 25](../big-update-try-2/issues/25-pr-22-polish-for-1.0.0.md), decided in [map ticket 11](../1.0-after-39/issues/11-pr-22-and-the-release-steps.md)). It also removes this folder, `1.0-open-issues/`, `1.0-after-39/` and `look-site/`. Then [the release steps](../release-1.0.0/issues/01-release-steps.md). PR 21 is no longer here: it is part of the stack, with the other skills.
 
 ## Out of scope
 
-The "after" tickets ([arguments blocks](../arguments-blocks/issues/01-document-arguments-blocks.md), [sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), [file types](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md)), Simulink, and the feature requests of the milestone "Parked, Wishlist".
+The "after" tickets ([sidecars 01](../sidecars/issues/01-warn-on-dead-fragment-links.md) and [02](../sidecars/issues/02-which-page-a-link-goes-to.md), kept after by [map ticket 05](../1.0-after-39/issues/05-sidecars-before-or-after.md); [file types 01](../file-types/issues/01-refuse-an-object-type-without-an-object-class.md); Simulink, [simulink 01](../simulink/issues/01-simulink-file-type.md) to [03](../simulink/issues/03-simulink-sidecar-docs-go-with-their-file.md), taken out again by [map ticket 07](../1.0-after-39/issues/07-simulink-in-1-0-0.md)), and the feature requests of the milestone "Parked, Wishlist": none of them joins 1.0.0 ([map ticket 03](../1.0-after-39/issues/03-wishlist-issues-for-1-0-0.md)).
