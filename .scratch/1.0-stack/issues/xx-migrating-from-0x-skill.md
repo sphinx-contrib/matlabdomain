@@ -35,6 +35,7 @@ The branch of #404 is 484 commits behind `1.0-rc`. A new branch is cut from `1.0
   - [ ] `find_help_before_declaration.py` takes more than one root.
   - [ ] The duplicate warning after `:no-index:` that a trial migration reported (#357) is tried, and fixed or answered there.
 - The build commands keep the doctrees out of the HTML folder, as ticket 22 asks.
+- **Its `sphinx-autobuild` command** (step 12 on PR 21: `sphinx-autobuild docs docs/_build/html …`) takes the form of `building.rst`, from [the sphinx-autobuild ticket](xx-sphinx-autobuild-docs.md): `-M html docs docs/_build`, with `--watch` of the project root and the two `--ignore`s, no `-d` and no `--pre-build`; `scmd apidoc` runs before it when the API pages must change ([map ticket 14](../../1.0-after-39/issues/14-sphinx-autobuild-with-m-and-b.md)).
 
 ## The trial run
 

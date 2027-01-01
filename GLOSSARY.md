@@ -259,6 +259,10 @@ _Avoid_: source directory, source dir, Sphinx source folder
 The folder of the `conf.py` that `sphinx-build` reads first: the first folder that `sphinx-build` takes, unless its `--conf-dir` option names another one. The relative paths of `html_static_path` and `templates_path` start there. It differs from the **Sphinx source directory** of a build in three cases: with `--conf-dir`; under sphinx-multiversion, which builds each version in that version's copy, with the configuration directory of the checkout that it runs in; and under sphinx-multiproject, which sets a Sphinx source directory for each project and keeps the configuration directory, also for a path that the `conf.py` of a project sets. The word is Sphinx's, as is the option that names it, `--conf-dir` (`-c`), which `scmd` keeps.
 _Avoid_: configuration folder, conf directory, config directory, config folder
 
+**Doctree directory**:
+The folder where Sphinx keeps the doctrees, the pickled pages and the environment of a build, so that the next build reads only what changed. `sphinx-build -M html docs docs/_build` puts it at `docs/_build/doctrees`, beside the output directory `docs/_build/html`. With `--builder html` and no `--doctree-dir` it is `.doctrees` inside the output directory, where a tool that publishes that folder publishes it too. The word is Sphinx's, as is the option that names it, `--doctree-dir` (`-d`).
+_Avoid_: doctrees folder, doctree folder, `.doctrees`
+
 ### Documentation output
 
 **Anchor**:
