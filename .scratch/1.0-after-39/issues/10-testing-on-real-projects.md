@@ -12,5 +12,5 @@ What does [the second round of testing on real projects](../../1.0-stack/issues/
 
 ## Sources
 
-- [The first round](13-testing-on-real-projects-first-round.md): its answers are this round's starting point.
+- [The first round](13-testing-on-real-projects-first-round.md): its answers are this round's starting point. Since 2027-01-01 it is a site to look at, with no real projects, so every question about projects is this ticket's. Its answer keeps the facts found about the projects.
 - [The release steps](../../release-1.0.0/issues/01-release-steps.md) (#357); `test_slow/repos/`.
