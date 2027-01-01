@@ -1141,7 +1141,7 @@ REASONS = [
         "+for/@C/sub/+p/C.m",
         CLASS,
         R2024A,
-        "classes in subfolders of a class folder are not callable",
+        "below a subfolder of a class folder, a class needs a class folder of its own",
     ),
     (
         "3-above-class-name",
@@ -1169,7 +1169,7 @@ REASONS = [
         "@C/sub/D.m",
         CLASS,
         R2025B,
-        "classes in subfolders of a class folder are not callable",
+        "below a subfolder of a class folder, a class needs a class folder of its own",
     ),
     (
         "3-file",
@@ -1193,7 +1193,7 @@ REASONS = [
         "@C/sub/+p/F.m",
         CLASS,
         R2024A,
-        "classes in subfolders of a class folder are not callable",
+        "below a subfolder of a class folder, a class needs a class folder of its own",
     ),
     # Rule 4 before rule 5, below a private folder too.
     ("4-name", "private/x/@C/a-b.m", CLASS, R2026A, "a class in @C must be named C"),
