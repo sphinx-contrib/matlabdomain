@@ -108,8 +108,11 @@ doc, in a folder of the same name below the output folder: ``+geom/index.rst``,
 folder gets no page, and its files are on the page of the folder above. A
 folder that holds a README is introduced by it.
 
-In both groupings a page lists its files in sections, by object type:
-Functions, Classes, Scripts and Apps. Two page names that are equal, or differ
+A page lists its files in sections, by object type. A namespace page has
+Functions, Classes, Scripts and Apps, in that order; a folder page has the
+classes first: Classes, Functions, Scripts and Apps. A section sorts its files
+by title, without case. The sidecar docs of a page, but a folder's README,
+come last, under "Sidecar docs". Two page names that are equal, or differ
 only by upper and lower case, would be one file on some systems; the command
 writes the clashing character as ``~`` and two hex digits, and warns.
 
