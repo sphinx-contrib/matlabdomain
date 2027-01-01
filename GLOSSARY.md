@@ -314,6 +314,10 @@ _Avoid_: doc check, lint
 A limitation of a release that a user can hit, listed in the docs with what to do instead and the upstream report where there is one. An issue file says it is one with `Known issue: yes`; its docs entry goes when the issue is `done`.
 _Avoid_: known bug, known limitation
 
+**Opt-in setting**:
+A `matlab_` setting, off by default, that turns on a change a 1.x release brings which alters what an existing **project** sees: a new **file type**, or a **deviation** taken away. Only a major release turns one on by default ([ADR 0010](.agents/adr/0010-new-file-types-are-opt-in.md)).
+_Avoid_: feature flag, experimental setting
+
 ### Agent skills
 
 These are the words of the shipped skill `writing-help-text`. Each carries the skill's name, so that common words keep their common meaning.

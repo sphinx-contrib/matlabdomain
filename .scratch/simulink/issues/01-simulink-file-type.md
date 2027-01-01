@@ -23,6 +23,7 @@ The full answer, with the MATLAB runs behind it, is in [map ticket 07](../../1.0
 - The page: description, mask type, mask Help, mask parameters, metadata (`matlab_simulink_metadata`, `:metadata:`), port table, `:references:`; four auto directives, description directives and roles.
 - A **Simulink sidecar doc** (`plant.md` beside `plant.slx`) is shown after the description, a library's split by block heading, placed by apidoc only through its file.
 - Naming and precedence follow MATLAB: a model beats an `.m` file in one folder, `.slx` beats `.mdl`.
+- It lands in a 1.x release behind an **opt-in setting**, off by default ([ADR 0010](../../../.agents/adr/0010-new-file-types-are-opt-in.md), [map ticket 17](../../1.0-after-39/issues/17-core-features-for-file-types-after-1-0.md)); it is the first file type to need one, so it decides the setting's shape. 1.0.0 already refuses folders named `x.slx/`, `x.slxp/` and `x.mdl/`, and records the precedence order as run 30 (`tests/matlab_runs/matlab-checks-30.md`). A protected model (`.slxp`) is run by name too and wins over `.slx` (R2026b, an empty file, since protecting a model needs the Coder products): whether it is documented is decided here.
 - apidoc, the quickstart and the API check treat `.slx` as one more file type; no API-check rules yet.
 - A method of the project part, called once with the diagram already read, lets a subclass add reST after the port table (GoTo and Data Store blocks, for Eric); not in the user docs.
 - The Help button is [ticket 02](02-help-button-linker.md).
