@@ -24,7 +24,9 @@ A file off the search path
 
 ``/examples/`` is documented but not on the search path: its files are
 named by their paths. A role with the MATLAB name warns ``mat.not_found``
-under ``-n``, with the path to write, on purpose.
+under ``--nitpicky``, with the path to write, on purpose. The link by the path
+shows ``demo_plot``, the name that finds nothing: a finding,
+``.scratch/look-site/issues/02-shadowed-file-role-text.md``.
 
 .. look-example::
 
@@ -35,7 +37,9 @@ A private file
 --------------
 
 ``helper`` is in ``/tools/private/``. Outside ``tools/`` it is found by its
-path only.
+path only: the role with its name warns ``mat.not_found`` under
+``--nitpicky``, with the path to write, on purpose. The link by the path shows
+``helper()``, the name that finds nothing here: the same finding as above.
 
 .. look-example::
 
@@ -45,7 +49,7 @@ path only.
 A name written almost right
 ---------------------------
 
-Each warns ``mat.not_found`` under ``-n``, on purpose, and says what to
+Each warns ``mat.not_found`` under ``--nitpicky``, on purpose, and says what to
 write.
 
 .. look-example::
