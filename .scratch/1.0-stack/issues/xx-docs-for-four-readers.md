@@ -2,7 +2,7 @@
 
 **What to build:** `README.rst` and the docs site read as one whole, written for the four readers of [ADR 0009](../../../.agents/adr/0009-docs-for-four-readers.md), held to its rule: minimize context switching. The site takes the shape of the docs of the branch `big-update`, which the maintainer finds better, and the facts of `1.0-rc`, which are right. Grilled in [map ticket 08](../../1.0-after-39/issues/08-docs-for-four-readers.md) on 2027-01-01.
 
-Blocked by: [the ground work of the docs](xx-docs-ground-work.md) (hover tips, snippets, live examples), and everything before it in the stack that changes what the docs describe: [the argument sections](xx-argument-sections.md), [the `arguments` blocks](xx-arguments-blocks.md) and [the skills together](xx-skills-together.md).
+Blocked by: [the ground work of the docs](xx-docs-ground-work.md) (hover tips, snippets, live examples), and everything before it in the stack that changes what the docs describe: [the argument sections](xx-argument-sections.md), [the `arguments` blocks](xx-arguments-blocks.md) and the two skills, [`writing-help-text`](xx-writing-help-text.md) and [`migrating-from-0x`](xx-migrating-from-0x-skill.md).
 
 Status: ready-for-agent
 

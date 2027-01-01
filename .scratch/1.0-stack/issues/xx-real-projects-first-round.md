@@ -10,7 +10,7 @@ Status: needs-triage
 
 ## What is known
 
-- The skills are not on `1.0-rc` yet (they come with [the skills together](xx-skills-together.md)), so each project is set up by hand: its search path, its `conf.py` and its pages, with `scmd apidoc` and the docs of `1.0-rc`. How long that takes is itself a finding.
+- The skills are not on `1.0-rc` yet (they come with [`writing-help-text`](xx-writing-help-text.md) and [`migrating-from-0x`](xx-migrating-from-0x-skill.md)), so each project is set up by hand: its search path, its `conf.py` and its pages, with `scmd apidoc` and the docs of `1.0-rc`. How long that takes is itself a finding.
 - The candidates: the public projects of #357 (bids-matlab, spm_2_bids, bidspm, regularizeNd), the first three of them in the workspace beside `matlabdomain/`, and the gauntlet projects in `test_slow/repos/` (chebfun, eeglab, fieldtrip, WEC-Sim and others).
 - `update-gh-pages.sh` in the workspace builds matlabdomain's own docs, checks them and serves them at `127.0.0.1`; a site of a real project can be served the same way.
 

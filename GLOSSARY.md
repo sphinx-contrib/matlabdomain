@@ -337,3 +337,7 @@ _Avoid_: documentation issue, doc issue
 **writing-help-text inconsistency**:
 A place where a **help text** says something the code does not do. The **writing-help-text worker** rewrites the help text to match the code and records the old text, in case the code is what is wrong.
 _Avoid_: mismatch, discrepancy
+
+**writing-help-text headings pass**:
+The first run of the **writing-help-text workers** over the whole scope, before any prose: each writes only the headings of the **argument sections** its files need, an **empty argument section** where an `arguments` block declares the arguments. The maintainer commits it once, so that `scmd argument-sections` can fill the sections without `--force`.
+_Avoid_: headings step, first pass

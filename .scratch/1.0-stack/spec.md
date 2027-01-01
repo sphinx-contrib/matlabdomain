@@ -151,13 +151,16 @@ Decided by the maintainer on 2026-12-30, in draft PR #441. What each ticket stil
 6. [The ground work of the docs](issues/xx-docs-ground-work.md): hover tips on glossary terms, snippets and live examples, so that the PRs after it write their pages in the style of [ADR 0009](../../.agents/adr/0009-docs-for-four-readers.md).
 7. [The argument sections](issues/xx-argument-sections.md), matlabdomain's own parser.
 8. [The `arguments` blocks](issues/xx-arguments-blocks.md), after the parser: `scmd argument-sections`, which writes what each block declares into the help text under the headings it has; grilled in [map ticket 06](../1.0-after-39/issues/06-what-the-arguments-blocks-ticket-builds.md).
-9. [The skills together](issues/xx-skills-together.md): `setting-up-a-project`, [`writing-help-text`](issues/xx-writing-help-text.md) and `migrating-from-0x` (PR 21, #404), in one PR or in PRs that follow one another.
-10. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md): `big-update`'s shape with `1.0-rc`'s facts, for the four readers of ADR 0009; grilled in [map ticket 08](../1.0-after-39/issues/08-docs-for-four-readers.md).
-11. [Testing on real projects, second round](issues/xx-real-projects.md).
+9. [The skill `writing-help-text`](issues/xx-writing-help-text.md), which also makes `setting-up-a-project` hand over to it: setup stops changing help text, and its help-text fixes move into the new skill.
+10. [The skill `migrating-from-0x`, rebuilt on `1.0-rc`](issues/xx-migrating-from-0x-skill.md): PR 21 (#404) on a new branch cut from `1.0-rc`; it hands over to `writing-help-text`.
+11. [The README and the docs site for four readers](issues/xx-docs-for-four-readers.md): `big-update`'s shape with `1.0-rc`'s facts, for the four readers of ADR 0009; grilled in [map ticket 08](../1.0-after-39/issues/08-docs-for-four-readers.md).
+12. [Testing on real projects, second round](issues/xx-real-projects.md).
 
 The maintainer added the first round on 2026-12-31: testing on real projects happens twice, so he can see the sites that are created and get a sense of them. The next two are the characterization tickets that no PR had taken, pulled in by the maintainer on 2026-12-30; they come early because they are ready and need nothing before them. The two folders were placed by the maintainer on 2026-12-31: before 1.0.0, where the interface freezes. The maintainer added the myst-parser floor on 2026-12-31, after asking whether 5.2 supports every Python and Sphinx of matlabdomain (it does; the ticket has the facts); it comes early because it is ready and needs nothing before it, and after the two folders, which also change `quickstart/write.md`, `sidecars.rst` and the CH-QSTART-01 snapshot.
 
 The maintainer split the ground work of the docs from the docs ticket on 2027-01-01, in [map ticket 08](../1.0-after-39/issues/08-docs-for-four-readers.md): it describes nothing that the argument sections, the `arguments` blocks or the skills change, and with it in place those PRs write their pages in the new style, so the docs ticket does not rewrite them.
+
+The skills were one ticket, 9th, until the maintainer split them into two PRs on 2027-01-01, in [map ticket 09](../1.0-after-39/issues/09-the-three-skills-together.md): `writing-help-text` first, with the handover of `setting-up-a-project`, then `migrating-from-0x`, so that each handover points to a skill already on `1.0-rc`. #404 is rebuilt on `1.0-rc`, not reopened: its branch is 484 commits behind.
 
 Simulink was 8th from 2026-12-30 until the maintainer took it out again on 2026-12-31, after its grilling ([map ticket 07](../1.0-after-39/issues/07-simulink-in-1-0-0.md)): too many unknowns with high uncertainty. Its ticket is now [simulink 01](../simulink/issues/01-simulink-file-type.md), after 1.0.0.
 

@@ -16,3 +16,7 @@ If a site shows a problem of [sidecars 01 or 02](05-sidecars-before-or-after.md)
 
 - [The second round](10-testing-on-real-projects.md), which builds on this one.
 - `update-gh-pages.sh` in the workspace (`--serve`); `test_slow/repos/`; [the release steps](../../release-1.0.0/issues/01-release-steps.md) (#357).
+
+## Comments
+
+- 2027-01-01, a fact for this grilling, from [ticket 09](09-the-three-skills-together.md): `setting-up-a-project` is on `1.0-rc` already (with its napoleon steps, until the argument sections); only `writing-help-text` and `migrating-from-0x` are not. The stack ticket says "the skills are not on `1.0-rc` yet".
