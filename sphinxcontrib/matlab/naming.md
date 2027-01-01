@@ -328,13 +328,15 @@ def member_name(matlab_name: str, key: str, separator: str) -> str: ...
 
 The **run** of a folder is the unbroken row of namespace folders that ends with it, or, for a class folder, right above it. `<run>` below is its names joined with `.`. A run is valid when its first name is an identifier and no keyword, and its other names are identifiers.
 
+The **row** of a namespace or class folder is the unbroken row of namespace and class folders that ends with it. A plain or private folder ends a row, as it ends a run.
+
 A folder **gives names** when it is:
 
 - a plain folder (the root is one) with no class folder above it, or with one when `version.class_subfolders_callable`;
-- a namespace folder with a valid run and no class folder above it, whose run is not directly in a private folder;
-- a class folder whose name is an identifier and no keyword, with a valid run or none, and no class folder above it; neither it nor its run is directly in a private folder.
+- a namespace folder with a valid run and no class folder before it in its row, whose row is not directly in a private folder;
+- a class folder whose name is an identifier and no keyword, with a valid run or none, and no class folder before it in its row, whose row is not directly in a private folder.
 
-Only the file's own folder, its run, the folder that holds the run and the class folders above it count. A plain folder ends a run, so `/+a/x/f.m` is `f`.
+Only the file's own folder, its row, the folder that holds the row and, for a plain folder, the class folders above it count. A plain folder ends a run, so `/+a/x/f.m` is `f`. It ends a row too, so below a subfolder of a class folder, `/@C/sub/`, a namespace folder and a class folder give names at every release, as at the root: MATLAB calls their code with `/@C/sub/` on the path, from R2026a too, when it calls none of the files directly in `/@C/sub/` (CHF-72, `tests/matlab_runs/matlab-checks-30.md`).
 
 A file has a name only when `valid_stem` is true for it. The table gives what else it takes:
 
@@ -342,15 +344,15 @@ A file has a name only when `valid_stem` is true for it. The table gives what el
 | --------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | a plain folder that gives names, no class folder above    | always                                                                           | `<stem>`                                                                                                  |
 | a plain folder that gives names, below a class folder     | the file defines no class                                                        | `<stem>`                                                                                                  |
-| a namespace folder that gives names                       | always                                                                           | `<run>.<stem>`                                                                                            |
+| a namespace folder that gives names                       | the file defines no class, or no class folder is above                           | `<run>.<stem>`                                                                                            |
 | a class folder that gives names; the file defines a class | the stem is the folder's name                                                    | `<run>.<Class>`, or `<Class>`                                                                             |
 | the same; another file                                    | always                                                                           | the class's name, `.` and the stem; `<stem>` alone when the stem is the folder's name and there is no run |
 | a private folder                                          | the file defines no class; the folder above is no private folder and gives names | `<stem>`                                                                                                  |
 
 Examples at R2026a:
 
-- With a name: `/+pkg/+sub/demo.m` is `pkg.sub.demo`; `/+pkg/@Class/Class.m` is `pkg.Class` and `/+pkg/@Class/helper.m` is `pkg.Class.helper`; `/@Class/end.m` is `Class.end` and `/@Class/for.m` is `Class.for`; `/+pkg/+for/demo.m` is `pkg.for.demo`; `/+pkg/while.m` (a script) is `pkg.while`; `/+pkg/if.m` (a function) is `pkg.if`; `/+pkg/private/pf.m` is `pf`; `/@C/private/cp.m` is `cp`; `/private/mcode/tut.m` is `tut`; `/private/x/+q/f.m` is `q.f`.
-- Without a name: `/+for/f.m`, `/+1bad/f.m`, `/@Bad/Other.m` (a class), `/@Outer/@Inner/Inner.m`, `/@C/+p/f.m`, `/@C/sub/f.m`, `/private/PrivCls.m` (a class), `/private/private/z.m`, `/private/@Y/Y.m`, `/private/+q/f.m`, `end.m`, `bad-name.m`, `/+pkg/end.m` (a class), `/private/for.m`, `/@C/sub/private/y.m`.
+- With a name: `/+pkg/+sub/demo.m` is `pkg.sub.demo`; `/@C/sub/+ns/x10.m` is `ns.x10` and `/@C/sub/@K2/K2.m` is `K2`, at every release; `/+pkg/@Class/Class.m` is `pkg.Class` and `/+pkg/@Class/helper.m` is `pkg.Class.helper`; `/@Class/end.m` is `Class.end` and `/@Class/for.m` is `Class.for`; `/+pkg/+for/demo.m` is `pkg.for.demo`; `/+pkg/while.m` (a script) is `pkg.while`; `/+pkg/if.m` (a function) is `pkg.if`; `/+pkg/private/pf.m` is `pf`; `/@C/private/cp.m` is `cp`; `/private/mcode/tut.m` is `tut`; `/private/x/+q/f.m` is `q.f`.
+- Without a name: `/+for/f.m`, `/+1bad/f.m`, `/@Bad/Other.m` (a class), `/@Outer/@Inner/Inner.m`, `/@C/+p/f.m`, `/@C/sub/@D/+p/f.m`, `/@C/sub/+ns/F.m` (a class), `/@C/sub/f.m`, `/private/PrivCls.m` (a class), `/private/private/z.m`, `/private/@Y/Y.m`, `/private/+q/f.m`, `end.m`, `bad-name.m`, `/+pkg/end.m` (a class), `/private/for.m`, `/@C/sub/private/y.m`.
 
 Before R2026a `/@C/sub/f.m` is `f` and `/@C/sub/private/y.m` is `y`.
 
@@ -393,7 +395,7 @@ def sidecar_anchor(reference: PathReference) -> str: ...
   - `/+nm1/+end/@obj/obj.m` gives the class `nm1.end.obj`;
   - a class `/@while/while.m` fails to load;
   - with `+for/x` on the path, `fx()` in `/+for/x/fx.m` runs.
-- The keyword rules of `valid_stem`, and who can call a file of a private folder or below it, are recorded runs of R2024b and R2026b (`tests/matlab_runs/matlab-checks-19.md`). Private folders below a subfolder of a class folder are `matlab-checks-18.md` there, and the names of apps and of classes in a private folder `matlab-checks-9.md`.
+- The keyword rules of `valid_stem`, and who can call a file of a private folder or below it, are recorded runs of R2024b and R2026b (`tests/matlab_runs/matlab-checks-19.md`). Private folders below a subfolder of a class folder are `matlab-checks-18.md` there; the code of namespace and class folders below such a subfolder is `matlab-checks-30.md`, run in R2024a, R2024b, R2025b, R2026a and R2026b (R2025a was not run); and the names of apps and of classes in a private folder `matlab-checks-9.md`.
 
 ## Errors and warnings
 
@@ -418,13 +420,13 @@ The caller of `parse` puts the setting's name and a space in front: `matlab_vers
 - `/+for/x/bad-name.m` gets rule 5, not rule 2;
 - `/x/+for/f.m`, `/private/x/+for/f.m`, `/+for/private/f.m` and `/+for/private/bad-name.m` get rule 2.
 
-| #   | Applies to                                                                                                                             | Reason                                                                                                                                                                        |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | a namespace or class folder, when the last namespace or class folder before it is a class folder                                       | `namespace folder +p is inside a class folder`, `class folder @I is inside a class folder`                                                                                    |
-| 2   | a namespace or class folder whose name is no identifier, or is a keyword and the folder is a class folder or the first of its run      | `folder name '<name>' <problem>`                                                                                                                                              |
-| 3   | another folder, other than the private folder of the class folder, when the last namespace or class folder before it is a class folder | for a class: `classes in subfolders of a class folder are not callable`; for another file, from R2026a: `files in subfolders of a class folder are not callable since R2026a` |
-| 4   | a class in a class folder whose stem is not the folder's name                                                                          | `a class in @C must be named C`                                                                                                                                               |
-| 5   | any other file: `valid_stem` is false                                                                                                  | `its name '<stem>' <problem>`                                                                                                                                                 |
+| #   | Applies to                                                                                                                        | Reason                                                                                                                                                                                                                                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | a namespace or class folder with a class folder before it in its row                                                              | `namespace folder +p is inside a class folder`, `class folder @I is inside a class folder`                                                                                                                                                                              |
+| 2   | a namespace or class folder whose name is no identifier, or is a keyword and the folder is a class folder or the first of its run | `folder name '<name>' <problem>`                                                                                                                                                                                                                                        |
+| 3   | another folder, other than the private folder of the class folder, with a class folder above it                                   | for a class that is in no class folder of its own: `classes in subfolders of a class folder are not callable`; for another file directly in a plain folder or in its private folder, from R2026a: `files in subfolders of a class folder are not callable since R2026a` |
+| 4   | a class in a class folder whose stem is not the folder's name                                                                     | `a class in @C must be named C`                                                                                                                                                                                                                                         |
+| 5   | any other file: `valid_stem` is false                                                                                             | `its name '<stem>' <problem>`                                                                                                                                                                                                                                           |
 
 `<problem>` is the first of: `is not a valid MATLAB identifier` (the characters are wrong), `is longer than <name_length_max> characters`, `is a MATLAB keyword`. A name is quoted as Python's `repr` does.
 

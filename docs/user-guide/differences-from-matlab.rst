@@ -143,11 +143,14 @@ A script in a class folder
    of its class.
 
 Files in a subfolder of a class folder
-   With :confval:`matlab_version` R2026a or later, no function or script in a
-   subfolder of a class folder is callable, wherever the subfolder is. MATLAB
-   still runs some of them, below a namespace folder inside the class folder,
-   such as ``/@C/+q/x/f.m``. Which ones was read from examples and is nowhere
-   documented, so the simple rule stands.
+   With :confval:`matlab_version` R2026a or later, no function or script
+   directly in a subfolder of a class folder is callable, wherever the
+   subfolder is. MATLAB still runs some of them, below a namespace folder
+   inside the class folder, such as ``/@C/+q/x/f.m``. Which ones was read from
+   examples and is nowhere documented, so the simple rule stands. The code of
+   a ``+`` or ``@`` folder in such a subfolder is callable at every release, as
+   in MATLAB: ``/@C/x/+ns/f.m`` is ``ns.f``, with ``/@C/x/`` on the search
+   path.
 
 Files that the ``what`` command lists
    ``what`` lists some files that cannot be called, such as

@@ -138,13 +138,13 @@ def test_a_folder_that_cannot_be_read_fails_the_run_until_it_is_excluded(
 
 @pytest.mark.parametrize("setting", ["search_path", "off_path_folders"])
 def test_pasting_the_lines_makes_the_next_run_print_nothing(tmp_path, capsys, setting):
-    # The subfolder of a class folder holds no file that R2026b can call, and
-    # no name is given to the code of a namespace folder in it (CHF-72).
+    # The subfolder of a class folder holds no file that R2026b can call; the
+    # code of a namespace folder below another one has its name (CHF-72).
     odd = [
         "code/api-\u8cc7/f.m",
         "code/it's/f.m",
         "code/tools/@C/sub/f.m",
-        "code/tools/@C/sub/+n/g.m",
+        "code/tools/@C/helpers/+n/g.m",
     ]
     if os.name != "nt":  # Windows refuses a quote in a name
         odd.append('code/say "hi"/f.m')
@@ -159,6 +159,7 @@ def test_pasting_the_lines_makes_the_next_run_print_nothing(tmp_path, capsys, se
         "/it's/",
         *quoted,
         "/tools/",
+        "/tools/@C/helpers/",
     ]
     lines = "\n".join(out)
     (docs / "conf.py").write_text(
@@ -173,7 +174,7 @@ def test_pasting_the_lines_makes_the_next_run_print_nothing(tmp_path, capsys, se
     settings = config.project_settings(conf, docs.resolve(), file_types())
     index = build(settings, file_types())
     assert {w.subtype for w in index.warnings()} == set()
-    assert len(index.files) == len(CODE) + len(odd) - 2
+    assert len(index.files) == len(CODE) + len(odd) - 1
 
 
 @pytest.mark.parametrize("encoding", ["cp1252", "ascii", "utf-8"])

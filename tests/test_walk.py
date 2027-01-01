@@ -852,7 +852,13 @@ CODE_TREE = (
     "a/x/+q/f.m",
     "a/x/@C/C.m",
     "a/x/@C/sub/f.m",
+    "a/x/@C/sub/private/f.m",
     "+q/@D/deep/f.m",
+    # CHF-72: below the subfolder, the code of a namespace or class folder
+    # has its name at every release, and h.m follows the release.
+    "tools/@Shape/helpers/+ns/x10.m",
+    "tools/@Shape/helpers/@K2/K2.m",
+    "tools/@Shape/helpers/h.m",
     "a/x/private/f.m",
     "a/x/private/y/f.m",
     "a/Y/f.m",
@@ -883,6 +889,7 @@ EVERY_CODE_FOLDER = [
     "/deep/er/est/",
     "/private/x/",
     "/resources/",
+    "/tools/@Shape/helpers/",
 ]
 
 
@@ -902,7 +909,9 @@ EVERY_CODE_FOLDER = [
             id="sidecar-docs",
         ),
         # Before R2026a a function in a subfolder of a class folder can be
-        # called, so its folder can be listed.
+        # called, so its folder can be listed. From R2026a only a folder that
+        # brings code of a namespace or class folder is, as in no-list: not
+        # one with a private folder alone (/a/x/@C/sub/).
         pytest.param(
             (),
             (),

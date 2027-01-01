@@ -1045,6 +1045,16 @@ def _below_a_class_folder(folder: PathReference) -> bool:
     return any(placed.kind is FolderKind.CLASS for placed in placement(folder).folders)
 
 
+def _in_a_named_row(folder: PathReference, reference: PathReference) -> bool:
+    """Return whether a namespace or class folder is between folder and reference.
+
+    Such code has its name below a subfolder of a class folder at every
+    release (CHF-72, tests/matlab_runs/matlab-checks-30.md).
+    """
+    below = placement(reference).folders[len(folder.folders) :]
+    return any(placed.kind is not FolderKind.PRIVATE for placed in below)
+
+
 class _Everywhere(Selection):
     """A selection that brings every folder, so the walk sees all the code."""
 
@@ -1082,10 +1092,10 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     list. So the namespace, class and private folders that a
     listed folder brings are never named, and a plain folder below one of
     them is named when it has project files. A folder below a class folder
-    is not named for a release whose `MatlabVersion.class_subfolders_callable`
-    is false: none of the files directly in it can be called, and `naming`
-    gives the code of its namespace and class folders no name, so listing it
-    would only warn.
+    is named for a release whose `MatlabVersion.class_subfolders_callable`
+    is false only when it brings code of a namespace or class folder: none of
+    the files directly in it, or in its private folder, can be called then,
+    so listing it for those alone would only warn.
 
     Parameters
     ----------
@@ -1110,9 +1120,14 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
         *(each.file.reference for each in walked.files),
         *(each.reference for each in walked.sidecars),
     )
-    folders = {bringing_folder(reference) for reference in found}
-    if not settings.version.class_subfolders_callable:
-        folders = {f for f in folders if not _below_a_class_folder(f)}
+    brought = [(bringing_folder(reference), reference) for reference in found]
+    folders = {
+        folder
+        for folder, reference in brought
+        if settings.version.class_subfolders_callable
+        or not _below_a_class_folder(folder)
+        or _in_a_named_row(folder, reference)
+    }
     unreadable = (each.reference for each in walked.folders if each.unreadable)
     return Unlisted(_by_names(folders - listed), walked.warnings, _by_names(unreadable))
 

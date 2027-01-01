@@ -96,6 +96,11 @@ through the inventories of intersphinx
 * A function or a script with the name of a keyword directly in a ``+`` or ``@``
   folder has its MATLAB name: ``/+pkg/while.m`` is ``pkg.while``, and
   ``/@Shape/end.m`` is ``Shape.end``.
+* The code of a ``+`` or ``@`` folder in a subfolder of a class folder has its
+  MATLAB name at every :confval:`matlab_version`, as MATLAB calls it with the
+  subfolder on the search path: ``/tools/@Shape/helpers/+ns/x10.m`` is
+  ``ns.x10``, and ``/tools/@Shape/helpers/@K2/K2.m`` is ``K2``. So
+  ``scmd unlisted-folders`` prints ``/tools/@Shape/helpers/`` from R2026a too.
 * The differences from MATLAB are on one page, each with its reason:
   :doc:`user-guide/differences-from-matlab`.
 * ``matlab_version`` is the MATLAB release the code is for, from R2024a to
