@@ -23,9 +23,9 @@ read MATLAB code. MATLAB itself is not needed.
 
 For :doc:`sidecar docs <../user-guide/sidecars>` in Markdown, add the
 ``markdown`` extra, which installs `myst-parser
-<https://myst-parser.readthedocs.io/>`_ 4 or 5: ``uv add --group docs
-"sphinxcontrib-matlabdomain[markdown]>=1.0"``, or the same requirement with
-``pip install``.
+<https://myst-parser.readthedocs.io/>`_ 5.2 or a later 5.x release:
+``uv add --group docs "sphinxcontrib-matlabdomain[markdown]>=1.0"``, or the
+same requirement with ``pip install``.
 
 Requirements
 ------------

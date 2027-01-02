@@ -18,7 +18,7 @@ dev = [
 docs = [
     "furo>=2024.8.6",
     # The cap of the markdown extra: the tests run what users can install.
-    "myst-parser>=4,<6",
+    "myst-parser>=5.2,<6",
     "sphinxcontrib-mermaid>=1.0"
 ]
 # The oldest-dependency tox environment resolves each direct dependency to
@@ -70,7 +70,7 @@ requires-python = ">=3.11"
 markdown = [
     # Sidecar docs in Markdown. sidecars subclasses myst-parser's
     # SphinxRenderer: try each release before moving the cap.
-    "myst-parser>=4,<6"
+    "myst-parser>=5.2,<6"
 ]
 
 [project.scripts]

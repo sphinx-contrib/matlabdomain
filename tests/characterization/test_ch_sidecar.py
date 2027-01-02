@@ -11,15 +11,9 @@ warnings are reported.
 """
 
 from collections.abc import Mapping
-from importlib.metadata import version
 from pathlib import Path
 
-import pytest
-
 from characterization.charsnap import Build, build, copy_project, scenario, tree_files
-
-#: The release of myst-parser, as numbers.
-MYST = tuple(int(part) for part in version("myst-parser").split(".")[:2])
 
 #: The pages of ``sidecar-basic`` besides ``index``.
 BASIC_PAGES = ("api", "roles", "demo", "warn", "media")
@@ -151,11 +145,6 @@ def test_ch_sidecar_04_eval_rst_include(tmp_path, snapshot):
     "MyST unknown-role warning in the included file names part.md and its "
     "line 3; those before and after are at their lines",
     defects=("LOC-3",),
-    note="before myst-parser 5.2 the line in part.md is one too high (MyST #1165)",
-)
-@pytest.mark.skipif(
-    MYST < (5, 2),
-    reason="the snapshot is of myst-parser 5.2 and later (MyST #1165)",
 )
 def test_ch_sidecar_05_myst_include(tmp_path, snapshot):
     """Unknown roles around and in a file included with MyST's ``{include}``.
@@ -213,7 +202,8 @@ def test_ch_sidecar_07_paths_and_links(tmp_path, snapshot):
     result = _basic(tmp_path, "api", "media")
     snapshot(
         {
-            # myst-parser before 5 leaves a link it cannot resolve with refid.
+            # myst-parser 5.2.0 leaves a link it cannot resolve with refid;
+            # 5.2.1 keeps a path as refuri.
             "pages/media.txt": result.pages()["pages/media.txt"].replace(
                 '<reference refid="gone.md">', '<reference refuri="gone.md">'
             ),

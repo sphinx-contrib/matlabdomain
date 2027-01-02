@@ -13,6 +13,7 @@ the module is imported, so only a project with Markdown sidecar docs needs it.
 """
 
 import os
+import re
 import unicodedata
 from collections.abc import Callable
 from dataclasses import replace
@@ -81,6 +82,8 @@ _MARKDOWN, _REST = SIDECAR_SUFFIXES
 # of each file, kept on the page's document until `merge_slugs`.
 _SLUGS = "mat:sidecar-slugs"
 _MYST_SLUGS = "myst_slugs"
+# The oldest myst-parser that the `markdown` extra allows, as (major, minor).
+_MYST_FLOOR = (5, 2)
 
 
 # --- The directive ----------------------------------------------------------
@@ -401,9 +404,11 @@ def _renderer_class(sidecar: Path) -> type:
             """Let an ``{eval-rst}`` block report its own lines.
 
             docutils binds the reporter's line lookup to the block's own state
-            machine only when the reporter has none; myst-parser 5.2 drops it
-            itself, the releases before do not, and a warning after an
-            ``include`` in the block lands at a later line.
+            machine only when the reporter has none. myst-parser 5.2.1 drops it
+            itself (MyST #1249); 5.2.0, which the ``markdown`` extra allows,
+            does not. There a warning in the file that the block includes
+            names the sidecar doc and a later line, and one after the
+            ``include`` names the page.
             """
             outer = vars(self.reporter).pop("get_source_and_line")
             try:
@@ -491,6 +496,16 @@ def _same_drive(one: Path, other: Path) -> bool:
     return os.path.normcase(one.drive) == os.path.normcase(other.drive)
 
 
+def _older_than_floor(version: str) -> bool:
+    """Whether a myst-parser release is older than ``_MYST_FLOOR``.
+
+    A version that does not start with two numbers, such as Sphinx's
+    ``unknown version``, is not judged.
+    """
+    found = re.match(r"(\d+)\.(\d+)", version)
+    return found is not None and (int(found[1]), int(found[2])) < _MYST_FLOOR
+
+
 def exclusion(file_types: FileTypes) -> "Callable[[Sphinx, Config], None]":
     """Return the ``config-inited`` callback that keeps sidecar docs from Sphinx.
 
@@ -516,6 +531,19 @@ def exclusion(file_types: FileTypes) -> "Callable[[Sphinx, Config], None]":
                     config_values.table(file_types),
                     _SUFFIXES,
                     f"{_SUFFIXES} has '.md': add 'myst_parser' to extensions "
+                    "(pip install sphinxcontrib-matlabdomain[markdown]).",
+                    frozenset({config_values.Run.PAGES}),
+                )
+            )
+        elif _MARKDOWN in suffixes and _older_than_floor(
+            version := app.extensions["myst_parser"].version
+        ):
+            warn(
+                config_values.bad_value(
+                    config_values.table(file_types),
+                    _SUFFIXES,
+                    f"{_SUFFIXES} has '.md': it needs myst-parser 5.2 or a later "
+                    f"5.x release, and {version} is loaded "
                     "(pip install sphinxcontrib-matlabdomain[markdown]).",
                     frozenset({config_values.Run.PAGES}),
                 )

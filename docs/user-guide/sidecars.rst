@@ -11,10 +11,11 @@ Turning it on
 -------------
 
 List the suffixes in ``conf.py``. Markdown needs `myst-parser
-<https://myst-parser.readthedocs.io/>`_, the ``markdown`` extra
-(``pip install sphinxcontrib-matlabdomain[markdown]``), in ``extensions``;
-without it, ``".md"`` stops the build with an error. A project whose sidecar
-docs are all ``.rst`` needs no MyST.
+<https://myst-parser.readthedocs.io/>`_ 5.2 or a later 5.x release, the
+``markdown`` extra (``pip install sphinxcontrib-matlabdomain[markdown]``), in
+``extensions``; without it, or with an older release, ``".md"`` stops the
+build with an error. A project whose sidecar docs are all ``.rst`` needs no
+MyST.
 
 .. code-block:: python
 
@@ -102,9 +103,7 @@ A relative path in a sidecar doc is a path from its folder, as on GitHub,
 and so is one in a file it includes. :doc:`help-text` says how such paths
 resolve: images and downloads are copied into the output, ``include`` and
 ``literalinclude`` read files beside the sidecar doc, and a warning names
-the file and the line it is written in, also in an included file. Before
-myst-parser 5.2, a warning in a file that MyST's own ``{include}`` reads names a
-line that is one too high.
+the file and the line it is written in, also in an included file.
 
 That holds for images, included files and links, not for the text of a role: the
 ``./`` or ``../`` of a role starts at the current folder of the page that renders

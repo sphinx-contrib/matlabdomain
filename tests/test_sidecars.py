@@ -874,18 +874,66 @@ def test_without_suffixes_the_exclusion_does_nothing(make_app, tmp_path):
     assert not any(p.startswith("src") for p in page.app.config.exclude_patterns)
 
 
-def test_markdown_without_myst_is_an_error(make_app, tmp_path):
+@pytest.mark.parametrize(
+    ("extensions", "myst_version", "message"),
+    [
+        (
+            '["sphinxcontrib.matlab"]',
+            None,
+            "matlab_src_sidecar_suffixes has '.md': add 'myst_parser' to extensions "
+            "(pip install sphinxcontrib-matlabdomain[markdown]).",
+        ),
+        (
+            '["sphinxcontrib.matlab", "myst_parser"]',
+            "5.1.0",
+            "matlab_src_sidecar_suffixes has '.md': it needs myst-parser 5.2 or a "
+            "later 5.x release, and 5.1.0 is loaded "
+            "(pip install sphinxcontrib-matlabdomain[markdown]).",
+        ),
+        (
+            '["sphinxcontrib.matlab", "myst_parser"]',
+            "4.0.1",
+            "matlab_src_sidecar_suffixes has '.md': it needs myst-parser 5.2 or a "
+            "later 5.x release, and 4.0.1 is loaded "
+            "(pip install sphinxcontrib-matlabdomain[markdown]).",
+        ),
+    ],
+    ids=["without myst", "myst 5.1", "myst 4"],
+)
+def test_markdown_without_a_supported_myst_is_an_error(
+    make_app, tmp_path, monkeypatch, extensions, myst_version, message
+):
+    if myst_version is not None:
+        import myst_parser
+
+        monkeypatch.setattr(myst_parser, "__version__", myst_version)
     (tmp_path / "src").mkdir()
     (tmp_path / "conf.py").write_text(
-        CONF.format(extra="").replace(', "myst_parser"', ""), encoding="utf-8"
+        CONF.format(extra="").replace(
+            '["sphinxcontrib.matlab", "myst_parser"]', extensions
+        ),
+        encoding="utf-8",
     )
     (tmp_path / "index.rst").write_text("Page\n====\n", encoding="utf-8")
     with pytest.raises(ConfigError) as raised:
         make_app("html", srcdir=tmp_path)
-    assert str(raised.value) == (
-        "matlab_src_sidecar_suffixes has '.md': add 'myst_parser' to extensions "
-        "(pip install sphinxcontrib-matlabdomain[markdown])."
-    )
+    assert str(raised.value) == message
+
+
+@pytest.mark.parametrize(
+    ("version", "older"),
+    [
+        ("4.0.1", True),
+        ("5.1.0", True),
+        ("5.2.0", False),
+        ("5.2.1", False),
+        ("5.10.0", False),
+        ("6.0", False),
+        ("unknown version", False),
+    ],
+)
+def test_the_myst_floor_compares_numbers(version, older):
+    assert sidecars._older_than_floor(version) is older
 
 
 def test_rest_sidecar_docs_need_no_myst(make_app, tmp_path):
