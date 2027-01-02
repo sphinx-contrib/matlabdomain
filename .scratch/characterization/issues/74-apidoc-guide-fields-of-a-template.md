@@ -1,6 +1,6 @@
 # The guide does not say what `directive`, `options` and `display` hold, nor where the default templates are
 
-Status: ready-for-agent
+Status: done
 
 Found by the agent review of PR 423 (user pass, round 1, under "Not from this PR"). It is older than that PR.
 
@@ -25,3 +25,4 @@ No variable changes. The guide promises that none is renamed or removed, so this
 ## Comments
 
 - 2026-12-30: pulled into the stack by the maintainer: [the ticket of the loose ends of `scmd apidoc`](../../1.0-stack/issues/20-pr-42-apidoc-loose-ends.md).
+- 2027-01-01: fixed in PR 42, [#446](https://github.com/sphinx-contrib/matlabdomain/pull/446): "Templates" in `apidoc.rst` has a table of the fields of a listed file, the lines of `object.rst.jinja` that write one, and where the default templates are, with a line that prints that folder. No variable changes.

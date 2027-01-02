@@ -114,8 +114,12 @@ A subfolder of a class folder starts afresh, as a MATLAB name does: with
 ``+ns``, and ``helpers/@K/K.m`` is ``K`` and is on the Global page, or on that of
 ``helpers``.
 
-In both groupings a page lists its files in sections, by object type:
-Functions, Classes, Scripts and Apps. Two page names that are equal, or differ
+A page lists its files in sections, by object type. A namespace page has
+Functions, Classes, Scripts and Apps, in that order; a folder page has the
+classes first: Classes, Functions, Scripts and Apps. A section sorts its files
+by title, without case. The sidecar docs of a page come last, under "Sidecar
+docs"; in folder grouping a folder's README is not among them, since it
+introduces the page. Two page names that are equal, or differ
 only by upper and lower case, would be one file on some systems; the command
 writes the clashing character as ``~`` and two hex digits, and warns.
 
@@ -266,7 +270,8 @@ A warning never changes the exit code.
        command uses, or a template that cannot be rendered.
 
 An error is one line on stderr, ``scmd apidoc: error: ...``. A page that cannot
-be written gives ``cannot write <path> (<the reason>).``; the pages written
+be written gives ``cannot write <path> (<the reason>).``, with the path of the
+page, also when another program holds it open and locked; the pages written
 before it stay.
 
 .. _apidoc-templates:
@@ -348,11 +353,88 @@ These variables tell them apart:
      - The numbers of the first and the last item on the page. Both are 0 on a
        page without items, such as an overview page.
 
-``sections`` is a list of pairs, a title and the listed files under it, each
-with the fields above and ``docname``, which is the name of its own page with
-``separate``. ``ref`` is what a directive takes, the MATLAB name or the path. ``sidecars`` are the sidecar docs of the page, with ``ref``,
-``name`` and ``docname``. A variable may be added in a later release; none is
-renamed or removed.
+``sections`` is a list of pairs, a title and the listed files under it. A
+listed file has these fields, which ``object.rst.jinja`` gets as variables of
+its own:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 75
+
+   * - Field
+     - Value
+   * - ``ref``
+     - What the directive takes: the MATLAB name where the search path finds
+       the file by it, ``geom.scale``, else its path reference,
+       ``/old/scale.m``. In folder grouping, a file with a file of its name in
+       the ``private`` folder beside it takes its path reference too, as
+       `What it writes`_ says.
+   * - ``object_type``
+     - The name of its object type: ``function``, ``class``, ``script`` or
+       ``application``.
+   * - ``directive``
+     - The whole name of the directive: ``mat:auto`` and the object type, such
+       as ``mat:autofunction``. Write ``.. {{ directive }}::``, with no
+       ``mat:`` in front.
+   * - ``options``
+     - The options of the directive, a mapping from the name of each to its
+       value, which is ``""``. A class has ``members``, ``undoc-members`` and
+       ``show-inheritance``; a function, a script and an app have none.
+   * - ``title``, ``display``
+     - Both hold the same text: the MATLAB name, or the path reference of a
+       file without one. Of the files of one name on a page in namespace
+       grouping, each has its ``ref``: the one that the name finds, if any,
+       is titled by the name, the others by their paths.
+   * - ``matlab_name``
+     - The MATLAB name, ``None`` for a file without one.
+   * - ``private``
+     - Whether the file is private, as MATLAB takes it: a folder above it is a
+       ``private`` folder, unless the folder that brings the file is one that
+       :confval:`matlab_src_search_path` lists, below every ``private`` folder
+       above the file. The folder that brings a file is its own folder without
+       the namespace, class and ``private`` folders at its end. So a listed
+       plain folder below a ``private`` folder is an ordinary folder, and a
+       folder that only :confval:`matlab_src_off_path_folders` lists keeps its
+       files private, wherever it is.
+   * - ``docname``
+     - The name of the file's own page with ``separate``, as a toctree of
+       the page that lists the file reads it: ``+geom/Shape.m`` in
+       ``object.rst.jinja`` and on a namespace page, ``Shape.m`` on the page
+       of the folder ``+geom``. ``None`` without ``separate``.
+
+``object.rst.jinja`` writes one listed file with these lines. A namespace or
+folder template writes the directive of each file of ``sections`` with the
+same lines, as ``entry.directive``, ``entry.ref`` and so on, under a title of
+level 3; with ``separate`` it lists the ``entry.docname`` of each in a toctree
+instead:
+
+.. code-block:: jinja
+
+   {{ title | e | heading }}
+
+   .. {{ directive }}:: {{ ref }}
+   {%- for name, value in options.items() %}
+      :{{ name }}:{% if value %} {{ value }}{% endif %}
+   {%- endfor %}
+
+``sidecars`` are the sidecar docs of the page, with ``ref`` (the text of the
+path reference), ``name`` (the file name) and ``docname``. In folder grouping
+``docname`` is the name of the sidecar doc's own page as the toctree of the
+folder page reads it: ``getting-started-md`` on the page of the folder
+``+demo``, whose page is ``+demo/getting-started-md``, the ``docname`` that
+``sidecar.rst.jinja`` gets. In namespace grouping it is ``None``, since the
+namespace page renders the sidecar doc. A variable or a field may be added in a later release; none is renamed or removed.
+
+The default templates are in the folder ``apidoc/templates/`` of the installed
+package ``sphinxcontrib.matlab``. Copy the one to change from there into the
+folder of :confval:`matlab_apidoc_templatedir`. This line prints where that
+folder is, for the Python of your project. In a uv project, such as the one
+that :doc:`quickstart` sets up, put ``uv run --group docs`` in front, as for
+every command of these docs:
+
+.. code-block:: console
+
+   $ python -I -c "import os, sphinxcontrib.matlab.apidoc as a; print(os.path.join(os.path.dirname(a.__file__), 'templates'))"
 
 Two filters write reST text safely. ``e`` (or ``escape``) puts a backslash
 before each ASCII punctuation mark, and before a ``.`` that starts the text;

@@ -330,3 +330,18 @@ PR 35 started before these rounds; their lessons come here.
 ## From PR 40 (#444)
 
 PR 40 had no review when PR 41 started: round 1 waits for the reviewer. Nothing new is learned here.
+
+## From PR 40 (#444), user pass of the first round
+
+PR 41 started before this pass; its lessons come here.
+
+- A fixture that a page calls valid MATLAB is run in MATLAB file by file, a binary file (`.mlapp`) among them: the class it holds must have the file's name.
+- An option shown to render (`:deprecated:`, `:platform:`) is shown where it renders: on a directive without `:no-index:`, with the folder index or the link that shows it.
+- A sentence that counts ("all but the two") is checked by a command that counts, kept beside it.
+- Text for others is searched for short options (`-n`, `-W`, `-b`) before the push.
+- Help text of a fixture is built with `matlab_auto_link = "all"` and searched for links that nobody meant ("the tools").
+- A page that promises to name each of its warnings is read against the build log, warning by warning.
+
+## From PR 41 (#445)
+
+PR 41 had no review when PR 42 started: round 1 waits for the reviewer. Nothing new is learned here.

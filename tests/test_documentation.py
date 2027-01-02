@@ -60,6 +60,21 @@ def test_the_export_of_the_docs_is_the_one_that_was_run():
     assert textwrap.indent(config.EXPORT, "   ") in page
 
 
+def test_the_docs_write_uv_run_with_the_group_of_the_package():
+    # quickstart puts the package into the group docs, which a bare uv run
+    # does not install: after the next uv sync or in a clone, it is gone.
+    bare = []
+    for page in sorted((ROOT / "docs").rglob("*.rst")):
+        text = page.read_text(encoding="utf-8")
+        for match in re.finditer(
+            r"uv\s+run(?!\s+--(?:group\s+docs|no-project)\b)", text
+        ):
+            line = text.count("\n", 0, match.start()) + 1
+            bare.append(f"{page.relative_to(ROOT).as_posix()}:{line}")
+    # The FAQ names the command before it says what to write.
+    assert bare == ["docs/user-guide/faq.rst:37"]
+
+
 @pytest.mark.parametrize(
     "encoding",
     [

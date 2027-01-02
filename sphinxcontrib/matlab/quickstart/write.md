@@ -242,10 +242,10 @@ Every program is run with `subprocess.run`, by the path that `shutil.which` give
 
 ## Errors and warnings
 
-| Condition                                                                   | Type                   | Message                                                                                             |
-| --------------------------------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------- |
-| `write_files`, `append_lines` or `remove_lines` cannot read or write a file | `OSError`              | the system's; it passes through, and `quickstart.command` prints one error line                     |
-| a template fails to render                                                  | `jinja2.TemplateError` | jinja2's; the templates are the package's own, so this is a defect of the package and is not caught |
+| Condition                                                                                    | Type                   | Message                                                                                                                                                             |
+| -------------------------------------------------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `write_files`, `missing_lines`, `append_lines` or `remove_lines` cannot read or write a file | `OSError`              | the system's, with the path of the file as `filename` (`owned_files.naming`); it passes through, and `quickstart.command` prints one error line that names the file |
+| a template fails to render                                                                   | `jinja2.TemplateError` | jinja2's; the templates are the package's own, so this is a defect of the package and is not caught                                                                 |
 
 A program that is missing or fails is not an error here: it is a `GitState()` or a `Ran`. `quickstart.command` turns a `Ran` with a status other than 0 into its error line and the exit code 1.
 

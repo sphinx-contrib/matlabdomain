@@ -548,13 +548,63 @@ def test_an_output_folder_is_made_below_conf_dir_even_with_dots(tmp_path, capsys
     assert f"Creating file {(tmp_path / 'out' / 'api').as_posix()}/global.rst." in out
 
 
-def test_a_page_that_cannot_be_written_is_exit_code_1_with_the_path(tmp_path, capsys):
+def folder_in_its_place(page: Path, monkeypatch) -> None:
+    page.mkdir(parents=True)
+
+
+def fails_unnamed(method: str, *args: object):
+    """Make a method of `Path` fail for the page with an error that names no file.
+
+    Reading or writing a file that another program holds locked does so on
+    Windows (CHF-77). Every other path goes to the method itself.
+    """
+
+    def arrange(page: Path, monkeypatch) -> None:
+        original = getattr(Path, method)
+
+        def failing(self: Path, *rest, **options):
+            if self == page:
+                raise OSError(*args)
+            return original(self, *rest, **options)
+
+        monkeypatch.setattr(Path, method, failing)
+
+    return arrange
+
+
+@pytest.mark.parametrize(
+    ("arrange", "reason"),
+    [
+        pytest.param(folder_in_its_place, ".+", id="a-folder-in-its-place"),
+        pytest.param(
+            fails_unnamed("read_bytes", 13, "Permission denied"),
+            "Permission denied",
+            id="read-names-no-file",
+        ),
+        pytest.param(
+            fails_unnamed("write_bytes", 13, "Permission denied"),
+            "Permission denied",
+            id="write-names-no-file",
+        ),
+        pytest.param(
+            fails_unnamed("write_bytes", "The page is locked"),
+            "The page is locked",
+            id="no-errno",
+        ),
+    ],
+)
+def test_a_page_that_cannot_be_written_is_exit_code_1_with_the_path(
+    tmp_path, capsys, monkeypatch, arrange, reason
+):
     docs = project(tmp_path)
-    (docs / "api" / "index.rst").mkdir(parents=True)
+    page = docs / "api" / "index.rst"
+    arrange(page, monkeypatch)
     code, out, err = run(capsys, "-c", "docs")
     assert (code, out) == (EXIT_PROBLEMS, "")
-    path = re.escape((docs / "api" / "index.rst").as_posix())
-    assert re.fullmatch(rf"scmd apidoc: error: cannot write {path} \(.+\)\.\n", err)
+    path = re.escape(page.as_posix())
+    assert re.fullmatch(
+        rf"scmd apidoc: error: cannot write {path} \({reason}\)\.\n", err
+    )
     assert (docs / "api" / "global.rst").is_file()  # written before the failure
 
 
@@ -766,6 +816,16 @@ def test_pages_that_another_page_size_leaves_are_removed(tmp_path, capsys, group
     own = docs / "api" / ("pk" if group == "namespace" else "+pk/index")
     ranged = [own.with_name(f"{own.name}-{number}.rst") for number in (1, 2)]
     assert [each.exists() for each in ranged] == [True, True]
+    # Only the overview page describes the group (CHF-75): a ranged page that
+    # did so too would take the entry of the MATLAB Folder Index from it.
+    describes = (
+        ".. mat:namespace:: pk\n"
+        if group == "namespace"
+        else ".. mat:autofolder:: /+pk/\n"
+    )
+    pages = [own.with_suffix(".rst"), *ranged]
+    texts = [page.read_text(encoding="utf-8") for page in pages]
+    assert [text.count(describes) for text in texts] == [1, 0, 0]
     (docs / "conf.py").write_text(conf, encoding="utf-8")
     code, out, err = run(capsys, "-c", "docs", "--check")
     assert code == EXIT_PROBLEMS
