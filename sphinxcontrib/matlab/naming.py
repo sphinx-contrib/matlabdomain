@@ -1116,7 +1116,10 @@ def _folder_reason(
     # private folder is no subfolder of it here.
     if is_class and folders[own].kind is not FolderKind.CLASS:
         # tests/matlab_runs/matlab-checks-30.md, section 2.
-        return "classes in subfolders of a class folder are not callable"
+        return (
+            "below a subfolder of a class folder, "
+            "a class needs a class folder of its own"
+        )
     if folders[own].kind is FolderKind.PLAIN and not version.class_subfolders_callable:
         return (
             "files in subfolders of a class folder are not callable "

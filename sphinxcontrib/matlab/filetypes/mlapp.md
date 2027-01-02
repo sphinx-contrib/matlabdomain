@@ -85,16 +85,16 @@ Every app is listed: folder listings and **API pages** show it. Whether an app w
 - `class_member`: always false. An app is never a method of the class of its class folder.
 - `warnings`: one `mat.not_callable` for an app that is not **callable**, below a **private folder** too.
 
-| The app's folder                                      | MATLAB name                                                                        |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| a **plain folder**: `/apps/Viewer.mlapp`              | `Viewer`                                                                           |
-| a **namespace folder**: `/+pkg/App.mlapp`             | `pkg.App`                                                                          |
-| a class folder of its own name: `/@Panel/Panel.mlapp` | `Panel`                                                                            |
-| another class folder: `/@Cls/Panel.mlapp`             | none: `a class in @Cls must be named Cls`                                          |
-| a subfolder of a class folder: `/@Cls/sub/App.mlapp`  | none, at every version: `classes in subfolders of a class folder are not callable` |
-| a **private folder**: `/tools/private/Dialog.mlapp`   | none: `MATLAB allows no class in a private folder`                                 |
-| in a private folder: `/private/+pkg/App.mlapp`        | none: `namespace folder +pkg is in a private folder, where MATLAB finds none`      |
-| a stem that is no identifier: `My App.mlapp`          | none: `its name 'My App' is not a valid MATLAB identifier`                         |
+| The app's folder                                      | MATLAB name                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| a **plain folder**: `/apps/Viewer.mlapp`              | `Viewer`                                                                                               |
+| a **namespace folder**: `/+pkg/App.mlapp`             | `pkg.App`                                                                                              |
+| a class folder of its own name: `/@Panel/Panel.mlapp` | `Panel`                                                                                                |
+| another class folder: `/@Cls/Panel.mlapp`             | none: `a class in @Cls must be named Cls`                                                              |
+| a subfolder of a class folder: `/@Cls/sub/App.mlapp`  | none, at every version: `below a subfolder of a class folder, a class needs a class folder of its own` |
+| a **private folder**: `/tools/private/Dialog.mlapp`   | none: `MATLAB allows no class in a private folder`                                                     |
+| in a private folder: `/private/+pkg/App.mlapp`        | none: `namespace folder +pkg is in a private folder, where MATLAB finds none`                          |
+| a stem that is no identifier: `My App.mlapp`          | none: `its name 'My App' is not a valid MATLAB identifier`                                             |
 
 MATLAB R2026b calls an app in each of the first three rows, and finds no `Cls.Panel`: an app in a class folder is no method of the class. It finds an app below a private folder with `which`, but calling it from a function of the folder above fails with `MATLAB:m_mcos_private`, "Class definition files cannot be contained in a private directory": an app there is not callable, as a `classdef` file is not, and a page can document it by its path reference. A function file in a subfolder of a class folder is callable before R2026a; an app there is a class, and is not.
 

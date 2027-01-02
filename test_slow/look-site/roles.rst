@@ -46,7 +46,7 @@ It still links, and the ``()`` follow the object it links to.
 A name that finds nothing
 -------------------------
 
-Under ``-n`` it warns, on purpose, and stays text.
+Under ``--nitpicky`` it warns, on purpose, and stays text.
 
 .. look-example::
 

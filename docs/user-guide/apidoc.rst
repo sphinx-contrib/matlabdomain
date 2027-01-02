@@ -108,6 +108,12 @@ doc, in a folder of the same name below the output folder: ``+geom/index.rst``,
 folder gets no page, and its files are on the page of the folder above. A
 folder that holds a README is introduced by it.
 
+A subfolder of a class folder starts afresh, as a MATLAB name does: with
+``/tools/@Shape/helpers/`` on the search path, ``helpers/+ns/x10.m`` is
+``ns.x10`` and is on the page of the namespace ``ns``, or of the folder
+``+ns``, and ``helpers/@K/K.m`` is ``K`` and is on the Global page, or on that of
+``helpers``.
+
 A page lists its files in sections, by object type. A namespace page has
 Functions, Classes, Scripts and Apps, in that order; a folder page has the
 classes first: Classes, Functions, Scripts and Apps. A section sorts its files

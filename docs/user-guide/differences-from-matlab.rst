@@ -175,6 +175,12 @@ A class folder without a ``classdef``
    a class by hand, write ``.. mat:class:: Shape`` with
    ``:reference: /@Shape/Shape.m``, and its methods in the content.
 
+   Below a subfolder of a class folder, as ``/@C/x/@Shape/`` with ``/@C/x/``
+   on the search path, MATLAB takes no such folder as a class: ``which``
+   calls its files methods of ``C``, and none of them can be called. Here they
+   are ``Shape`` and ``Shape.area`` all the same, as they are above: the name
+   of a file does not depend on what the other files of its folder hold.
+
 The name of a method in a file of its own
    ``/@Shape/area.m`` has the name ``Shape.area``, like every method of the
    class. MATLAB calls it ``area(shape)`` and picks the class by the

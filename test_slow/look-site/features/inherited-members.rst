@@ -1,8 +1,8 @@
 Inherited members
 =================
 
-``Boiler < Tank`` inherits ``Volume``, ``level``, ``drain`` and the method
-``level``.
+``Boiler < Tank`` inherits ``Volume``, ``level``, ``drain``, ``fill`` and the
+method ``level``. 0.x listed none of them (Issue 180).
 
 The inherited list
 ------------------
@@ -25,7 +25,7 @@ with the help text of ``Tank`` and a line "Inherited from". This is the
 description with the anchors, but for the method ``level()``: its path under
 ``Boiler`` is that of the property ``level``, so it has none.
 
-.. look-example::
+.. look-example:: /plant/@Tank/Tank.m, /plant/@Tank/level.m
 
    .. mat:autoclass:: Boiler
       :members:

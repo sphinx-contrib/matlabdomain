@@ -1119,17 +1119,20 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
         return Unlisted()
     walked = _Walk(settings, root, file_types, _Everywhere(settings)).run()
     listed = {*settings.search_path, *settings.off_path_folders}
+    version = settings.version
+    # A sidecar doc is no code: below a class folder it counts only where the
+    # files directly in the folder can be called.
     found = (
-        *(each.file.reference for each in walked.files),
-        *(each.reference for each in walked.sidecars),
+        *((each.file.reference, True) for each in walked.files),
+        *((each.reference, False) for each in walked.sidecars),
     )
-    brought = [(bringing_folder(reference), reference) for reference in found]
+    brought = [(bringing_folder(ref), ref, code) for ref, code in found]
     folders = {
         folder
-        for folder, reference in brought
-        if settings.version.class_subfolders_callable
+        for folder, reference, code in brought
+        if version.class_subfolders_callable
         or not _below_a_class_folder(folder)
-        or _has_a_name(reference, settings.version)
+        or (code and _has_a_name(reference, version))
     }
     unreadable = (each.reference for each in walked.folders if each.unreadable)
     return Unlisted(_by_names(folders - listed), walked.warnings, _by_names(unreadable))

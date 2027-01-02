@@ -276,7 +276,11 @@ def test_an_app_below_a_class_folder_is_not_callable_at_any_version(tmp_path):
         for version in ("R2025b", "R2026a")
     ]
     assert [(name.matlab_name, name.not_callable_reason) for name in names] == [
-        (None, "classes in subfolders of a class folder are not callable")
+        (
+            None,
+            "below a subfolder of a class folder, "
+            "a class needs a class folder of its own",
+        )
     ] * 2
 
 

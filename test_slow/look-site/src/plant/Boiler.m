@@ -1,7 +1,7 @@
 classdef Boiler < Tank
     % BOILER A tank that heats its liquid.
     %
-    %   It inherits Volume, level, drain and level() from Tank.
+    %   It inherits Volume, level, drain, fill and level() from Tank.
 
     properties
         Pressure (1,1) double = 1  % Pressure, in bar

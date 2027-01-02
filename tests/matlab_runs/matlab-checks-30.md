@@ -8,15 +8,15 @@ matlab -batch "cd <this folder>; class_sub_code('<a new folder>')"
 
 Each folder of the table is on the path with `p`, one at a time, and the calls are made in code from the current folder `cur/`. Below each folder are:
 
-- a namespace folder `+zqn/` with a function `zqf` that calls `private/zqp.m`, a script `zqs`, a function `+zqr/zqg.m`, a class folder `@ZqL/` and a class file `ZqF.m`;
+- a namespace folder `+zqn/` with a function `zqf` that calls `private/zqp.m`, a script `zqs`, a function `+zqr/zqg.m`, a class folder `@ZqL/` and a class file `ZqW.m`;
 - a class folder `@ZqK/` with its `classdef` and a method file `zqm.m`;
 - a function `zqh.m`, directly in the folder.
 
-The names end in the folder's number, so that no class of one folder stays loaded for the next; the table leaves the number out. R2024a, R2024b and R2025b gave the same results, and so did R2026a and R2026b.
+The names end in the folder's number, so that no class of one folder stays loaded for the next; the table leaves the number out. No two names of one folder differ only by case: the class file was first `ZqF.m`, beside `zqf.m`, and on Windows, which folds case, one overwrote the other. The five releases were run again with `ZqW.m` and gave this table. R2024a, R2024b and R2025b gave the same results, and so did R2026a and R2026b.
 
 ## 1. What runs
 
-| Folder on the path    | `zqn.zqf`, `zqn.zqs`, `zqn.zqr.zqg`, `zqn.ZqL`, `ZqK`, `zqm` | `zqn.ZqF` (a class file)  | `zqh`, R2024a to R2025b | `zqh`, R2026a and R2026b   |
+| Folder on the path    | `zqn.zqf`, `zqn.zqs`, `zqn.zqr.zqg`, `zqn.ZqL`, `ZqK`, `zqm` | `zqn.ZqW` (a class file)  | `zqh`, R2024a to R2025b | `zqh`, R2026a and R2026b   |
 | --------------------- | ------------------------------------------------------------ | ------------------------- | ----------------------- | -------------------------- |
 | `p/@ZqC/sub/`         | run                                                          | `MATLAB:m_class_filename` | runs                    | `MATLAB:UndefinedFunction` |
 | `p/@ZqC/sub/deeper/`  | run                                                          | `MATLAB:m_class_filename` | runs                    | `MATLAB:UndefinedFunction` |
@@ -39,4 +39,4 @@ This matches the run of CHF-72 on `/tools/@Shape/helpers/`, in R2025b and R2026b
 ## Not run
 
 - R2025a: not installed on this system. R2024b and R2025b, on each side of it, give the same results.
-- Windows and macOS.
+- Windows and macOS. The review of PR 41 ran R2026b on Windows with the class file renamed, and got the rows of `p/@ZqC/sub/` and `p/plain/` of this table.
