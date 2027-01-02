@@ -123,7 +123,7 @@ matlab_version = {{ matlab_version | py }}
 matlab_src_sidecar_suffixes = [".md"]
 {% endif %}
 
-# API pages: scmd apidoc --conf-dir {{ docs | one_line }} (make apidoc)
+# API pages: scmd apidoc {{ docs | one_line }} (make apidoc)
 matlab_apidoc_output_dir = {{ api_dir | py }}
 matlab_apidoc_group = {{ group | py }}
 matlab_apidoc_page_size = {{ page_size | py }}

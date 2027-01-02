@@ -137,7 +137,7 @@ environment of the build is on the ``PATH`` of the steps that follow, so
    build:
      jobs:
        pre_build:
-         - scmd apidoc --conf-dir docs --quiet
+         - scmd apidoc docs --quiet
 
 These lines go into the ``build`` of the file above: with uv beside
 ``create_environment`` and ``install``, without uv beside ``os`` and

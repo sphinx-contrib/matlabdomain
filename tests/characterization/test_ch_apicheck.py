@@ -174,13 +174,13 @@ templates in ``../templates``; see ``README.rst``.
     "docs/api/, which scmd apidoc writes first; <src> is its docs/ folder",
 )
 def test_ch_apicheck_01_worked_example(tmp_path, snapshot):
-    """``scmd apidoc -c docs`` on a copy of the example, then the API check.
+    """``scmd apidoc docs`` on a copy of the example, then the API check.
 
     ``docs/`` is the Sphinx project; the code is in ``../src``.
     """
     example = copy_project("apidoc-example", tmp_path, dest="example")
     write_files(example / "docs", {"index.rst": _EXAMPLE_INDEX})
-    assert run_cli(["apidoc", "-c", "docs"], example).exit == 0
+    assert run_cli(["apidoc", "docs"], example).exit == 0
     result = build(example / "docs", tmp_path, builder=BUILDER, pages=())
     snapshot(_reports(result))
 

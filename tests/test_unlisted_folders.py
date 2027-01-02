@@ -227,7 +227,11 @@ def test_the_warnings_of_the_walk_and_the_config_are_printed(tmp_path, capsys):
 @pytest.mark.parametrize(
     ("conf", "message"),
     [
-        pytest.param(None, "'docs' has no conf.py.", id="no-conf-py"),
+        pytest.param(
+            None,
+            "the configuration directory 'docs' has no conf.py.",
+            id="no-conf-py",
+        ),
         pytest.param("x = (\n", "There is a syntax error", id="syntax-error"),
         pytest.param(
             "matlab_src_search_path = []\n",
@@ -269,12 +273,41 @@ def test_an_error_of_conf_py_is_an_error_line_and_exit_code_2(
     assert err.startswith(f"scmd unlisted-folders: error: {message}")
 
 
-def test_the_docs_folder_is_the_only_argument(capsys):
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        pytest.param(
+            ["docs", "x"], "unrecognized arguments: x", id="a-second-positional"
+        ),
+        pytest.param(
+            [],
+            "the following arguments are required: SPHINX_SOURCE_DIRECTORY",
+            id="none",
+        ),
+        pytest.param(
+            ["--conf-dir", "docs"],
+            "the following arguments are required: SPHINX_SOURCE_DIRECTORY",
+            id="only-the-conf-dir",
+        ),
+    ],
+)
+def test_the_two_folders_are_the_only_arguments(capsys, argv, message):
     with pytest.raises(SystemExit) as stop:
-        main(["docs", "-c", "x"], file_types())
+        main(argv, file_types())
     assert stop.value.code == EXIT_USAGE
-    assert "unrecognized arguments: -c x" in capsys.readouterr().err
-    with pytest.raises(SystemExit) as stop:
-        main([], file_types())
-    assert stop.value.code == EXIT_USAGE
-    assert "the following arguments are required: docs" in capsys.readouterr().err
+    assert capsys.readouterr().err.endswith(f"error: {message}\n")
+
+
+@pytest.mark.parametrize("conf_dir", ["ci/strict", "docs"])
+def test_the_paths_start_at_the_sphinx_source_directory(tmp_path, capsys, conf_dir):
+    # sphinx-build --conf-dir ci/strict docs out: the paths start at docs.
+    project(tmp_path)
+    conf = tmp_path / conf_dir / "conf.py"
+    conf.parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / "docs" / "conf.py").replace(conf)
+    code, out, err = run(capsys, "docs", "--conf-dir", conf_dir)
+    assert (code, out) == (EXIT_PROBLEMS, EVERY)
+    assert err.endswith(
+        "paste the lines into matlab_src_search_path or matlab_src_off_path_folders "
+        f"in {conf_dir}/conf.py.\n"
+    )

@@ -151,7 +151,7 @@ def test_the_questions_and_their_defaults(root, monkeypatch, capsys):
     assert "Saved" not in out
     assert conf(root)["project"] == "proj"
     # The pages are those scmd apidoc writes from the new conf.py.
-    assert apidoc(["--conf-dir", "docs", "--check"], file_types()) == EXIT_OK
+    assert apidoc(["docs", "--check"], file_types()) == EXIT_OK
 
 
 def test_each_reply_is_checked_and_taken(root, monkeypatch, capsys):
@@ -446,7 +446,7 @@ def test_the_search_path_of_conf_py(root, files, path, off_path, guess):
     text = (root / "docs" / "conf.py").read_text(encoding="utf-8")
     assert ("This order is a guess" in text) == guess
     # The written project builds: the pages are those of its search path.
-    assert apidoc(["--conf-dir", "docs", "--check"], file_types()) == EXIT_OK
+    assert apidoc(["docs", "--check"], file_types()) == EXIT_OK
 
 
 def test_the_saved_answers_keep_the_lists_of_the_answers_file(root, monkeypatch):
@@ -475,7 +475,7 @@ def test_a_reply_that_is_no_text_is_asked_again(root, monkeypatch, capsys):
     put(root, {"docs/x": ""})
     asked = replies(monkeypatch, bad, "doc", bad, *[""] * 11, "y", bad, "a.toml")
     assert run("-n") == EXIT_OK
-    assert asked[0] == asked[1] == "> Sphinx source folder, relative to ROOT: "
+    assert asked[0] == asked[1] == "> Sphinx source directory, relative to ROOT: "
     assert asked[2] == asked[3] == "> Project name [proj]: "
     assert capsys.readouterr().out.count("* 'utf-8' codec") == 3
     assert (root / "a.toml").exists()

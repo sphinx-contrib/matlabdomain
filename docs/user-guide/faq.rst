@@ -14,8 +14,8 @@ looks for a ``docs`` folder in there, and Sphinx stops with:
    sphinx.errors.ApplicationError: Cannot find source directory (.../docs/docs)
 
 Sphinx 8.2 and later print the message at the end of a long report, which
-is no crash either (see the next question). ``scmd apidoc --conf-dir docs``
-says ``-c 'docs' has no conf.py.`` in that case.
+is no crash either (see the next question). ``scmd apidoc docs`` says
+``the Sphinx source directory 'docs' is not a folder.`` in that case.
 
 Run the command from the project folder:
 

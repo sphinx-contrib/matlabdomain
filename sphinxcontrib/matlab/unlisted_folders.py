@@ -24,9 +24,12 @@ from sphinxcontrib.matlab import reporting
 from sphinxcontrib.matlab.command import (
     EXIT_OK,
     EXIT_PROBLEMS,
+    Directories,
+    add_directory_arguments,
     add_version_flag,
     count_warnings,
     counted,
+    directories,
     fail,
     read_conf,
 )
@@ -57,7 +60,9 @@ def _parser(prog: str) -> argparse.ArgumentParser:
             "MATLAB code, or sidecar docs of matlab_src_sidecar_suffixes, and is "
             "in neither matlab_src_search_path nor matlab_src_off_path_folders, "
             "as a line to paste into one of them. What "
-            "matlab_src_exclude_patterns matches is not printed."
+            "matlab_src_exclude_patterns matches is not printed. The relative "
+            "paths of the matlab_* settings start at SPHINX_SOURCE_DIRECTORY, as "
+            "in a build."
         ),
         epilog=(
             "Exit codes: 0 when every such folder is listed, 1 when the command "
@@ -67,20 +72,14 @@ def _parser(prog: str) -> argparse.ArgumentParser:
     )
     parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
     add_version_flag(parser)
-    parser.add_argument(
-        "docs",
-        help="the folder of conf.py, the Sphinx source folder",
-    )
+    add_directory_arguments(parser)
     return parser
 
 
 def _settings(
-    conf: Config, folder: Path, file_types: FileTypes
+    conf: Config, folders: Directories, file_types: FileTypes
 ) -> tuple[tuple[ProjectWarning, ...], ProjectSettings]:
-    """Check what the command uses; return its settings, or raise ConfigError.
-
-    ``folder`` is the folder of ``conf.py`` as given.
-    """
+    """Check what the command uses; return its settings, or raise ConfigError."""
     rows = matlab_config.table(file_types)
     warnings = (
         *matlab_config.check_start(conf, rows, _RUNS),
@@ -93,9 +92,9 @@ def _settings(
         raise ConfigError(
             f"{SEARCH_PATH_SETTING} is required with matlab_src_code_project_root. "
             f"For the first lists, set {SEARCH_PATH_SETTING} = [] in "
-            f"{(folder / 'conf.py').as_posix()} and run the command again."
+            f"{(folders.conf / 'conf.py').as_posix()} and run the command again."
         )
-    source = Path(os.path.abspath(folder))
+    source = Path(os.path.abspath(folders.source))
     return warnings, matlab_config.project_settings(conf, source, file_types)
 
 
@@ -141,14 +140,11 @@ def main(
         and a bad command line raise `SystemExit`, as argparse does.
     """
     args = _parser(prog).parse_args(argv)
-    folder = Path(args.docs)
-    source = Path(os.path.abspath(folder))
     try:
-        if not (source / "conf.py").is_file():
-            raise ConfigError(f"'{folder.as_posix()}' has no conf.py.")
+        folders = directories(args)
         with count_warnings():
-            conf = read_conf(folder, file_types)
-        found, settings = _settings(conf, folder, file_types)
+            conf = read_conf(folders.conf, file_types)
+        found, settings = _settings(conf, folders, file_types)
     except (ConfigError, FileTypeError) as error:
         return fail(prog, str(error))
     with count_warnings(conf.suppress_warnings):
@@ -167,7 +163,7 @@ def main(
         print(
             f"{prog}: {counted(len(lines), 'folder')} in no list; "
             f"paste the lines into {SEARCH_PATH_SETTING} or {OFF_PATH_SETTING} in "
-            f"{(folder / 'conf.py').as_posix()}.",
+            f"{(folders.conf / 'conf.py').as_posix()}.",
             file=sys.stderr,
         )
     # What is below a folder that cannot be read is not known, so the lists

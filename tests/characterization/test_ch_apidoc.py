@@ -1,8 +1,8 @@
 """CH-APIDOC: scmd apidoc.
 
-Each run is ``scmd apidoc -c src`` (plus flags) in a folder below
+Each run is ``scmd apidoc src`` (plus flags) in a folder below
 ``tmp_path`` whose ``src/`` is a copy of the fixture: the Sphinx source
-folder, ``conf.py`` and, as in ``roots/test_apidoc_basics``, the MATLAB root
+directory, ``conf.py`` and, as in ``roots/test_apidoc_basics``, the MATLAB root
 (``matlab_src_code_project_root = "."``); the pages go to ``src/api/``
 (``matlab_apidoc_output_dir = "api"``). The copy becomes ``<src>`` in the
 output and the run's folder ``<cwd>``; the run time in the summary line
@@ -69,11 +69,11 @@ def _basics(folder, *lines, files=None):
 
 
 def _apidoc(src, *flags, case=""):
-    """Run ``scmd apidoc <flags> -c src`` in the folder of ``src``.
+    """Run ``scmd apidoc src <flags>`` in the folder of ``src``.
 
     Return its files to snapshot, below ``case/`` unless ``case`` is empty.
     """
-    run = run_cli(["apidoc", *flags, "-c", src.name], src.parent, [(src, "<src>")])
+    run = run_cli(["apidoc", src.name, *flags], src.parent, [(src, "<src>")])
     prefix = f"{case}/" if case else ""
     return {prefix + name: text for name, text in run.files().items()}
 

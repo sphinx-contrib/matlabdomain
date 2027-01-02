@@ -31,7 +31,7 @@ through the inventories of intersphinx
   fails for it. A ``%{`` after code is a comment to the end of its line, as
   in MATLAB, and gives no warning.
 * ``matlab_src_dir`` is removed. Set ``matlab_src_code_project_root`` (a
-  relative path is relative to the Sphinx source folder) and list the folders
+  relative path is relative to the Sphinx source directory) and list the folders
   of the code in :confval:`matlab_src_search_path` and
   :confval:`matlab_src_off_path_folders`.
 * A build needs MATLAB's search path: with ``matlab_src_code_project_root`` set,
@@ -361,6 +361,15 @@ New commands:
   names, and paths only for the files that a name does not find. See
   :doc:`user-guide/apidoc`, also for a template that was written for a
   development version of 1.0 and uses ``page`` or ``pages``.
+* ``scmd apidoc`` and ``scmd unlisted-folders`` take the two folders of
+  ``sphinx-build``, in its form: the :term:`Sphinx source directory`, where
+  the relative paths of the ``matlab_*`` settings start, as a required
+  argument, and the
+  :term:`configuration directory`, where ``conf.py`` is, with
+  ``--conf-dir``, which defaults to the first. A line of a development
+  version of 1.0, such as ``scmd apidoc --conf-dir docs`` in a ``Makefile``
+  that ``scmd quickstart`` wrote, ends with a usage error and writes no page;
+  give the folder as the argument instead: ``scmd apidoc docs``.
 * ``scmd quickstart`` sets up the docs of a project that has none: it asks
   one question for each choice, writes the docs folder, with a ``.gitignore``
   and a ``.gitattributes`` of its own, and the first API pages, adds the docs

@@ -9,13 +9,13 @@ Work one step at a time, and write down the input you used, the decision,
 and who made it. Many steps need a decision of the project's maintainer:
 ask, and do not guess. `scmd quickstart` does the mechanical part (steps 2
 and 3): it reads the project, asks one question per choice, writes the
-Sphinx source folder and prints a report. Its guide is "Setting up
+Sphinx source directory and prints a report. Its guide is "Setting up
 documentation: scmd quickstart" in the sphinxcontrib-matlabdomain docs
 (`docs/user-guide/quickstart.rst` in its repository); the settings are in
 "Configuration values" (`docs/reference/configuration.rst`) and the
 warnings in "Warnings" (`docs/reference/warnings.rst`).
 
-`<docs>` below is the Sphinx source folder, `docs` in the project root
+`<docs>` below is the Sphinx source directory, `docs` in the project root
 unless step 0 says otherwise. `<skills>` is the folder this skill was
 installed in, `.github/skills` by default. The commands are POSIX and run
 in the project root unless a step says otherwise; on Windows PowerShell use
@@ -312,7 +312,7 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
 - [ ] in a uv project, `.python-version` committed and `uv sync --locked --group docs` works in a fresh clone; elsewhere, the printed install lines work in a fresh environment
 - [ ] sphinxcontrib-matlabdomain pinned to a release or a commit
 - [ ] `scmd quickstart` run with the answers file; `conf.py` reviewed
-- [ ] `scmd apidoc -c <docs> --check` exits with 0
+- [ ] `scmd apidoc <docs> --check` exits with 0
 - [ ] a clean `-n -W` build passes, or each type of warning left is explained
 - [ ] `make matlab-api-check` runs; its counts recorded
 - [ ] the build guide and the CI written
