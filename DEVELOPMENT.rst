@@ -73,8 +73,8 @@ the docs". Three parts of ``docs`` serve them:
 - ``docs/src``: the sample project, MATLAB code that ``docs/conf.py``
   indexes. No API pages are generated from it; only the pages that include a
   snippet describe its objects.
-- ``docs/snippets``: the reST of the live examples. ``docs/conf.py`` leaves the
-  folder out of the pages, so a snippet is read only where a page includes it.
+- ``docs/snippets``: the reST of the live examples. ``docs/conf.py`` keeps the
+  folder off the pages, so a snippet is read only where a page includes it.
 
 A live example shows its source, then what it renders. To add one, write its
 directives in a new file of ``docs/snippets``, add to ``docs/src`` the MATLAB
@@ -88,10 +88,10 @@ the page, with the path from the page's folder:
 
     .. include:: ../snippets/autoclass.rst
 
-An object is described once in the whole site: a snippet that describes an
-object another one describes too gives ``:no-index:`` to one of them. A test
-builds the docs with ``nitpicky`` and fails on any warning, so a link the
-example writes needs an object that a page describes.
+A class, a function or a member is described once in the whole site: a snippet
+that describes one that another snippet describes too gives ``:no-index:`` to
+one of them. A test builds the docs with ``nitpicky`` and fails on any
+warning, so a link the example writes needs an object that a page describes.
 
 
 Testing

@@ -190,8 +190,9 @@ has an entry in the table of contents of its page, as a Python class has;
 Sphinx's ``toc_object_entries`` and ``toc_object_entries_show_parents``
 apply.
 
-The example documents a class of the sample project of these docs. Its source
-comes first, then what it writes:
+The example documents a class of the sample project of these docs and its
+superclass, which its ``Bases:`` line and its inherited members link to. Its
+source comes first, then what it writes:
 
 .. literalinclude:: ../snippets/autoclass.rst
    :language: rst
@@ -265,7 +266,7 @@ class does not have warns ``mat.not_found``:
 
 .. code-block:: text
 
-   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object /+geom/Circle.m [mat.not_found]
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object /+shapes/Circle.m [mat.not_found]
 
 A member's description shows what its block says:
 
@@ -290,7 +291,7 @@ A member's description shows what its block says:
 
 ``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
 ``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
-or ``.. mat:autoattribute:: /+geom/Circle.m.Radius``. In the content of a
+or ``.. mat:autoattribute:: /+shapes/Circle.m.Radius``. In the content of a
 class, the member's name alone is enough. A member that a class only inherits is
 documented by the name of the class that declares it
 (:ref:`inherited-members`). ``:annotation: text`` writes

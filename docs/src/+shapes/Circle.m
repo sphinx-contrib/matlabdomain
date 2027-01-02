@@ -3,7 +3,7 @@ classdef Circle < shapes.Shape
     %
     %   c = shapes.Circle(2) creates a circle of radius 2.
     %
-    %   See also shapes.Shape, shapes.totalArea
+    %   See also shapes.Shape
 
     properties
         Radius (1,1) double {mustBePositive} = 1  % Radius, in meters
