@@ -403,8 +403,9 @@ def _renderer_class(sidecar: Path) -> type:
             docutils binds the reporter's line lookup to the block's own state
             machine only when the reporter has none. myst-parser 5.2.1 drops it
             itself (MyST #1249); 5.2.0, which the ``markdown`` extra allows,
-            does not, and a warning after an ``include`` in the block lands at
-            a later line.
+            does not. There a warning in the file that the block includes
+            names the sidecar doc and a later line, and one after the
+            ``include`` names the page.
             """
             outer = vars(self.reporter).pop("get_source_and_line")
             try:
