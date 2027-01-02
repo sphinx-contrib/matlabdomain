@@ -1,5 +1,6 @@
 """The documentation in ``docs/`` builds without a warning (decision 31)."""
 
+import json
 import re
 import shutil
 import textwrap
@@ -23,6 +24,18 @@ def test_the_docs_build_without_warnings(make_app, tmp_path, parallel):
     assert app.config.nitpicky
     assert app.warning.getvalue() == ""
     assert (app.outdir / "developer-guide" / "architecture.html").is_file()
+    # The hover tips: one for each term of the glossary page, which a link
+    # of another page finds by its target.
+    script = (app.outdir / "_static" / "glossary-tips.js").read_text("utf-8")
+    tips = json.loads(script[script.rindex("glossaryTips(") + 13 : -3])
+    target = "reference/glossary.html#term-signature"
+    assert tips[target].startswith('<p class="glossary-tip-term">signature</p>')
+    primer = app.outdir / "getting-started" / "sphinx-primer.html"
+    assert f'href="../{target}"' in primer.read_text("utf-8")
+    # A live example: the snippet's source, then the sample project's class
+    # that it describes.
+    page = (app.outdir / "user-guide" / "auto-directives.html").read_text("utf-8")
+    assert page.index("mat:autoclass") < page.index('id="mat-/+shapes/Circle.m"')
 
 
 def test_the_configuration_page_documents_every_value_of_the_core():

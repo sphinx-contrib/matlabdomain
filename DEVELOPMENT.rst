@@ -63,6 +63,36 @@ On Windows without ``make``, write ``cmd /c make.bat`` for ``make``. Both put
 the doctrees into ``docs/_build/doctrees``, outside the HTML folder.
 Each pull request also has a preview on Read the Docs, linked in its checks.
 
+The pages are written for four readers, as ``AGENTS.md`` says under "Writing
+the docs". Three parts of ``docs`` serve them:
+
+- ``docs/_ext/glossary_tips``: an extension of these docs only. A ``:term:``
+  link to a term of ``docs/reference/glossary.rst`` shows the term's
+  definition when it is hovered or focused, in the ``html`` and ``dirhtml``
+  builds. A new term of the glossary page gets its tip with nothing more.
+- ``docs/src``: the sample MATLAB project, which ``docs/conf.py`` indexes. No
+  API pages are generated from it; only the pages that include a snippet
+  describe its objects.
+- ``docs/snippets``: the reST of the live examples. ``docs/conf.py`` leaves the
+  folder out of the pages, so a snippet is read only where a page includes it.
+
+A live example shows its source, then what it renders. To add one, write its
+directives in a new file of ``docs/snippets``, add to ``docs/src`` the MATLAB
+files they document that are not there yet, and put these two directives on
+the page, with the path from the page's folder:
+
+.. code-block:: rst
+
+    .. literalinclude:: ../snippets/autoclass.rst
+       :language: rst
+
+    .. include:: ../snippets/autoclass.rst
+
+An object is described once in the whole site: a snippet that describes an
+object another one describes too gives ``:no-index:`` to one of them. A test
+builds the docs with ``nitpicky`` and fails on any warning, so a link the
+example writes needs an object that a page describes.
+
 
 Testing
 -------

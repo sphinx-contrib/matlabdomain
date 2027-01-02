@@ -190,11 +190,13 @@ has an entry in the table of contents of its page, as a Python class has;
 Sphinx's ``toc_object_entries`` and ``toc_object_entries_show_parents``
 apply.
 
-.. code-block:: rst
+The example documents a class of the sample project of these docs. Its source
+comes first, then what it writes:
 
-   .. mat:autoclass:: geom.Circle
-      :members:
-      :show-inheritance:
+.. literalinclude:: ../snippets/autoclass.rst
+   :language: rst
+
+.. include:: ../snippets/autoclass.rst
 
 The class line shows the flags ``abstract`` and ``sealed`` when the class's
 ``Abstract`` and ``Sealed`` attributes are true; no other class attribute
