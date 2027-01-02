@@ -103,6 +103,36 @@ def tips_project(srcdir, definition):
     )
 
 
+def loaded_script(page):
+    """Return the ``?v=`` of the tips script that a page loads, or None."""
+    found = re.search(r'glossary-tips\.js\?v=(\w+)"', page.read_text("utf-8"))
+    return found and found[1]
+
+
+def test_the_pages_load_the_tips_of_the_last_build(make_app, tmp_path):
+    # A changed definition changes the script, so every page that loads it
+    # is written again, with the script's new checksum: a page written before
+    # keeps the old one, and a browser the old script that it cached.
+    tips_project(tmp_path / "src", "The first term.")
+    app = make_app(srcdir=tmp_path / "src", freshenv=True)
+    app.build()
+    page = app.outdir / "other.html"
+    page.write_text("written before", encoding="utf-8")
+    glossary = tmp_path / "src" / "glossary.rst"
+    text = glossary.read_text("utf-8")
+    glossary.write_text(text.replace("The first", "NEW"), "utf-8")
+    app = make_app(srcdir=tmp_path / "src")
+    app.build()
+    assert "NEW term." in glossary_tips(app.outdir)["glossary.html#term-first"]
+    assert loaded_script(page)
+    # With the tips unchanged, the build writes no page.
+    page.write_text("written before", encoding="utf-8")
+    app = make_app(srcdir=tmp_path / "src")
+    app.build()
+    assert "no targets are out of date" in app.status.getvalue()
+    assert page.read_text("utf-8") == "written before"
+
+
 def test_a_broken_link_of_a_definition_warns_once(make_app, tmp_path):
     # The tips resolve a copy of the glossary page, and keep quiet about it.
     tips_project(tmp_path / "src", "See :term:`no such term`.")
