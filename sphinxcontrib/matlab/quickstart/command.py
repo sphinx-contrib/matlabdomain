@@ -352,12 +352,12 @@ def _refuse_folder(docs: str, root: str) -> None:
 
 
 def _docs_folder(args: argparse.Namespace, root: str) -> str:
-    """Return the Sphinx source folder to write, asked again when it is in use."""
+    """Return the Sphinx source directory to write, asked again when it is in use."""
     docs = os.path.abspath(args.output_dir or os.path.join(root, "docs"))
     while True:
         if not _inside(docs, root):
             raise _Stop(
-                f"-o {_posix(docs)}: the Sphinx source folder must be inside ROOT."
+                f"-o {_posix(docs)}: the Sphinx source directory must be inside ROOT."
             )
         _refuse_folder(docs, root)
         if not _in_use(docs):
@@ -368,7 +368,7 @@ def _docs_folder(args: argparse.Namespace, root: str) -> str:
         _say(in_use)
         reply = ""
         while not reply:
-            reply = _read("> Sphinx source folder, relative to ROOT: ")
+            reply = _read("> Sphinx source directory, relative to ROOT: ")
         docs = os.path.abspath(os.path.join(root, reply))
     if os.path.isfile(os.path.join(docs, "conf.py")) and not args.force:
         raise _Stop(
@@ -881,7 +881,7 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         allow_abbrev=False,
         description=(
             "Set up Sphinx documentation for the MATLAB project in ROOT: a Sphinx "
-            "source folder (conf.py, index.rst, make files, a build guide, a "
+            "source directory (conf.py, index.rst, make files, a build guide, a "
             ".gitignore, a .gitattributes and the API pages of scmd apidoc) and "
             "the docs dependencies. It asks one question per choice, with what it "
             "detects as the default, and prints a report of the project."
@@ -908,7 +908,7 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         "-o",
         "--output-dir",
         metavar="DOCS",
-        help="the Sphinx source folder, inside ROOT (default: ROOT/docs)",
+        help="the Sphinx source directory, inside ROOT (default: ROOT/docs)",
     )
     parser.add_argument(
         "-q",

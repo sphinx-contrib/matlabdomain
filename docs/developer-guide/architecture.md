@@ -26,7 +26,7 @@ In the next build an unchanged `area.m` keeps its classification. If it was edit
 ### The steps of a build
 
 1. **`setup()`.** `extension.setup_with(app, file_types, pages)` registers and connects everything.
-2. **`config-inited`.** `config` refuses unknown and removed `matlab_*` names and checks the values every build uses. Then `sidecars` adds the sidecar docs below the Sphinx source folder to `exclude_patterns`. It must happen here: Sphinx compares the stored config with the new one before `builder-inited`, so a later change would make every build read every page.
+2. **`config-inited`.** `config` refuses unknown and removed `matlab_*` names and checks the values every build uses. Then `sidecars` adds the sidecar docs below the Sphinx source directory to `exclude_patterns`. It must happen here: Sphinx compares the stored config with the new one before `builder-inited`, so a later change would make every build read every page.
 3. **`builder-inited`.** `config` checks the builder's values: a bad one is an error when this builder uses it, a `mat.config` warning when not. `domain` runs the index stage and makes a new `ObjectStore`.
 4. **`env-get-outdated`.** `domain` names the pages to read again. A page is read again if it rendered a project file that changed or cannot be read, or describes a member of that file by hand. A page that looked a name up is also read again when a file, folder or sidecar doc was added or removed, or a file changed its object type. A page with only roles is written again, not read again.
 5. **Reading.** A documenter notes in the `PageRecords` each project file it rendered, with its stamp and parse-stage warnings. A `-j` worker has its own `ObjectStore`; its `PageRecords` come back through `merge_domaindata`.

@@ -1,6 +1,6 @@
 """CH-INCR: incremental and parallel builds.
 
-The fixture ``incr-project`` keeps the Sphinx source folder (``docs/``) and
+The fixture ``incr-project`` keeps the Sphinx source directory (``docs/``) and
 the project root (``code/``) apart, so adding a sidecar doc does not change
 ``exclude_patterns``. Its pages: ``lib`` (``mat:autofolder:: lib/`` with
 ``:members:``), ``tools`` (``scale`` by name), ``shape`` (a class with a
@@ -366,7 +366,7 @@ def test_ch_incr_04_config_change(tmp_path, snapshot):
     "output equals a clean build",
     defects=("E2E-F6", "CHF-33"),
 )
-def test_ch_incr_05_conf_py_in_source_folder(tmp_path, snapshot):
+def test_ch_incr_05_conf_py_beside_a_sidecar_doc(tmp_path, snapshot):
     """A ``conf.py`` is added beside a rendered sidecar doc.
 
     ``code/old/conf.py`` is added next to ``code/old/notes.rst``, which

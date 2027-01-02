@@ -19,7 +19,7 @@ Loaded Extensions
 Traceback
 =========
 
-sphinx.errors.ConfigError: matlab_src_code_project_root '<src>/nowhere' is not a folder. Set it to the folder of the MATLAB code; a relative path is relative to the Sphinx source folder.
+sphinx.errors.ConfigError: matlab_src_code_project_root '<src>/nowhere' is not a folder. Set it to the folder of the MATLAB code; a relative path is relative to the Sphinx source directory.
 
 
 The full traceback has been saved in:

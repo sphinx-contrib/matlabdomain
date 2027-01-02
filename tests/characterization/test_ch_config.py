@@ -171,7 +171,7 @@ def test_ch_config_06_bad_auto_link_and_version(tmp_path, snapshot):
     "CH-CONFIG-07",
     fixture="config-min",
     intent="matlab_src_code_project_root: a missing folder is a ConfigError with "
-    "its absolute path; a relative root is relative to the Sphinx source folder, "
+    "its absolute path; a relative root is relative to the Sphinx source directory, "
     "so a build from another working folder documents the code",
     defects=("CHF-01",),
 )
@@ -180,7 +180,7 @@ def test_ch_config_07_project_root(tmp_path, snapshot, monkeypatch):
 
     ``nowhere`` as the root; then the fixture's ``code`` root, built while
     the working folder is an unrelated folder, which must give the same page
-    as a build from the source folder.
+    as a build from the Sphinx source directory.
     """
     missing = _sphinx_build(
         tmp_path, "missing-root", ("matlab_src_code_project_root = 'nowhere'",)

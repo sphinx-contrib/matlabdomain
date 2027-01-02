@@ -1,6 +1,6 @@
 """``sidecars``: sidecar docs rendered into a page, by the spec.
 
-Each build has its project root ``src/`` inside the Sphinx source folder, so
+Each build has its project root ``src/`` inside the Sphinx source directory, so
 the exclusion runs, and loads MyST, so Markdown sidecar docs render. A test
 reads the page's document, the page records of the build and the warnings.
 """
@@ -67,7 +67,7 @@ class Page:
         self.records = domain.of(app.env).records
 
     def lines(self) -> list[str]:
-        """Return the warnings, each from the path below the source folder.
+        """Return the warnings, each from the path below the Sphinx source directory.
 
         Sphinx prints the location of a warning that MyST gives with the
         system's separator; it is read with ``/``.
@@ -914,7 +914,7 @@ def test_a_root_on_another_drive_is_a_warning_and_adds_nothing(
     root = (Path(page.app.srcdir) / "src").as_posix()
     assert (
         "WARNING: [sphinxcontrib-matlabdomain] matlab_src_code_project_root "
-        f"{root} is on another drive than the Sphinx source folder: relative "
+        f"{root} is on another drive than the Sphinx source directory: relative "
         "paths in sidecar docs (images, downloads, includes) cannot be resolved. "
         "[mat.sidecar]"
     ) in page.warnings

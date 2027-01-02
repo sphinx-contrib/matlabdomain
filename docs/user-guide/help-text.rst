@@ -122,7 +122,7 @@ it. That holds for an image or a figure, ``.. include::``,
 ```the guide <guide.md>`_``. So ``.. image:: img/plot.png`` in the help of
 ``/tools/scale.m`` shows the project's ``/tools/img/plot.png``. A path of an
 image, a file or a link that starts with ``/`` is a path from the Sphinx source
-folder, as on a page.
+directory, as on a page.
 
 A link to a file of the project becomes a link to the page that describes
 it; a link to another file that exists becomes a download. A link to a file

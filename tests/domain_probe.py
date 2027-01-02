@@ -56,7 +56,7 @@ class HelpText(SphinxDirective):
 class WrittenAt(SphinxDirective):
     """``probe-written <source>``: the content as written at ``<source>:7``.
 
-    ``<source>`` is a path below the Sphinx source folder; ``page`` means the
+    ``<source>`` is a path below the Sphinx source directory; ``page`` means the
     page itself. The content is parsed inside `domain.written_at`.
     """
 

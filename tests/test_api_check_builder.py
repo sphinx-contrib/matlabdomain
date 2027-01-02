@@ -387,7 +387,7 @@ def test_the_selection_as_read(tmp_path, monkeypatch, files, listing, expected):
     monkeypatch.chdir(tmp_path)
     conf: dict[str, object] = {"matlab_api_check_files": files}
     if listing is not None:
-        # Relative to the working folder, not to the source folder.
+        # Relative to the working folder, not to the Sphinx source directory.
         (tmp_path / "changed.txt").write_text(listing, encoding="utf-8")
         conf["matlab_api_check_files_from"] = "changed.txt"
     app, _, _ = run(project(tmp_path), tmp_path / "out", conf)

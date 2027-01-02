@@ -236,7 +236,7 @@ The options of the command
    * - ``ROOT``
      - The project root; by default the working folder.
    * - ``-o DOCS``, ``--output-dir DOCS``
-     - The Sphinx source folder to write, inside ``ROOT``; by default
+     - The Sphinx source directory to write, inside ``ROOT``; by default
        ``ROOT/docs``. A relative path is relative to the working folder.
    * - ``-q``, ``--quiet``
      - Ask nothing.

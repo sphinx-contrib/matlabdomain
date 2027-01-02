@@ -183,7 +183,7 @@ def _left_as_written(target: str) -> bool:
 
 
 def _from_srcdir(env: BuildEnvironment, path: Path) -> str | None:
-    """Return a path from the Sphinx source folder, with ``/``; `None` from none."""
+    """Return a path from the Sphinx source directory, with ``/``; `None` from none."""
     try:
         return Path(os.path.relpath(path, env.srcdir)).as_posix()
     except ValueError:  # another drive

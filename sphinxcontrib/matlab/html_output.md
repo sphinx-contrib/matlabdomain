@@ -218,7 +218,7 @@ It runs with every builder, because `in_step` must know every output that wrote 
 
 Sphinx never removes the HTML of a page it no longer builds. In an HTML run, `updated` first does this:
 
-1. The API pages of this build: each page of `env.found_docs` whose source is below the folder that `matlab_apidoc_output_dir` names, from the Sphinx source folder, and carries `owned_files.API_PAGE_MARKER`. There are none when the setting is `None` or not registered, or the folder is not below the Sphinx source folder; the folder may be the Sphinx source folder itself. `config` registers the setting with the rows of `scmd apidoc`.
+1. The API pages of this build: each page of `env.found_docs` whose source is below the folder that `matlab_apidoc_output_dir` names, from the Sphinx source directory, and carries `owned_files.API_PAGE_MARKER`. There are none when the setting is `None` or not registered, or the folder is not below the Sphinx source directory; the folder may be the Sphinx source directory itself. `config` registers the setting with the rows of `scmd apidoc`.
 2. `records.replace_output_pages(output, <these pages>)` gives the pages this output had before that are not among them. When the two lists differ, the root document is written again, as said above, so that the new list is stored.
 3. For each of those that is no longer in `env.found_docs`, in sorted order, it removes `builder.get_outfilename(page)` and, for each suffix of `source_suffix`, the copy of the source `_sources/<page><suffix><html_sourcelink_suffix>` (without the second suffix when the two are equal), and then the folders this left empty, up to the output folder.
 

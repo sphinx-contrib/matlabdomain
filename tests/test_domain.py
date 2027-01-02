@@ -117,7 +117,7 @@ def build(make_app, source: Path, pages, conf="", buildername="html", **kwargs):
 
 
 def warnings_of(app) -> list[str]:
-    """Return the warnings of an application, with ``SRC`` for its source folder."""
+    """Return the warnings of an application, with ``SRC`` for its source directory."""
     text = re.sub(r"\x1b\[[0-9;]*m", "", app.warning.getvalue())
     text = text.replace(Path(app.srcdir).as_posix(), "SRC")
     text = text.replace(str(Path(app.srcdir)), "SRC")

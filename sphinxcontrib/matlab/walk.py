@@ -98,7 +98,7 @@ class ProjectSettings:
         The suffixes of sidecar docs, each one of `SIDECAR_SUFFIXES`; empty
         when the project has none.
     source_folder : Path or None
-        The Sphinx source folder; for a tool, the folder of ``conf.py``.
+        The Sphinx source directory; for a command, the one it is given.
     fallback_encoding : str or None
         The encoding of project files that are not valid UTF-8, for
         `read_settings`.
@@ -631,7 +631,7 @@ def _identity(status: os.stat_result) -> tuple[int, int]:
 
 
 def _source_identity(source: Path | None) -> tuple[int, int] | None:
-    """Return the identity of the source folder; `None` when it is not there."""
+    """Return the identity of the Sphinx source directory; `None` without one."""
     if source is None:
         return None
     try:
@@ -648,7 +648,7 @@ class _Folder:
     reference: PathReference
     # the identities of the folder and the folders above it
     chain: tuple[tuple[int, int], ...]
-    # in a Sphinx source folder or below one
+    # in a Sphinx source directory or below one
     documentation: bool
 
 
@@ -982,7 +982,7 @@ def walk(settings: ProjectSettings, file_types: FileTypes) -> Walked:
     ----------
     settings : ProjectSettings
         The project root, the listed folders, the exclude patterns, the
-        sidecar suffixes and the source folder.
+        sidecar suffixes and the Sphinx source directory.
     file_types : FileTypes
         The file types; only their extensions are read.
 
@@ -1020,7 +1020,7 @@ def code_folders(
     Parameters
     ----------
     settings : ProjectSettings
-        The project root, the exclude patterns and the source folder; its
+        The project root, the exclude patterns and the Sphinx source directory; its
         lists of folders are not read.
     file_types : FileTypes
         The file types; only their extensions are read.
@@ -1103,8 +1103,8 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     Parameters
     ----------
     settings : ProjectSettings
-        The project root, the two lists, the exclude patterns, the source
-        folder and the release.
+        The project root, the two lists, the exclude patterns, the Sphinx
+        source directory and the release.
     file_types : FileTypes
         The file types; only their extensions are read.
 

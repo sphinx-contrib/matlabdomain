@@ -77,7 +77,7 @@ It runs in every build, whatever the builder, after the index stage, so `domain.
 **The selection.** It is `None` when `matlab_api_check_files` and `matlab_api_check_files_from` are both `None`: every file is selected. Otherwise it is the entries below, each as `walk.normalize_pattern` returns it, without duplicates, the first of two equal ones kept.
 
 - **`matlab_api_check_files`** gives the items of a list or tuple, with no splitting. A `str`, which is what `-D matlab_api_check_files=a.m,utils/` gives, is split by `walk.split_patterns`: at commas and line breaks, each part without the white space around it, and empty parts dropped.
-- **Then the file that `matlab_api_check_files_from` names** gives one entry per line, each without the white space around it, blank lines dropped. A comma does not separate entries in the file. The file is read as UTF-8, a BOM dropped. A relative path is relative to the working folder, not to the Sphinx source folder, because the value is given on the command line (`-D matlab_api_check_files_from=changed.txt`).
+- **Then the file that `matlab_api_check_files_from` names** gives one entry per line, each without the white space around it, blank lines dropped. A comma does not separate entries in the file. The file is read as UTF-8, a BOM dropped. A relative path is relative to the working folder, not to the Sphinx source directory, because the value is given on the command line (`-D matlab_api_check_files_from=changed.txt`).
 
 `[]`, an empty `str` and an empty file give a selection without entries: no file is selected. `-D matlab_api_check_ignore_unmatched=1` arrives as `True`; the config table sees to that.
 

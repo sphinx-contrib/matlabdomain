@@ -150,7 +150,7 @@ itself is left out or not documented.
        :confval:`matlab_src_off_path_folders` lists. It writes
        nothing. Also a rendered sidecar doc without a heading: its file name
        is its title; and, with no location, a project root on another drive
-       than the Sphinx source folder. See :doc:`../user-guide/sidecars`.
+       than the Sphinx source directory. See :doc:`../user-guide/sidecars`.
    * - ``mat.directive``
      - A directive cannot do what it was given: a signature that cannot be
        read, such as ``f(]``; in the content of a class, a path that names no

@@ -622,7 +622,7 @@ def test_a_sphinx_source_folder_holds_no_sidecar_docs(
             },
             ["/", "/_build/", "/docs/", "/docs/x/", "/docs/x/_build/"],
             [],
-            id="build-of-the-source-folder",
+            id="build-of-the-sphinx-source-directory",
         ),
         pytest.param(
             ["tests/a.m", "src/b.m"],
@@ -905,7 +905,7 @@ EVERY_CODE_FOLDER = [
     [
         pytest.param((), (), (), "R2026b", (), EVERY_CODE_FOLDER, id="no-list"),
         # A folder of sidecar docs only is named when its suffix is set; the
-        # Sphinx source folder and README.* are no sidecar docs, and from
+        # Sphinx source directory and README.* are no sidecar docs, and from
         # R2026a a subfolder of a class folder is not named for them.
         pytest.param(
             (),

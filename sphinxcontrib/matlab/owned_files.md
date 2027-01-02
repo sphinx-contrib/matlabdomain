@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`owned_files` decides which files the package may write over, rename or remove. The package writes into folders that people also write in: **API pages** into the Sphinx source folder, **stable address** files into the HTML output, and a docs folder into a project. Four rules keep the package's files apart from the people's:
+`owned_files` decides which files the package may write over, rename or remove. The package writes into folders that people also write in: **API pages** into the Sphinx source directory, **stable address** files into the HTML output, and a docs folder into a project. Four rules keep the package's files apart from the people's:
 
 - A marker says that a file is the package's.
 - A file is written only when its text changed.

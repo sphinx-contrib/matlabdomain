@@ -224,7 +224,7 @@ def test_the_removed_names():
     assert dict(REMOVED) == {
         "matlab_src_dir": Removed(
             "use matlab_src_code_project_root (relative to the Sphinx source "
-            "folder) and list the folders to document in matlab_src_search_path "
+            "directory) and list the folders to document in matlab_src_search_path "
             "and matlab_src_off_path_folders",
             "matlab_src_code_project_root",
         ),
@@ -1183,20 +1183,22 @@ def test_a_tuple_subclass_is_kept(tmp_path):
         pytest.param(
             {ROOT: "missing"},
             f"{ROOT} '{{tmp}}/docs/missing' is not a folder. Set it to the folder of "
-            "the MATLAB code; a relative path is relative to the Sphinx source folder.",
+            "the MATLAB code; a relative path is relative to the Sphinx source "
+            "directory.",
             id="root-no-folder",
         ),
         pytest.param(
             {ROOT: "../docs/f.m"},
             f"{ROOT} '{{tmp}}/docs/f.m' is not a folder. Set it to the folder of "
-            "the MATLAB code; a relative path is relative to the Sphinx source folder.",
+            "the MATLAB code; a relative path is relative to the Sphinx source "
+            "directory.",
             id="root-a-file",
         ),
         pytest.param(
             {ROOT: ".", "matlab_src_sidecar_suffixes": [".md"]},
             f"matlab_src_sidecar_suffixes needs {ROOT} to differ from the Sphinx "
-            "source folder.",
-            id="sidecars-in-the-source-folder",
+            "source directory.",
+            id="sidecars-in-the-sphinx-source-directory",
         ),
         pytest.param(
             {ROOT: ".", PATH: ["/a/", "/b/"], OFF_PATH: ["/c/", "/b/"]},
@@ -1294,7 +1296,7 @@ def test_a_root_through_a_link_is_not_the_source_folder(tmp_path):
     (tmp_path / "docs").mkdir()
     (tmp_path / "docs" / "link").symlink_to(tmp_path / "docs", True)
     values = {ROOT: "link", "matlab_src_sidecar_suffixes": [".md"]}
-    with pytest.raises(ConfigError, match="to differ from the Sphinx source folder"):
+    with pytest.raises(ConfigError, match="to differ from the Sphinx source directory"):
         project_settings(make_config(values), tmp_path / "docs", WITH_TOY)
 
 
@@ -1336,7 +1338,8 @@ def test_a_build_with_good_values_has_no_warning(make_app, tmp_path):
             f"{ROOT} = 'missing'",
             {},
             f"{ROOT} '{{tmp}}/docs/missing' is not a folder. Set it to the folder of "
-            "the MATLAB code; a relative path is relative to the Sphinx source folder.",
+            "the MATLAB code; a relative path is relative to the Sphinx source "
+            "directory.",
             id="settings",
         ),
     ],

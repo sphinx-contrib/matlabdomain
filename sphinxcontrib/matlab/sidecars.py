@@ -471,9 +471,9 @@ def _pattern(path: str) -> str:
 
 
 def _from_source(path: Path, srcdir: Path) -> str | None:
-    """Return the path of a file from the Sphinx source folder, with ``/``.
+    """Return the path of a file from the Sphinx source directory, with ``/``.
 
-    Sphinx finds its documents by the names below its source folder, also
+    Sphinx finds its documents by the names below its source directory, also
     through a link, so a path that is below it as written counts first; one
     whose real path is below the folder's real path counts too. `None` for a
     path outside.
@@ -503,7 +503,7 @@ def exclusion(file_types: FileTypes) -> "Callable[[Sphinx, Config], None]":
     -------
     callable
         It adds to ``exclude_patterns`` one pattern for each sidecar doc and
-        each folder of another Sphinx project below the Sphinx source folder.
+        each folder of another Sphinx project below the Sphinx source directory.
     """
 
     def excluded(app: "Sphinx", config: "Config") -> None:
@@ -528,7 +528,7 @@ def exclusion(file_types: FileTypes) -> "Callable[[Sphinx, Config], None]":
                 ProjectWarning(
                     "sidecar",
                     f"{_ROOT} {root.as_posix()} is on another drive than the "
-                    "Sphinx source folder: relative paths in sidecar docs "
+                    "Sphinx source directory: relative paths in sidecar docs "
                     "(images, downloads, includes) cannot be resolved.",
                 )
             )

@@ -1,7 +1,7 @@
 """CH-SIDECAR: sidecar docs.
 
 The fixture ``sidecar-basic`` has its project root ``src/`` inside the Sphinx
-source folder, ``.md`` and ``.rst`` sidecar docs beside a function
+source directory, ``.md`` and ``.rst`` sidecar docs beside a function
 (``util/``), in a namespace (``+demo/``) and with an image, a data file and
 links (``media/``); each scenario builds ``index`` and only the pages it is
 about, through ``exclude_patterns``. ``sidecar-include`` has sidecar docs that

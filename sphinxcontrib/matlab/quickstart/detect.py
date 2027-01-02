@@ -878,7 +878,7 @@ def search_path(
     Parameters
     ----------
     settings : ProjectSettings
-        The project root, the exclude patterns and the source folder.
+        The project root, the exclude patterns and the Sphinx source directory.
     file_types : FileTypes
         The file types of the run.
     path : ProjectPath or None
