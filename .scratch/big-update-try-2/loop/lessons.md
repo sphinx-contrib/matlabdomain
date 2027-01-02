@@ -380,3 +380,9 @@ PR 44 started before this round; its lessons come here.
 ## From PR 44 (#448)
 
 PR 44 had no review when PR 45 started: round 1 waits for the reviewer. Nothing new is learned here.
+
+## From PR 44 (#448), user pass of the first round
+
+PR 45 (#449) had no review when PR 46 started: round 1 waits for the reviewer. These come from the user pass of PR 44, whose contract pass was still running.
+
+- A floor raised in an extra (`[markdown]`) is tried in a project that names the dependency itself, without the extra, at the old release: the build says what is missing, or the page keeps its sentence on what the older release gets wrong.

@@ -81,3 +81,4 @@ For every PR of the stack:
 
 - 2026-12-31: from the maintainer: document the `-M` and `-b` usage of sphinx-autobuild; grilled, then ordered.
 - 2027-01-01: grilled in map ticket 14. The maintainer: sphinx-autobuild is "page authoring, not topology authoring"; run `make apidoc` first when the API pages must change, so no `--pre-build`. 7th in the draft order, a PR of its own.
+- 2027-01-02: built on the branch `1.0-pr-46-sphinx-autobuild-docs`, from PR 45 (#449), whose first round waits for the reviewer. PR 43 (#447) merged, so ticket 21 is done. The lesson of the user pass of PR 44 is added to `lessons.md`.
