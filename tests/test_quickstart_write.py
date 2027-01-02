@@ -953,7 +953,7 @@ def test_the_files_outside_and_the_line_of_gitattributes():
             (
                 "sphinx>=8.0",
                 "sphinxcontrib-matlabdomain==1.0.0",
-                "myst-parser>=4,<6",
+                "myst-parser>=5.2,<6",
                 "furo",
                 "sphinx-autobuild",
             ),

@@ -10,8 +10,7 @@ hand, and functions, scripts, plain files, App Designer apps, classes with
 their members, folders and namespaces, with their auto directives, and renders sidecar
 docs, reST and Markdown files beside the code (:doc:`user-guide/sidecars`).
 Markdown sidecar docs need the ``markdown`` extra, which installs
-myst-parser. An
-HTML build gives every documented object a stable address
+myst-parser 5.2 or a later 5.x release. An HTML build gives every documented object a stable address
 (:doc:`user-guide/stable-addresses`). Roles link into other projects
 through the inventories of intersphinx
 (:ref:`links-into-other-projects`). Breaking changes:

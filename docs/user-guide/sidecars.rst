@@ -102,9 +102,7 @@ A relative path in a sidecar doc is a path from its folder, as on GitHub,
 and so is one in a file it includes. :doc:`help-text` says how such paths
 resolve: images and downloads are copied into the output, ``include`` and
 ``literalinclude`` read files beside the sidecar doc, and a warning names
-the file and the line it is written in, also in an included file. Before
-myst-parser 5.2, a warning in a file that MyST's own ``{include}`` reads names a
-line that is one too high.
+the file and the line it is written in, also in an included file.
 
 That holds for images, included files and links, not for the text of a role: the
 ``./`` or ``../`` of a role starts at the current folder of the page that renders

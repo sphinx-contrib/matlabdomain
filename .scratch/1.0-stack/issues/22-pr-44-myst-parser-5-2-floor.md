@@ -42,3 +42,4 @@ For every PR of the stack:
 ## Comments
 
 - 2027-01-01: branch `1.0-pr-44-myst-parser-5-2-floor`, from PR 43 (#447), whose first round is running. No PR of the stack merged since PR 43 started, so no ticket changes its status.
+- 2027-01-01: draft PR [#448](https://github.com/sphinx-contrib/matlabdomain/pull/448). MyST #1249 is fixed in myst-parser 5.2.1, not in 5.2.0: tried with each of Sphinx 8.0.0, 8.2.3 and 9.2.0 and docutils 0.21.2 and 0.23.2, CH-SIDECAR-04 fails on 5.2.0 without `render_restructuredtext`, so the method stays and its docstring names #1249 and 5.2.1. The `refid` of CH-SIDECAR-07 is also of 5.2.0 (5.2.1 keeps a path as `refuri`), not of the releases before 5, so its replacement stays with the comment corrected. MyST #1165 is fixed in 5.2.0: CH-SIDECAR-05 runs unskipped on every job. A floor of `>=5.2.1` would let both go.

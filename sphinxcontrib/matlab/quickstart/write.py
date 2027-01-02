@@ -481,7 +481,7 @@ def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...
     if install.form != _EDITABLE:
         found.append(install.requirement)
     if markdown:
-        found.append("myst-parser>=4,<6")
+        found.append("myst-parser>=5.2,<6")
     if theme not in BUILTIN_THEMES:
         found.append(theme.replace("_", "-"))
     found.append("sphinx-autobuild")
