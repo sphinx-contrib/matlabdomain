@@ -145,9 +145,10 @@ leave out the :term:`virtual environment` and the folder of git.
 
    ``-M`` must be the first argument that goes to Sphinx. The options of
    ``sphinx-autobuild`` itself, such as ``--port`` and ``--watch``, may come
-   before it; those of Sphinx and the folders may not. After them, Sphinx
-   refuses ``-M`` (``unrecognized arguments: -M``), yet the server starts and
-   shows an empty page or a 404 at http://127.0.0.1:8000.
+   before it; those of Sphinx and the folders may not. When one of those
+   comes first, Sphinx refuses ``-M`` (``unrecognized arguments: -M``), yet
+   the server starts and shows an empty page or a 404 at
+   http://127.0.0.1:8000.
 
 With ``--builder html`` in place of ``-M``, name the output directory and the
 doctree directory:
@@ -160,10 +161,7 @@ Without ``--doctree-dir``, the doctrees go into ``.doctrees`` in the output
 directory, and a tool that publishes that folder publishes them too
 (:doc:`publishing`).
 
-``sphinx-autobuild`` builds the pages; it does not write the :term:`API pages
-<API page>`. When a file, a folder or a namespace is added, removed or
-renamed, run ``scmd apidoc docs`` (``make apidoc`` in the docs folder): a
-running ``sphinx-autobuild`` then builds again with the new pages.
+.. include:: ../snippets/api-pages-before-autobuild.rst
 
 .. _a-wrong-setting:
 

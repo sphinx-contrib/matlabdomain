@@ -60,8 +60,10 @@ Other pages link their words here.
 
    doctree
       The tree in which Sphinx holds a page after reading it. Sphinx keeps
-      the doctrees of a build in a folder of their own, so that the next
-      build reads only the pages that changed. That folder is not published.
+      the doctrees of a build in a folder of their own, the
+      :term:`doctree directory`, so that the next build reads only the pages
+      that changed. A reader of the site does not need that folder: it is
+      kept out of the folder that is published.
 
    doctree directory
       The folder of the :term:`doctrees <doctree>` of a build.
