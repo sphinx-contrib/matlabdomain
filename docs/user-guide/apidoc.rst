@@ -366,7 +366,9 @@ its own:
    * - ``ref``
      - What the directive takes: the MATLAB name where the search path finds
        the file by it, ``geom.scale``, else its path reference,
-       ``/old/scale.m``.
+       ``/old/scale.m``. In folder grouping, a file with a file of its name in
+       the ``private`` folder beside it takes its path reference too, as
+       `What it writes`_ says.
    * - ``object_type``
      - The name of its object type: ``function``, ``class``, ``script`` or
        ``application``.
