@@ -38,3 +38,7 @@ Checked on 2026-12-31 against PyPI and MyST-Parser's repository at the tags `v5.
 For every PR of the stack:
 
 - [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skills, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+
+## Comments
+
+- 2027-01-01: branch `1.0-pr-44-myst-parser-5-2-floor`, from PR 43 (#447), whose first round is running. No PR of the stack merged since PR 43 started, so no ticket changes its status.

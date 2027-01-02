@@ -362,3 +362,7 @@ PR 42 started before these rounds; their lessons come here.
 - An error that should name a file is tried with an `OSError` that names none (a lock on Windows, a `PermissionError` without a file name) at every read and write that the command reaches, in helpers outside the diff too.
 - A row of the guide that says what a field of a template holds is run with a template that prints the field, in both groupings and in each case the rule of its module tells apart; the row gives the rule of the code, not one case of it.
 - A sentence rewritten after a finding is read against the old one for each case the old one got right.
+
+## From PR 43 (#447)
+
+PR 43 had no review when PR 44 started: round 1 is running. Nothing new is learned here.
