@@ -176,7 +176,8 @@ def directories(args: argparse.Namespace) -> Directories:
     -------
     Directories
         Both folders as given; the configuration directory is the Sphinx
-        source directory when ``--conf-dir`` is not given.
+        source directory when ``--conf-dir`` is not given or is empty, as
+        for ``sphinx-build``.
 
     Raises
     ------
@@ -188,7 +189,7 @@ def directories(args: argparse.Namespace) -> Directories:
         raise ConfigError(
             f"the Sphinx source directory '{source.as_posix()}' is not a folder."
         )
-    conf = source if args.conf_dir is None else Path(args.conf_dir)
+    conf = Path(args.conf_dir) if args.conf_dir else source
     return Directories(source, conf)
 
 

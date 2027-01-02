@@ -106,7 +106,7 @@ quotes, which the line has for the shell. For a project with the theme Furo:
    sphinx>=8.0
    sphinxcontrib-matlabdomain>=1.0
    furo
-   sphinx-autobuild
+   sphinx-autobuild>=2024.2.4
 
 Read the Docs installs them in its step ``install``:
 
