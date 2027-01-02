@@ -37,3 +37,7 @@ Checked on 2027-01-01 with a trial build of `big-update`'s files (`sphinx-contri
 For every PR of the stack:
 
 - [ ] After the merge `1.0-rc` is consistent: the code, the specs, the docs, the snapshots, the skills, the import contracts, the architecture page and the release notes say the same, and no text advises a setting that is gone.
+
+## Comments
+
+- 2027-01-02: built on the branch `1.0-pr-45-docs-ground-work`, draft PR [#449](https://github.com/sphinx-contrib/matlabdomain/pull/449). The sample project is `+shapes/Shape.m`, `Circle.m` and `Color.m` of `big-update`'s `docs/src`, run in MATLAB R2026b; `totalArea.m` and its private helper come with the example that documents them. The class example of "Auto directives" is the first live example. `docs/CHANGES.rst` is unchanged: no page changes for users beyond its example.
