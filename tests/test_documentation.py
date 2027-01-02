@@ -73,6 +73,44 @@ def test_the_hover_tips_find_their_terms_in_dirhtml(make_app, tmp_path):
     assert f'href="../../{target}"' in primer.read_text("utf-8")
 
 
+def tips_project(srcdir, definition):
+    """Write a project with the tips extension: a glossary and a page."""
+    srcdir.mkdir()
+    (srcdir / "conf.py").write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'docs' / '_ext')!r})\n"
+        'extensions = ["glossary_tips"]\n'
+        "nitpicky = True\n",
+        encoding="utf-8",
+    )
+    (srcdir / "index.rst").write_text(
+        "Title\n=====\n\n.. toctree::\n\n   glossary\n   other\n\nSee :term:`first`.\n",
+        encoding="utf-8",
+    )
+    # In no toctree of its own, so a build writes it only when it must.
+    (srcdir / "other.rst").write_text(
+        "Other\n=====\n\nSee :term:`first`.\n", encoding="utf-8"
+    )
+    (srcdir / "glossary.rst").write_text(
+        "Glossary\n========\n\n.. glossary::\n\n"
+        f"   first\n      {definition}\n\n"
+        "   second\n"
+        "      Like :term:`first`, :index:`an entry <pair: a; b>` and"
+        " `a link <https://www.sphinx-doc.org>`_.\n\n"
+        "      .. _a-label:\n\n"
+        "      The last line.\n",
+        encoding="utf-8",
+    )
+
+
+def test_a_broken_link_of_a_definition_warns_once(make_app, tmp_path):
+    # The tips resolve a copy of the glossary page, and keep quiet about it.
+    tips_project(tmp_path / "src", "See :term:`no such term`.")
+    app = make_app(srcdir=tmp_path / "src", freshenv=True)
+    app.build(force_all=True)
+    assert app.warning.getvalue().count("term not in glossary") == 1
+
+
 def test_the_configuration_page_documents_every_value_of_the_core():
     # The page and the config table list the same values, in one order, with
     # the same defaults; the removed names are in its table of removed values.

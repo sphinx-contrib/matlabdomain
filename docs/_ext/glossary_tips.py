@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING, cast
 
 from docutils import nodes
 from sphinx import addnodes
+from sphinx.util import logging
 
 if TYPE_CHECKING:
     from sphinx.application import Sphinx
@@ -61,8 +62,10 @@ def _write_tips(app: "Sphinx", builder: "Builder") -> None:
     for docname, ids in labels.items():
         uri = builder.get_target_uri(docname)
         # A copy of the page, with its references resolved for their text.
+        # Writing the page resolves them again and warns of a broken one.
         doctree = app.env.get_doctree(docname)
-        app.env.apply_post_transforms(doctree, docname)
+        with logging.suppress_logging():
+            app.env.apply_post_transforms(doctree, docname)
         for term in doctree.findall(nodes.term):
             for labelid in ids.intersection(term["ids"]):
                 tips[f"{uri}#{labelid}"] = _render(builder, term)  # type: ignore[arg-type]
