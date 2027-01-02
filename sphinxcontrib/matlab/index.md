@@ -76,7 +76,7 @@ class FileRecord:
   - `class_member` is false.
 - A file without a classification gets no `mat.not_callable`.
 - `method_of`: for a **method file** of a **class folder**, the reference of the file that defines the class (below).
-- `private`: a folder above the file is a **private folder**. But a plain folder below a private folder that the search path lists is an ordinary folder, as MATLAB takes it (`tests/matlab_runs/matlab-checks-19.md`, section 3b): with `/private/x/` in `matlab_src_search_path`, `/private/x/ax.m` is not private, and `/private/x/private/p.m` is. A folder that only `matlab_src_off_path_folders` lists keeps its files private.
+- `private`: a folder above the file is a **private folder**. But a plain folder below a private folder that the search path lists is an ordinary folder, as MATLAB takes it (`tests/matlab_runs/matlab-checks-19.md`, section 3b): with `/private/x/` in `matlab_src_search_path`, `/private/x/ax.m` is not private, and `/private/x/private/p.m` is. The rule is on the folder that brings the file (`naming.bringing_folder`): the file is private unless that folder is in `matlab_src_search_path`, below every private folder above the file. So a folder that only `matlab_src_off_path_folders` lists keeps its files private, also below a listed one: with `/private/x/z/` in it, `/private/x/z/f.m` is private.
 - `reads_as_member`: the text of the reference is that of a member of another file (CHF-19, below).
 - `name_warnings`: those of `FileName` (`mat.not_callable`).
 - `properties`: for the class of a class folder with method files, the keys of the properties its file declares, in their order. `None` for every other file, and when the parse failed.

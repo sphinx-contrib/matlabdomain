@@ -254,12 +254,12 @@ def test_a_bad_value_that_only_a_build_uses_is_one_warning(tmp_path, capsys):
 ERRORS = [
     pytest.param(
         'matlab_apidoc_output_dir = "api"\n',
-        "matlab_src_code_project_root is required in conf.py.",
+        "matlab_src_code_project_root is required in {conf}/conf.py.",
         id="no-root",
     ),
     pytest.param(
         'matlab_src_code_project_root = "../code"\nmatlab_src_search_path = ["/"]\n',
-        "matlab_apidoc_output_dir is required in conf.py.",
+        "matlab_apidoc_output_dir is required in {conf}/conf.py.",
         id="no-output-dir",
     ),
     pytest.param(
@@ -281,16 +281,19 @@ ERRORS = [
 
 
 @pytest.mark.parametrize(("conf", "message"), ERRORS)
+@pytest.mark.parametrize("conf_dir", ["docs", "ci/strict"])
 def test_an_error_is_one_line_and_exit_code_2_and_nothing_is_written(
-    tmp_path, capsys, conf, message
+    tmp_path, capsys, conf, message, conf_dir
 ):
+    # A path names the Sphinx source directory; conf.py, the configuration one.
     docs = project(tmp_path, conf, {"docs/index.rst": "Not a folder\n"})
-    code, out, err = run(capsys, "docs")
+    make(tmp_path, {f"{conf_dir}/conf.py": conf})
+    code, out, err = run(capsys, "docs", "--conf-dir", conf_dir)
     assert (code, out) == (EXIT_USAGE, "")
     first = err.splitlines()[0]
     assert err.count("\n") == 1
     assert first.startswith("scmd apidoc: error: ")
-    assert message.format(docs=docs.as_posix()) in first
+    assert message.format(docs=docs.as_posix(), conf=conf_dir) in first
     assert not (docs / "api").exists()
 
 
@@ -963,13 +966,29 @@ def test_the_paths_start_at_the_sphinx_source_directory_as_in_a_build(
         "extensions = ['sphinxcontrib.matlab']\n"
         "matlab_src_code_project_root = '../code'\n"
         "matlab_src_search_path = ['/']\nmatlab_apidoc_output_dir = 'api'\n"
+        "matlab_apidoc_templatedir = '../templates'\n"
     )
     index = "Home\n====\n\n.. toctree::\n\n   api/index\n"
-    make(tmp_path, {**CODE, "docs/index.rst": index, f"{conf_dir}/conf.py": conf})
+    root = (Path(command.__file__).parent / "templates" / "root.rst.jinja").read_text(
+        "utf-8"
+    )
+    make(
+        tmp_path,
+        {
+            **CODE,
+            "docs/index.rst": index,
+            f"{conf_dir}/conf.py": conf,
+            # Only the first is ../templates from docs; from ci/strict, the second.
+            "templates/root.rst.jinja": f"{root}\n\n.. from templates\n",
+            "ci/templates/root.rst.jinja": f"{root}\n\n.. from ci/templates\n",
+        },
+    )
     argv = ["docs", "--conf-dir", conf_dir, "--quiet"]
     assert run(capsys, *argv) == (EXIT_OK, "", "")
     written = sorted(page.stem for page in (tmp_path / "docs" / "api").glob("*.rst"))
     assert written == PAGES
+    root_page = (tmp_path / "docs" / "api" / "index.rst").read_text("utf-8")
+    assert root_page.endswith("\n\n.. from templates\n")
     assert not (tmp_path / "ci").exists() or not (tmp_path / "ci" / "api").exists()
     assert run(capsys, *argv, "--check") == (EXIT_OK, "", "")
     command_line = [
