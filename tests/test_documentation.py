@@ -109,6 +109,38 @@ def loaded_script(page):
     return found and found[1]
 
 
+@pytest.mark.parametrize(
+    ("builder", "page", "target"),
+    [
+        ("html", "index.html", "glossary.html#term-second"),
+        ("dirhtml", "index.html", "glossary/#term-second"),
+        # Its target URIs are anchors of one page: no tips.
+        ("singlehtml", "index.html", None),
+        ("text", "index.txt", None),
+    ],
+)
+def test_the_hover_tips_are_text_for_html_and_dirhtml(
+    make_app, tmp_path, builder, page, target
+):
+    tips_project(tmp_path / "src", "The first term.")
+    app = make_app(builder, srcdir=tmp_path / "src", freshenv=True)
+    app.build(force_all=True)
+    assert app.warning.getvalue() == ""
+    if target is None:
+        assert not (app.outdir / "_static" / "glossary-tips.js").exists()
+        assert "glossary-tips" not in (app.outdir / page).read_text("utf-8")
+        return
+    assert loaded_script(app.outdir / page)
+    tip = glossary_tips(app.outdir)[target]
+    # The links are text, the index entry and the targets are gone.
+    assert tip == (
+        '<p class="glossary-tip-term">second</p>\n'
+        '<p>Like <span><span class="xref std std-term">first</span></span>,'
+        " an entry and <span>a link</span>.</p>\n"
+        "<p>The last line.</p>\n"
+    )
+
+
 def test_the_pages_load_the_tips_of_the_last_build(make_app, tmp_path):
     # A changed definition changes the script, so every page that loads it
     # is written again, with the script's new checksum: a page written before
