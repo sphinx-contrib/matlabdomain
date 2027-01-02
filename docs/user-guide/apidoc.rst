@@ -413,9 +413,12 @@ instead:
    {%- endfor %}
 
 ``sidecars`` are the sidecar docs of the page, with ``ref`` (the text of the
-path reference), ``name`` (the file name) and ``docname``, the name of its
-own page in folder grouping and ``None`` in namespace grouping, where the
-namespace page renders it. A variable or a field may be added in a later release; none is renamed or removed.
+path reference), ``name`` (the file name) and ``docname``. In folder grouping
+``docname`` is the name of the sidecar doc's own page as the toctree of the
+folder page reads it: ``getting-started-md`` on the page of the folder
+``+demo``, whose page is ``+demo/getting-started-md``, the ``docname`` that
+``sidecar.rst.jinja`` gets. In namespace grouping it is ``None``, since the
+namespace page renders the sidecar doc. A variable or a field may be added in a later release; none is renamed or removed.
 
 The default templates are in the folder ``apidoc/templates/`` of the installed
 package ``sphinxcontrib.matlab``. Copy the one to change from there into the
