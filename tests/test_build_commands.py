@@ -4,7 +4,9 @@ The rule of the spec's "Build commands": every ``sphinx-build`` and
 ``sphinx-autobuild`` command in the docs, in the skills and in the templates
 the tools write has ``-M``, or names a doctree folder outside the output
 folder with ``-d``. A doctree folder inside the published folder publishes the
-pickled doctrees too.
+pickled doctrees too. ``-M`` is the first argument that goes to Sphinx: after
+another one, Sphinx refuses it, and ``sphinx-autobuild`` still serves an empty
+folder. Only ``sphinx-autobuild``'s own options may come before it.
 
 Every ``ghp-import`` command publishes the HTML folder that ``make html``
 writes, ``_build/html``, with ``-n``: without ``.nojekyll`` GitHub Pages
@@ -27,7 +29,7 @@ COMMAND = re.compile(
     r"|\$\(SPHINX(?:AUTO)?BUILD\)|%SPHINX(?:AUTO)?BUILD%)[ \t]+(.*)$",
     re.MULTILINE,
 )
-# Options that take a value, of sphinx-build and of sphinx-autobuild.
+# Options of Sphinx that take a value.
 WITH_VALUE = frozenset(
     {
         "-b",
@@ -47,6 +49,12 @@ WITH_VALUE = frozenset(
         "--tag",
         "--jobs",
         "--warning-file",
+    }
+)
+# sphinx-autobuild's own options, which it takes out before it hands the rest
+# to Sphinx, so they may come before -M; the flags take no value.
+AUTOBUILD_OPTIONS = frozenset(
+    {
         "--host",
         "--port",
         "--watch",
@@ -55,8 +63,11 @@ WITH_VALUE = frozenset(
         "--delay",
         "--pre-build",
         "--post-build",
+        "--no-initial",
+        "--open-browser",
     }
 )
+AUTOBUILD_FLAGS = frozenset({"--no-initial", "--open-browser"})
 DOCTREE = frozenset({"-d", "--doctree-dir"})
 # Where a shell command ends.
 END = re.compile(r"^(?:\d?>|<|\||&&|;|#)")
@@ -113,10 +124,19 @@ def problem(command: str, arguments: str) -> str | None:
     """
     options: dict[str, str] = {}
     positional: list[str] = []
+    first = True  # no argument for Sphinx has come yet
     tokens = iter(arguments.split())
     for token in tokens:
         if END.match(token):
             break
+        name, equals, _ = token.partition("=")
+        if command == "sphinx-autobuild" and name in AUTOBUILD_OPTIONS:
+            if not equals and name not in AUTOBUILD_FLAGS:
+                next(tokens, None)
+            continue
+        if token == "-M" and not first:
+            return "-M must be the first argument that goes to Sphinx"
+        first = False
         if token in WITH_VALUE:
             options[token] = next(tokens, "").strip("\"'")
         elif not token.startswith("-"):
@@ -288,6 +308,19 @@ def test_no_build_command_puts_the_doctrees_in_the_output():
             '$(SPHINXAUTOBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)"', id="live-make"
         ),
         pytest.param("%SPHINXAUTOBUILD% -M html . _build", id="live-make.bat"),
+        pytest.param(
+            "sphinx-autobuild --port 8001 -M html docs docs/_build", id="own-first"
+        ),
+        pytest.param(
+            "sphinx-autobuild --port=8001 -M html docs docs/_build", id="own-equals"
+        ),
+        pytest.param(
+            "sphinx-autobuild --open-browser -M html docs docs/_build", id="own-flag"
+        ),
+        pytest.param(
+            'sphinx-autobuild -M html docs docs/_build --watch src --ignore "*/.git/*"',
+            id="own-after",
+        ),
         pytest.param("sphinx-build --version", id="version"),
         pytest.param("set SPHINXBUILD=sphinx-build\n", id="assignment"),
         pytest.param("the `sphinx-build` output", id="inline-literal"),
@@ -319,6 +352,26 @@ def test_a_command_that_keeps_the_rule_passes(text):
             "sphinx-build -b html \\\n    docs out", "give -d", id="continued"
         ),
         pytest.param("%SPHINXBUILD% -b html src out", "give -d", id="make.bat"),
+        pytest.param(
+            "sphinx-autobuild -a -M html docs docs/_build",
+            "-M must be the first",
+            id="option-before-M",
+        ),
+        pytest.param(
+            "sphinx-autobuild docs out -M html",
+            "-M must be the first",
+            id="folders-before-M",
+        ),
+        pytest.param(
+            "sphinx-build -a -M html docs docs/_build",
+            "-M must be the first",
+            id="build-option-before-M",
+        ),
+        pytest.param(
+            "sphinx-build --watch src -M html docs docs/_build",
+            "-M must be the first",
+            id="autobuild-option-of-build",
+        ),
         pytest.param(
             "   $ sphinx-build -b html docs/alpha docs/_build/alpha/html",
             "give -d",
