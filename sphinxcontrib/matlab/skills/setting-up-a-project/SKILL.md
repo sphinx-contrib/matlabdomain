@@ -289,7 +289,9 @@ the project's choice. Raise a rule to `"error"` once the help passes it.
 ## 8. Preview, guide and CI
 
 - `make livehtml` serves the site on http://127.0.0.1:8000 and builds again
-  when a page or a MATLAB file changes.
+  when a page or a MATLAB file changes. It does not write the API pages:
+  after a file, a folder or a namespace is added, removed or renamed, run
+  `make apidoc` first (with generated pages, also before its first run).
 - `<docs>/BUILDING_DOCS.md` is the build guide for contributors: fill in
   the project's own parts (external names, the CI build).
 - CI needs no MATLAB. It installs the docs dependencies: in a uv project

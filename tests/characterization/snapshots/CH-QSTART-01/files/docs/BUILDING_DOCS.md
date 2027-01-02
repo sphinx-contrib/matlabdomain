@@ -13,7 +13,7 @@ Install the documentation dependencies into a Python environment (3.11 or
 newer) and activate it before running `make`:
 
 ```console
-pip install "sphinx>=8.0" "sphinxcontrib-matlabdomain>=<version>" "myst-parser>=5.2,<6" furo "sphinx-autobuild>=2024.2.4"
+pip install "sphinx>=8.0" "sphinxcontrib-matlabdomain>=<version>" "myst-parser>=5.2,<6" furo "sphinx-autobuild>=2024.9.19"
 ```
 
 The git submodules do not need to be checked out: the documentation skips
@@ -28,7 +28,7 @@ bare name, and `.\make.bat` works in `cmd.exe` as well.
 | Command | What it does |
 |---|---|
 | `make html` | Builds the site into `docs/_build/html`; open `index.html` there. |
-| `make livehtml` | Builds the site, serves it at <http://127.0.0.1:8000> and rebuilds when a MATLAB file or a page changes. Stop it with `Ctrl+C`. |
+| `make livehtml` | Builds the site, serves it at <http://127.0.0.1:8000> and rebuilds when a MATLAB file or a page changes. Stop it with `Ctrl+C`. It does not write the API pages: after adding, removing or renaming a file or a folder, run `make apidoc`, and a running `make livehtml` rebuilds with the new pages. |
 | `make apidoc` | Writes the API pages in `docs/API` from the MATLAB code. |
 | `make apidoc-check` | Fails when the API pages in `docs/API` are out of date. |
 | `make matlab-api-check` | Lists gaps in the MATLAB help text in `docs/_build/matlab-api-check/api-check.txt`. |
