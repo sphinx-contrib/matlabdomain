@@ -63,7 +63,7 @@ matlab_src_exclude_patterns = [
 ]
 matlab_version = "R2025a"
 
-# API pages: scmd apidoc --conf-dir docs (make apidoc)
+# API pages: scmd apidoc docs (make apidoc)
 matlab_apidoc_output_dir = "API"
 matlab_apidoc_group = "folder"
 matlab_apidoc_page_size = 100

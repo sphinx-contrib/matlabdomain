@@ -44,15 +44,15 @@ goto end
 goto end
 
 :apidoc
-%APIDOC% --conf-dir %SOURCEDIR%
+%APIDOC% %SOURCEDIR%
 goto end
 
 :apidoc_check
-%APIDOC% --conf-dir %SOURCEDIR% --check
+%APIDOC% %SOURCEDIR% --check
 goto end
 
 :livehtml
-%SPHINXAUTOBUILD% %SOURCEDIR% %BUILDDIR%/html -d %BUILDDIR%/doctrees --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "%APIDOC% --conf-dir . --quiet" %SPHINXOPTS% %O%
+%SPHINXAUTOBUILD% %SOURCEDIR% %BUILDDIR%/html --doctree-dir %BUILDDIR%/doctrees --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "%APIDOC% . --quiet" %SPHINXOPTS% %O%
 
 :end
 set EXITCODE=%ERRORLEVEL%

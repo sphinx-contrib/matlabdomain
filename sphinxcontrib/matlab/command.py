@@ -1,9 +1,10 @@
 """``command``: what the ``scmd`` commands share, written once.
 
-The exit codes, the error line, the ``-V`` flag, reading ``conf.py`` without
-a build, and printing and counting the warnings of a run that has no Sphinx
-application. It hides how ``conf.py`` is run and how Sphinx's logger is taken
-over for the time of a run. It knows no command: each command words its own
+The exit codes, the error line, the ``-V`` flag, the two folders that
+``sphinx-build`` takes, reading ``conf.py`` without a build, and printing and
+counting the warnings of a run that has no Sphinx application. It hides how
+``conf.py`` is run and how Sphinx's logger is taken over for the time of a
+run. It knows no command: each command words its own
 messages and decides which exit code a result gets.
 """
 
@@ -115,6 +116,83 @@ def add_version_flag(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("-V", "--version", action=_Version)
 
 
+# --- The two folders ---------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Directories:
+    """The two folders of a command that reads ``conf.py``, as given.
+
+    Attributes
+    ----------
+    source : Path
+        The Sphinx source directory, where the pages are. The relative paths
+        of ``matlab_src_code_project_root`` and of the ``matlab_apidoc_*``
+        folders start there, as in a build.
+    conf : Path
+        The configuration directory, where ``conf.py`` is: ``--conf-dir``, or
+        ``source`` without it.
+    """
+
+    source: Path
+    conf: Path
+
+
+def add_directory_arguments(parser: argparse.ArgumentParser) -> None:
+    """Add ``SPHINX_SOURCE_DIRECTORY`` and ``-c``/``--conf-dir`` to a parser.
+
+    They are the two folders of ``sphinx-build``: the positional is required,
+    as ``sphinx-build``'s is, and ``--conf-dir`` defaults to it. Read them
+    back with `directories`.
+
+    Parameters
+    ----------
+    parser : argparse.ArgumentParser
+        The parser of a command that reads ``conf.py``.
+    """
+    parser.add_argument(
+        "sphinx_source_directory",
+        metavar="SPHINX_SOURCE_DIRECTORY",
+        help="the Sphinx source directory, where the pages are",
+    )
+    parser.add_argument(
+        "-c",
+        "--conf-dir",
+        metavar="CONFIGURATION_DIRECTORY",
+        help="the configuration directory, where conf.py is (default: "
+        "SPHINX_SOURCE_DIRECTORY)",
+    )
+
+
+def directories(args: argparse.Namespace) -> Directories:
+    """Return the two folders of a command line that `add_directory_arguments` read.
+
+    Parameters
+    ----------
+    args : argparse.Namespace
+        The parsed command line.
+
+    Returns
+    -------
+    Directories
+        Both folders as given; the configuration directory is the Sphinx
+        source directory when ``--conf-dir`` is not given or is empty, as
+        for ``sphinx-build``.
+
+    Raises
+    ------
+    ConfigError
+        When the Sphinx source directory is not a folder.
+    """
+    source = Path(args.sphinx_source_directory)
+    if not source.is_dir():
+        raise ConfigError(
+            f"the Sphinx source directory '{source.as_posix()}' is not a folder."
+        )
+    conf = Path(args.conf_dir) if args.conf_dir else source
+    return Directories(source, conf)
+
+
 # --- Reading conf.py ---------------------------------------------------------
 
 
@@ -130,7 +208,7 @@ def read_conf(folder: Path, file_types: FileTypes) -> Config:
     Parameters
     ----------
     folder : Path
-        The Sphinx source folder, as given on the command line.
+        The configuration directory, as given on the command line.
     file_types : FileTypes
         The file types of the run; their settings bring rows.
 
@@ -149,7 +227,9 @@ def read_conf(folder: Path, file_types: FileTypes) -> Config:
         is no list, tuple or set.
     """
     if not (folder / "conf.py").is_file():
-        raise ConfigError(f"-c '{folder.as_posix()}' has no conf.py.")
+        raise ConfigError(
+            f"the configuration directory '{folder.as_posix()}' has no conf.py."
+        )
     config = Config.read(folder.absolute(), overrides={}, tags=Tags())
     rows = table(file_types)
     register(config.add, rows)

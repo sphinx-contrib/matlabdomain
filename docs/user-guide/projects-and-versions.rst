@@ -81,7 +81,7 @@ imports:
 
 A relative path of a project's settings, such as
 :confval:`matlab_src_code_project_root`, starts at that project's Sphinx
-source folder, ``docs/alpha``. Each project lists its own
+source directory, ``docs/alpha``. Each project lists its own
 :confval:`matlab_src_search_path` where its code needs more folders than
 ``"/"``.
 
@@ -89,9 +89,9 @@ Write the API pages and build each project into a build folder of its own:
 
 .. code-block:: console
 
-   $ scmd apidoc --conf-dir docs/alpha
+   $ scmd apidoc docs/alpha
    $ sphinx-build -M html docs/alpha docs/_build/alpha
-   $ scmd apidoc --conf-dir docs/beta
+   $ scmd apidoc docs/beta
    $ sphinx-build -M html docs/beta docs/_build/beta
 
 The projects may have the same path references, MATLAB names, page names
@@ -113,7 +113,7 @@ relative address:
        "alpha": ("../alpha/", "../_build/alpha/html/objects.inv"),
    }
 
-The path of the inventory starts at Beta's Sphinx source folder, and the
+The path of the inventory starts at Beta's Sphinx source directory, and the
 address at the root of Beta's site; a link from a page in a subfolder gets
 the ``../`` it needs. A :term:`role` finds an object of its own project
 first, so a path reference that both projects have links within Beta. Name
@@ -133,7 +133,7 @@ sphinx-multiproject
 `sphinx-multiproject`_ is made for Read the Docs, where a repository has one
 configuration: one ``conf.py`` serves several projects, and the environment
 variable ``PROJECT`` picks the one to build. It does not merge the projects:
-each build still has one Sphinx source folder, which it moves to
+each build still has one Sphinx source directory, which it moves to
 ``docs/<project>`` while ``conf.py`` stays in ``docs``, and one search
 index. Outside Read the Docs, its own documentation says that you probably
 do not need it, and shares settings without it, as the layout above does.
@@ -144,7 +144,7 @@ release 1.0.0 that fails on Sphinx 9 (``'str' object has no attribute
 not set ``extensions`` or the other values that Sphinx reads before it loads
 the extensions, so it cannot build on its own as well. Give the settings in
 its ``config`` option instead, taken from the project's own ``conf.py``, which
-``scmd apidoc --conf-dir docs/<project>`` reads:
+``scmd apidoc docs/<project>`` reads:
 
 .. code-block:: python
 
@@ -224,7 +224,7 @@ and what follows for this extension:
   in; only ``version``, ``release`` and ``rst_prolog`` come from the version.
   The ``matlab_*`` settings are the checkout's.
 * A relative :confval:`matlab_src_code_project_root` starts at the Sphinx
-  source folder, which is in the version's copy, so each version documents
+  source directory, which is in the version's copy, so each version documents
   its own code. An absolute path, or one made from ``__file__`` in
   ``conf.py``, has every version document the checkout's code.
 
@@ -235,7 +235,7 @@ The API pages must be in the commit of each version. ``scmd apidoc`` run
 once before ``sphinx-multiversion`` does not help: pages that are not
 committed are not copied, so no version gets them. Two ways work:
 
-* Commit the API pages, and keep them up to date with ``scmd apidoc
+* Commit the API pages, and keep them up to date with ``scmd apidoc docs
   --check`` in CI, as :doc:`quickstart` sets up by default. Every tag then has
   its pages.
 * Keep them out of git, and add them in a clone that you throw away
@@ -249,7 +249,7 @@ committed are not copied, so no version gets them. Two ways work:
      $ cp docs/conf.py builds-conf.py     # the conf.py of the builds
      $ git checkout --detach v1.0
      $ cp builds-conf.py docs/conf.py     # write the pages with it
-     $ scmd apidoc --conf-dir docs --quiet
+     $ scmd apidoc docs --quiet
      $ git checkout -- docs/conf.py       # keep the version's own
      $ git add -f docs/API && git commit -m "API pages"
      $ git tag -f v1.0

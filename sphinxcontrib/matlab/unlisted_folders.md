@@ -19,7 +19,7 @@ Layer 15, beside `api_check`, `apidoc` and `skills`.
 - Imports: `command`, `config`, `reporting`, `walk`, `filetype`, `model`, `naming`; also `sphinx.config` and `sphinx.errors` (for `Config` and `ConfigError`) and the standard library (`argparse`, `json`, `os`, `sys`, `collections.abc`, `pathlib`).
 - It imports no page code; the contract "The commands import no page code" checks it.
 - Called by: `cli`, as the command `unlisted-folders`.
-- It calls `command.read_conf`, `count_warnings`, `fail`, `counted` and `add_version_flag`; `config.table`, `check_start`, `check_builder`, `project_settings` and `folder_list`; `walk.unlisted_folders`; and `reporting.warn_all`.
+- It calls `command.add_directory_arguments`, `directories`, `read_conf`, `count_warnings`, `fail`, `counted` and `add_version_flag`; `config.table`, `check_start`, `check_builder`, `project_settings` and `folder_list`; `walk.unlisted_folders`; and `reporting.warn_all`.
 - Calls at run time: nothing that is passed in. The file types come from `cli`; the module hands them to `config` and `walk`.
 
 ## Public interface
@@ -36,10 +36,10 @@ def main(
 ```
 
 ```text
-scmd unlisted-folders [-h] [-V] docs
+scmd unlisted-folders [-h] [-V] [-c CONFIGURATION_DIRECTORY] SPHINX_SOURCE_DIRECTORY
 ```
 
-`docs` is the Sphinx source folder, the folder of `conf.py`, as a path from the working folder. The command takes no other argument and no option but `-h` and `-V`. A bad command line is argparse's usage line and error line, and `SystemExit` with 2, as for every command.
+The two folders are `sphinx-build`'s, through `command.add_directory_arguments`, as paths from the working folder. `SPHINX_SOURCE_DIRECTORY` is the Sphinx source directory, where the relative paths of the `matlab_*` settings of `conf.py` start, as in a build; it is required, with no default. `-c`, `--conf-dir CONFIGURATION_DIRECTORY` is the configuration directory, where `conf.py` is; its default is `SPHINX_SOURCE_DIRECTORY`. The command takes no other argument and no option but `-h` and `-V`. A bad command line is argparse's usage line and error line, and `SystemExit` with 2, as for every command; without `SPHINX_SOURCE_DIRECTORY` the error is `the following arguments are required: SPHINX_SOURCE_DIRECTORY`. Below, `docs` is the Sphinx source directory and `conf` the configuration directory.
 
 An example. A project has code at the root, in `/tools/` with its `+geom/`, `+geom/@Shape/` and `private/` folders, in `/examples/basic/` and in `/legacy/`, and only text files in `/notes/`. `conf.py` has `matlab_src_search_path = []`:
 
@@ -56,7 +56,7 @@ The exit code is 1. With `"/"` and `"/tools/"` in the search path and the other 
 
 ### A run
 
-1. **`conf.py`.** It reads `docs/conf.py` with `command.read_conf`, as a build reads it, inside a `count_warnings` block. A `docs` without `conf.py` is an error.
+1. **`conf.py`.** `command.directories` gives the two folders; a `docs` that is not a folder is an error. It reads `conf/conf.py` with `command.read_conf`, as a build reads it, inside a `count_warnings` block. A `conf` without `conf.py` is an error.
 2. **The values.** It checks them with `config.check_start` and `config.check_builder` for the run `config.Run.UNLISTED_FOLDERS`. That run uses the rows of the source, as a build does: the project root, the two lists, the changes of the search path, the exclude patterns, the sidecar suffixes, the fallback encoding, `matlab_version` and the settings of the file types. A bad value of one of them stops the run. A bad value of another row is one `mat.config` warning that ends in `scmd unlisted-folders ignores it.`
 3. **The settings.** `matlab_src_code_project_root` is required, and so is `matlab_src_search_path`: `[]` is enough, and is how a new project starts. Without it, the command's own error says to set it to `[]` and run the command again; it does not pass on `config`'s, which holds the MATLAB code that exports the search path, since the command is the way to write the first lists without MATLAB. Then `config.project_settings` makes the settings and checks the lists against the disk, as a build does.
 4. **The walk.** Inside a `count_warnings` block with the `suppress_warnings` of `conf.py`, it gives the `mat.config` warnings of step 2 to `reporting.warn_all` with `PREFIX`, calls `walk.unlisted_folders`, and gives the walk's warnings to `reporting.warn_all`.
@@ -70,7 +70,7 @@ The exit code is 1. With `"/"` and `"/tools/"` in the search path and the other 
 - a folder of either list is never named, and neither are the `+`, `@` and `private/` folders it brings, at any depth;
 - a plain folder below one of those, such as `/+geom/data/` or `/tools/private/old/`, is named when it holds project files, since no list brings it;
 - a folder below a class folder, such as `/tools/@Shape/helpers/`, is named when `matlab_version` is R2026a or later only when it brings code of a namespace folder or a class folder that `naming` names, such as `/tools/@Shape/helpers/+ns/x10.m`: from that release MATLAB calls none of the files directly in it, or in its `private/`, so listing it for those would only give `mat.not_callable` warnings. The code of its namespace and class folders has its name at every release (CHF-72). A sidecar doc below it is no code and does not count, whatever its stem. A class file directly in such a namespace folder counts, though it has no name: the walk reads no file, and the build then gives `mat.not_callable` for it, with what to change;
-- a folder that holds only files of no file type, such as `/notes/` with text files, is not named; a folder that holds only sidecar docs, such as `/guides/intro.md`, is named when `.md` is in `matlab_src_sidecar_suffixes`, since listing it brings them into the build. The walk takes no sidecar doc in the Sphinx source folder or in a folder with its own `conf.py`, and `README.*` and the other names of the default exclude patterns are none;
+- a folder that holds only files of no file type, such as `/notes/` with text files, is not named; a folder that holds only sidecar docs, such as `/guides/intro.md`, is named when `.md` is in `matlab_src_sidecar_suffixes`, since listing it brings them into the build. The walk takes no sidecar doc in the Sphinx source directory or in a folder with its own `conf.py`, and `README.*` and the other names of the default exclude patterns are none;
 - what the exclude patterns match is not named, nor anything below it; that includes `node_modules`, by the default pattern `**/node_modules`. Folders whose name starts with `.` and Sphinx's output are not named either: no walk enters them.
 
 ### The lines
@@ -98,13 +98,14 @@ The lines of this section go to stderr; stdout holds only the lines of the folde
 
 | Condition                                                       | Text                                                                                                                                                                                                                     | Exit code |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
-| some folders are printed                                        | `<prog>: <n> folders in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in <docs>/conf.py.`                                                                                          | 1         |
+| some folders are printed                                        | `<prog>: <n> folders in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in <conf>/conf.py.`, with `conf` as given, with `/`                                                          | 1         |
 | a folder cannot be read, one line for each                      | `<prog>: <folder> cannot be read, so the folders below it are not known; make it readable, or exclude it in matlab_src_exclude_patterns.`                                                                                | 1         |
-| `docs` has no `conf.py`                                         | `<prog>: error: '<docs>' has no conf.py.`, with `docs` as given, with `/`                                                                                                                                                | 2         |
+| `docs` is not a folder                                          | `<prog>: error: the Sphinx source directory '<docs>' is not a folder.`, from `command.directories`, with `docs` as given, with `/`                                                                                       | 2         |
+| `conf` has no `conf.py`                                         | `<prog>: error: the configuration directory '<conf>' has no conf.py.`, from `command.read_conf`, with `conf` as given, with `/`                                                                                          | 2         |
 | `conf.py` fails, or has an unknown or removed `matlab_*` name   | `<prog>: error: ` and the text of `command.read_conf`                                                                                                                                                                    | 2         |
 | a bad value of a row of the source                              | `<prog>: error: ` and the text of `config`                                                                                                                                                                               | 2         |
-| no `matlab_src_code_project_root`                               | `<prog>: error: matlab_src_code_project_root is required in conf.py.`                                                                                                                                                    | 2         |
-| no `matlab_src_search_path`                                     | `<prog>: error: matlab_src_search_path is required with matlab_src_code_project_root. For the first lists, set matlab_src_search_path = [] in <docs>/conf.py and run the command again.`, with `docs` as given, with `/` | 2         |
+| no `matlab_src_code_project_root`                               | `<prog>: error: matlab_src_code_project_root is required in <conf>/conf.py.`, with `conf` as given, with `/`                                                                                                             | 2         |
+| no `matlab_src_search_path`                                     | `<prog>: error: matlab_src_search_path is required with matlab_src_code_project_root. For the first lists, set matlab_src_search_path = [] in <conf>/conf.py and run the command again.`, with `conf` as given, with `/` | 2         |
 | the file types cannot be made (`filetype.FileTypeError`)        | `<prog>: error: ` and its text                                                                                                                                                                                           | 2         |
 | a folder in both lists, a folder in another letter case on disk | `<prog>: error: ` and the text of `config.project_settings`                                                                                                                                                              | 2         |
 

@@ -46,15 +46,15 @@ A run has this order; [A run](#a-run) gives each step. It reads the answers file
 scmd quickstart [-h] [-V] [-o DOCS] [-q] [-n] [-a FILE] [-f] [ROOT]
 ```
 
-| Argument                       | Meaning                                                                                                                 |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `ROOT`                         | the **project root**; default: the working folder                                                                       |
-| `-o DOCS`, `--output-dir DOCS` | the docs folder: the Sphinx source folder to write, inside `ROOT`; relative to the working folder; default: `ROOT/docs` |
-| `-q`, `--quiet`                | ask nothing: the answers file, then the defaults; nothing is read from stdin                                            |
-| `-n`, `--dry-run`              | write nothing; print what would be written and the report                                                               |
-| `-a FILE`, `--answers FILE`    | the answers of a TOML file; ask only for the others                                                                     |
-| `-f`, `--force`                | when `DOCS/conf.py` exists, write the command's own files again                                                         |
-| `-V`, `--version`              | from `command.add_version_flag`                                                                                         |
+| Argument                       | Meaning                                                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `ROOT`                         | the **project root**; default: the working folder                                                                          |
+| `-o DOCS`, `--output-dir DOCS` | the docs folder: the Sphinx source directory to write, inside `ROOT`; relative to the working folder; default: `ROOT/docs` |
+| `-q`, `--quiet`                | ask nothing: the answers file, then the defaults; nothing is read from stdin                                               |
+| `-n`, `--dry-run`              | write nothing; print what would be written and the report                                                                  |
+| `-a FILE`, `--answers FILE`    | the answers of a TOML file; ask only for the others                                                                        |
+| `-f`, `--force`                | when `DOCS/conf.py` exists, write the command's own files again                                                            |
+| `-V`, `--version`              | from `command.add_version_flag`                                                                                            |
 
 No abbreviation of an option is taken. A path given as an option is relative to the working folder; a path typed at a prompt is relative to `ROOT`.
 
@@ -81,7 +81,7 @@ Twelve answers, in this order. Each comes from the answers file when it has the 
 
 - A question is printed as `> <question> [<default>]: `, and the reply is read from stdin. An empty reply is the default. A reply that the check refuses, or that is no valid text, prints `* <message>` and the question again.
 - A true or false default is shown as `Y/n` or `y/N`, and the reply is `y`, `yes`, `n` or `no` in any letter case. A list is shown joined with `, `, or as `none`, and typed with commas; `walk.split_patterns` reads the reply, so a pattern for a name with a comma has a `?` in its place.
-- `sidecars` is asked only when `markdown` is true. `<n>` is the number of Markdown files next to the code: the sidecar docs of one `walk.walk`, with the suffix `.md`, the exclude patterns of the run and the docs folder as the source folder, whose folder holds a project file. When `markdown` is false, `sidecars` is false.
+- `sidecars` is asked only when `markdown` is true. `<n>` is the number of Markdown files next to the code: the sidecar docs of one `walk.walk`, with the suffix `.md`, the exclude patterns of the run and the docs folder as its `source_folder`, whose folder holds a project file. When `markdown` is false, `sidecars` is false.
 - `theme` is asked after the index is built, because its default is `detect.suggested_theme(<pages>)`, where `<pages>` is the number of **API pages** that step 8.7 will write: those of `apidoc.pages.build_pages` with the index and the options of that step. The quickstart never sets `matlab_apidoc_separate`, so these are the pages by namespace or by folder. An answer from the answers file is taken as it is, whatever the size of the project.
 - `napoleon_custom_sections` is asked after the index is built, and only when `Headings.sections` is not empty; else it is the empty list. The lines of `report.section_lines` come before the question, the default is shown as `Y/n`, and `n` gives the empty list.
 
@@ -95,11 +95,11 @@ Nothing is written before step 8. In step 8 the dependencies come first, so a fa
 
 1. `ROOT` is made absolute and must be a folder.
 2. The answers file, when one is given, is read and checked.
-3. The docs folder must be below `ROOT` and not `ROOT` itself. It is in use when it exists, has no `conf.py`, and is a file or a folder with anything in it. Then the command prints `<docs> is in use: it has files but no conf.py.` and asks `> Sphinx source folder, relative to ROOT: ` until the reply is not empty, and checks that folder the same way; with `--quiet` it stops. A docs folder with a `conf.py` stops the run unless `--force` is given.
+3. The docs folder must be below `ROOT` and not `ROOT` itself. It is in use when it exists, has no `conf.py`, and is a file or a folder with anything in it. Then the command prints `<docs> is in use: it has files but no conf.py.` and asks `> Sphinx source directory, relative to ROOT: ` until the reply is not empty, and checks that folder the same way; with `--quiet` it stops. A docs folder with a `conf.py` stops the run unless `--force` is given.
 4. `write.git_state(ROOT)`.
 5. `detect.facts(ROOT)`. When `GitState.submodules` of step 4 is not `None`, it takes the place of `Facts.submodules`: git reads `.gitmodules` as `conf.py` reads it at each build, where `quickstart.detect` reads it without git. In a uv project (below), a file of `write.OUTSIDE_FILES`, that is `pyproject.toml`, in `GitState.dirty` stops the run; a dry run prints `Would stop: <the error's text>` and goes on. Elsewhere `uv add` never runs, so nothing stops: a project that is no uv project, or a `pyproject.toml` that git does not track yet, as before the first commit. The root's `.gitignore` and `.gitattributes` do not stop it: the run does not touch them.
 6. The questions up to `api_pages`, but for `theme`.
-7. The settings of the project: `walk.ProjectSettings` with the root `ROOT`; the search path, from the answers file, else from `detect.search_path`; the off-path folders of the answers file; the exclude patterns `walk.DEFAULT_EXCLUDE`, then `Facts.submodules`, then the `exclude` answer, each through `walk.normalize_pattern`; the sidecar suffix `.md` when `sidecars` is true; the docs folder as the source folder; the `matlab_version` answer; no encoding and no value of a file type, so those are the defaults.
+7. The settings of the project: `walk.ProjectSettings` with the root `ROOT`; the search path, from the answers file, else from `detect.search_path`; the off-path folders of the answers file; the exclude patterns `walk.DEFAULT_EXCLUDE`, then `Facts.submodules`, then the `exclude` answer, each through `walk.normalize_pattern`; the sidecar suffix `.md` when `sidecars` is true; the docs folder as its `source_folder`; the `matlab_version` answer; no encoding and no value of a file type, so those are the defaults.
 8. Inside `command.count_warnings()`, with nothing suppressed:
    1. `index.build(settings, file_types)`, once. `index.warnings()` goes to `reporting.warn_all` with the default prefix.
    2. `apidoc.pages.build_pages` for the number of API pages, and the `theme` question; `detect.survey`, `detect.napoleon_headings` and the last question.
@@ -171,7 +171,7 @@ The exit codes are in the table of [Public interface](#public-interface).
 
 **What a run gives**
 
-- After a run, `scmd apidoc --conf-dir DOCS --check` exits with 0.
+- After a run, `scmd apidoc DOCS --check` exits with 0.
 - A warning never changes the exit code.
 - `main` ends in no uncaught exception for a file of the project, a program that is missing or fails, or a file that cannot be written.
 - Nothing printed holds a colour code or a backslash as a path separator; usage and help texts are argparse's, and tests that compare them set `NO_COLOR`.
@@ -197,7 +197,7 @@ Each error is one `<prog>: error: <message>` line on stderr, through `command.fa
 | it has other keys                                       | `--answers <FILE>: unknown keys <keys>; the keys are <the twelve keys and the two lists>.`                                                                                     | 2         |
 | a value of it is refused                                | `--answers <FILE>: <message of the check>`                                                                                                                                     | 2         |
 | the file says `sidecars = true` and `markdown` is false | `sidecars = true needs markdown = true.`                                                                                                                                       | 2         |
-| the docs folder is not below `ROOT`                     | `-o <absolute docs folder>: the Sphinx source folder must be inside ROOT.`                                                                                                     | 2         |
+| the docs folder is not below `ROOT`                     | `-o <absolute docs folder>: the Sphinx source directory must be inside ROOT.`                                                                                                  | 2         |
 | the docs folder is in use, with `--quiet`               | `<docs> is in use: it has files but no conf.py. Choose another folder with -o.`                                                                                                | 2         |
 | `<docs>/conf.py` exists, without `--force`              | `<docs>/conf.py exists, so nothing is written (--force rewrites the files scmd quickstart writes).`                                                                            | 2         |
 | uncommitted changes                                     | `<files> has uncommitted changes: commit or stash them first, so that git status shows exactly the edits of scmd quickstart.`, with `have` for several files, joined with `, ` | 2         |

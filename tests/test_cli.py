@@ -35,7 +35,7 @@ def given(monkeypatch):
 
 
 def test_the_rest_of_the_command_line_goes_to_the_command_unchanged(given):
-    rest = ["-c", "docs", "-n", "--", "-h", "-V", "apidoc"]
+    rest = ["--conf-dir", "ci", "docs", "-n", "--", "-h", "-V", "apidoc"]
     assert cli.main(["apidoc", *rest]) == 7
     ((got, types, prog),) = given
     assert (got, prog) == (rest, "scmd apidoc")
@@ -95,7 +95,7 @@ def test_a_missing_or_unknown_command_is_a_usage_error(given, capsys, argv, mess
 
 def test_a_double_dash_does_not_pass_the_rest_on_to_the_command_s_parser(capsys):
     with pytest.raises(SystemExit) as stop:
-        cli.main(["apidoc", "-c", "docs", "-n", "--", "-h"])
+        cli.main(["apidoc", "docs", "-n", "--", "-h"])
     assert stop.value.code == EXIT_USAGE
     assert capsys.readouterr().err.endswith(
         "scmd apidoc: error: unrecognized arguments: -- -h\n"
@@ -186,11 +186,13 @@ def test_the_name_is_scmd_when_the_arguments_are_given(given, monkeypatch):
 @pytest.mark.filterwarnings("ignore:'sphinxcontrib.matlab.cli' found in sys.modules")
 def test_the_module_run_as_a_program_exits_with_the_code(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "argv", ["scmd", "apidoc", "-c", "none"])
+    monkeypatch.setattr(sys, "argv", ["scmd", "apidoc", "none"])
     with pytest.raises(SystemExit) as stop:
         runpy.run_module("sphinxcontrib.matlab.cli", run_name="__main__")
     assert stop.value.code == EXIT_USAGE
-    assert capsys.readouterr().err == "scmd apidoc: error: -c 'none' has no conf.py.\n"
+    assert capsys.readouterr().err == (
+        "scmd apidoc: error: the Sphinx source directory 'none' is not a folder.\n"
+    )
 
 
 def test_an_apidoc_run_through_scmd_writes_the_pages(tmp_path, monkeypatch, capsys):
@@ -203,5 +205,5 @@ def test_an_apidoc_run_through_scmd_writes_the_pages(tmp_path, monkeypatch, caps
     (tmp_path / "code").mkdir()
     (tmp_path / "code" / "a.m").write_text("function a\nend\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    assert cli.main(["apidoc", "-c", "docs", "-q"]) == EXIT_OK
+    assert cli.main(["apidoc", "docs", "-q"]) == EXIT_OK
     assert Path("docs/api/global.rst").is_file()

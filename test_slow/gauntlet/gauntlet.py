@@ -30,7 +30,7 @@ synthetic.py first writes the generated project:
   and the warnings (Windows has no fork, so -j runs serially there).
 
 With --quickstart, instead: runs scmd quickstart -q on a temporary
-git worktree of each checkout (the Sphinx source folder ``docs``, or
+git worktree of each checkout (the Sphinx source directory ``docs``, or
 ``sphinx-docs`` when ``docs`` exists), then a sphinx-build -E -n of what it
 wrote; the worktree is removed and the checkout stays as it was. The
 generated project is left out: it has no repository. Records the exit codes,
@@ -201,7 +201,7 @@ def apidoc(docs, *flags):
     """Run ``scmd apidoc`` with ``conf.py`` in ``docs``; return the process, the wall
     time and the numbers of its summary line (None without one).
     """
-    proc, wall = run("sphinxcontrib.matlab.cli", "apidoc", *flags, "-c", str(docs))
+    proc, wall = run("sphinxcontrib.matlab.cli", "apidoc", str(docs), *flags)
     m = SUMMARY.search(proc.stdout)
     return proc, wall, m.groups() if m else None
 

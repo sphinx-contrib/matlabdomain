@@ -8,7 +8,7 @@ wrote earlier for files that are gone, and leaves every other file alone.
 
 .. code-block:: console
 
-   $ scmd apidoc -c docs
+   $ scmd apidoc docs
    Creating file /home/me/project/docs/api/global.rst.
    Creating file /home/me/project/docs/api/index.rst.
    Creating file /home/me/project/docs/api/geom.rst.
@@ -21,8 +21,13 @@ too. ``scmd -h`` and ``scmd -V`` show the help and the version.
 Set it up
 ---------
 
-Every setting comes from the ``conf.py`` of the project; the command line sets
-nothing but how one run behaves. Three settings are required:
+The command takes the two folders that ``sphinx-build`` takes: the
+:term:`Sphinx source directory`, ``docs`` above, where the pages are, and the
+:term:`configuration directory`, where ``conf.py`` is. The second is the
+first, unless ``--conf-dir`` names another one, as for ``sphinx-build``.
+
+Every setting comes from that ``conf.py``; the command line sets nothing but
+how one run behaves. Three settings are required:
 
 .. code-block:: python
 
@@ -33,8 +38,8 @@ nothing but how one run behaves. Three settings are required:
 :confval:`matlab_src_code_project_root` names the MATLAB code,
 :confval:`matlab_src_search_path` its folders (:doc:`search-path`), and
 :confval:`matlab_apidoc_output_dir` the folder of the pages. The first and the
-last are relative to the folder of ``conf.py``, which the command takes as the
-Sphinx source folder. The other settings of the extension select the files
+last are relative to the Sphinx source directory, as in a build, also when
+``--conf-dir`` names another configuration directory. The other settings of the extension select the files
 (:confval:`matlab_src_off_path_folders`,
 :confval:`matlab_src_exclude_patterns`, :confval:`matlab_src_sidecar_suffixes`,
 :confval:`matlab_src_fallback_encoding`, :confval:`matlab_version`), and
@@ -53,8 +58,21 @@ Put the root page in a table of contents of your own, and build as usual:
 
 .. code-block:: console
 
-   $ scmd apidoc -c docs
-   $ sphinx-build -b html -d docs/_build/doctrees docs docs/_build/html
+   $ scmd apidoc docs
+   $ sphinx-build --builder html --doctree-dir docs/_build/doctrees docs docs/_build/html
+
+A build with a ``conf.py`` of its own for the same pages, such as
+``sphinx-build --conf-dir ci/strict docs out`` with the stricter settings of
+``ci/strict/conf.py``, has the command given the same two folders:
+
+.. code-block:: console
+
+   $ scmd apidoc docs --conf-dir ci/strict
+
+The relative paths of the ``matlab_*`` settings of ``ci/strict/conf.py`` start
+at ``docs`` for both, so the pages land where that build reads them. Sphinx's
+own paths, such as ``html_static_path`` and ``templates_path``, start at
+``ci/strict``, the :term:`configuration directory`.
 
 The pages are reST files. Commit them, or write them in the build of your
 pipeline, as you prefer: a second run on an unchanged project writes nothing.
@@ -67,16 +85,22 @@ The options of the command
 
 .. code-block:: text
 
-   scmd apidoc [-h] [-V] [-c CONF_DIR] [-f] [-n] [-k] [-q]
+   scmd apidoc [-h] [-V] [-c CONFIGURATION_DIRECTORY] [-f] [-n] [-k] [-q]
+               SPHINX_SOURCE_DIRECTORY
 
 .. list-table::
    :header-rows: 1
    :widths: 30 70
 
-   * - Option
+   * - Argument or option
      - Meaning
-   * - ``-c CONF_DIR``, ``--conf-dir CONF_DIR``
-     - The folder of ``conf.py``. The default is the working folder.
+   * - ``SPHINX_SOURCE_DIRECTORY``
+     - The Sphinx source directory, where the pages are; required, as for
+       ``sphinx-build``. Run inside ``docs``, it is ``.``:
+       ``scmd apidoc .``.
+   * - ``-c CONFIGURATION_DIRECTORY``, ``--conf-dir CONFIGURATION_DIRECTORY``
+     - The configuration directory, where ``conf.py`` is. The default is the
+       Sphinx source directory.
    * - ``-f``, ``--force``
      - Also write over files that do not carry the marker line.
    * - ``-n``, ``--dry-run``

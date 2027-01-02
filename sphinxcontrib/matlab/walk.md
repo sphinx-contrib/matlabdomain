@@ -61,7 +61,7 @@ class ProjectSettings:
 - `search_path_changes`: what the code of a file, or of the files a listed folder brings, does to the search path. Each pair is the file or the folder, and a `SearchPathChange`: the folders `addpath` puts at the top and at the bottom, and the folder `cd` makes current.
 - `exclude`: patterns as `normalize_pattern` returns them.
 - `sidecar_suffixes`: the suffixes of sidecar docs, each one of `SIDECAR_SUFFIXES`. Empty: the project has no sidecar docs.
-- `source_folder`: the Sphinx source folder; for a tool, the folder of `conf.py`.
+- `source_folder`: the Sphinx source directory; for a command, the one it is given.
 - `fallback_encoding`, `version`: for `ReadSettings`. The walk does not read them.
 - `own`: the values of the file types' own settings, `(name, value)`.
 - `read_settings`: the `filetype.ReadSettings` of one file type: `fallback_encoding`, `version`, and the pairs of `own` whose names that file type's `settings` declare, in their order. A declared name without a pair gets the `Setting.default`.
@@ -193,7 +193,7 @@ def is_within(path: Path, folder: Path) -> bool: ...
 ```
 
 - `walk`: one `os.walk` from the project root, top down, with pruning. A `root` that is `None` or no folder gives an empty `Walked`. Every reference is made with `PathReference.with_folder` and `with_file` from `naming.ROOT`, so it is NFC.
-- `WalkedFolder`: a folder of the project, the root (`naming.ROOT`) first. A folder above a listed one is in the project too; when no list brings it, none of its files are. `unreadable`: its entries could not be listed, so it has none. `sphinx_project`: it is not the root and holds a `conf.py`, so it is the Sphinx source folder of another project; `sidecars` keeps such folders out of Sphinx's own documents.
+- `WalkedFolder`: a folder of the project, the root (`naming.ROOT`) first. A folder above a listed one is in the project too; when no list brings it, none of its files are. `unreadable`: its entries could not be listed, so it has none. `sphinx_project`: it is not the root and holds a `conf.py`, so it is the Sphinx source directory of another project; `sidecars` keeps such folders out of Sphinx's own documents.
 - `WalkedFile`: a project file as `filetype.ProjectFile` (absolute path, path reference, `naming.placement` of the reference, siblings) with its modification time in nanoseconds and its size, both from `os.stat`, which follows a link. `index` makes its `Stamp` from the two.
 - `ProjectFile.siblings`: the names of the other files in the same folder whose name before the last dot is the file's stem, in NFC, sorted. Only regular files count (a link counts as what it points to), never a folder or a FIFO: a folder `foo.mexa64/` is no sibling of `foo.m`. They come from the folder's listing, whatever the patterns select, so the file `foo.mexa64` counts beside `foo.m`.
 - `WalkedSidecar`: a sidecar doc. It is no project file and has no siblings.
@@ -259,7 +259,7 @@ In a folder that is only above listed ones, no entry is looked at but the folder
    - `Selection.takes` is true;
    - it is no link that leaves the root (`mat.outside_root`);
    - no earlier name has its reference (one warning).
-5. A sidecar doc: another file whose name ends with one of `settings.sidecar_suffixes`, compared exactly. It is taken by the three tests of rule 4, unless its folder is a Sphinx source folder or below one: `source_folder`, when that is below the root and is not the root, or a folder with `sphinx_project`. The sidecar docs of a folder are tested after its other entries.
+5. A sidecar doc: another file whose name ends with one of `settings.sidecar_suffixes`, compared exactly. It is taken by the three tests of rule 4, unless its folder is a Sphinx source directory or below one: `source_folder`, when that is below the root and is not the root, or a folder with `sphinx_project`. The sidecar docs of a folder are tested after its other entries.
 6. Any other entry is not in the project: another file, and an entry that is neither a folder nor a regular file (a FIFO, a socket, a device).
 
 A Sphinx output folder is a folder other than the root that holds any of these:

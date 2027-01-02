@@ -27,9 +27,11 @@ from sphinxcontrib.matlab.apidoc.pages import ApidocOptions, Page, build_pages
 from sphinxcontrib.matlab.command import (
     EXIT_OK,
     EXIT_PROBLEMS,
+    add_directory_arguments,
     add_version_flag,
     count_warnings,
     counted,
+    directories,
     fail,
     read_conf,
 )
@@ -381,26 +383,22 @@ def _parser(prog: str) -> argparse.ArgumentParser:
         prog=prog,
         allow_abbrev=False,
         description=(
-            "Write the API pages of the MATLAB project that CONF_DIR/conf.py "
-            "documents: one page per namespace, or per folder. A page that "
+            "Write the API pages of the MATLAB project that conf.py documents: "
+            "one page per namespace, or per folder. A page that "
             "starts with the marker line is written again when it changes and "
             "removed when it is no longer a page; any other file is left alone."
         ),
         epilog=(
             "Every setting comes from conf.py: matlab_src_code_project_root and "
             "matlab_apidoc_output_dir (both required), the other matlab_src_* "
-            "values, matlab_version and the other matlab_apidoc_* values."
+            "values, matlab_version and the other matlab_apidoc_* values. Their "
+            "relative paths start at SPHINX_SOURCE_DIRECTORY, as in a build, "
+            "also with --conf-dir."
         ),
     )
     parser.color = False  # type: ignore[attr-defined]  # read from Python 3.14 on
     add_version_flag(parser)
-    parser.add_argument(
-        "-c",
-        "--conf-dir",
-        default=".",
-        help="the folder of conf.py, the Sphinx source folder (default: the "
-        "working folder)",
-    )
+    add_directory_arguments(parser)
     parser.add_argument(
         "-f",
         "--force",
@@ -429,13 +427,13 @@ def _parser(prog: str) -> argparse.ArgumentParser:
 
 
 def _folder(source: Path, conf: Config, name: str) -> Path | None:
-    """Return a path setting made absolute below the source folder."""
+    """Return a path setting made absolute from the Sphinx source directory."""
     value = conf[name]
     return None if value is None else Path(os.path.abspath(source / value))
 
 
 def _settings(
-    conf: Config, source: Path, file_types: FileTypes
+    conf: Config, source: Path, conf_dir: Path, file_types: FileTypes
 ) -> tuple[
     tuple[ProjectWarning, ...], ProjectSettings, ApidocOptions, Path, Path | None
 ]:
@@ -446,12 +444,13 @@ def _settings(
         *matlab_config.check_start(conf, rows, runs),
         *matlab_config.check_builder(conf, rows, runs),
     )
+    conf_py = (conf_dir / "conf.py").as_posix()
     if conf.matlab_src_code_project_root is None:
-        raise ConfigError("matlab_src_code_project_root is required in conf.py.")
+        raise ConfigError(f"matlab_src_code_project_root is required in {conf_py}.")
     settings = matlab_config.project_settings(conf, source, file_types)
     output_dir = _folder(source, conf, "matlab_apidoc_output_dir")
     if output_dir is None:
-        raise ConfigError("matlab_apidoc_output_dir is required in conf.py.")
+        raise ConfigError(f"matlab_apidoc_output_dir is required in {conf_py}.")
     if output_dir.exists() and not output_dir.is_dir():
         raise ConfigError(
             f"matlab_apidoc_output_dir '{output_dir.as_posix()}' is not a folder."
@@ -554,12 +553,13 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
         a bad command line raise `SystemExit`, as argparse does.
     """
     args = _parser(prog).parse_args(argv)
-    source = Path(os.path.abspath(args.conf_dir))
     try:
+        folders = directories(args)
+        source = Path(os.path.abspath(folders.source))
         with count_warnings() as early:
-            conf = read_conf(Path(args.conf_dir), file_types)
+            conf = read_conf(folders.conf, file_types)
         found, settings, options, output_dir, templatedir = _settings(
-            conf, source, file_types
+            conf, source, folders.conf, file_types
         )
     except (ConfigError, FileTypeError) as error:
         return fail(prog, str(error))

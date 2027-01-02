@@ -18,18 +18,18 @@ help:
 
 # Write the API pages from conf.py (matlab_apidoc_*).
 apidoc:
-	$(APIDOC) --conf-dir "$(SOURCEDIR)"
+	$(APIDOC) "$(SOURCEDIR)"
 
 # Exit 1 when the API pages are out of date.
 apidoc-check:
-	$(APIDOC) --conf-dir "$(SOURCEDIR)" --check
+	$(APIDOC) "$(SOURCEDIR)" --check
 
 # Live rebuild on changes to the docs and the MATLAB code.
 livehtml:
-	$(SPHINXAUTOBUILD) "$(SOURCEDIR)" "$(BUILDDIR)/html" -d "$(BUILDDIR)/doctrees" --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "$(APIDOC) --conf-dir . --quiet" $(SPHINXOPTS) $(O)
+	$(SPHINXAUTOBUILD) "$(SOURCEDIR)" "$(BUILDDIR)/html" --doctree-dir "$(BUILDDIR)/doctrees" --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "$(APIDOC) . --quiet" $(SPHINXOPTS) $(O)
 
 # Route all other targets to Sphinx's "make mode" (html, clean, ...), after
 # writing the API pages (they are not committed).
 %: Makefile
-	@$(APIDOC) --conf-dir "$(SOURCEDIR)" --quiet
+	@$(APIDOC) "$(SOURCEDIR)" --quiet
 	@$(SPHINXBUILD) -M $@ "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS) $(O)

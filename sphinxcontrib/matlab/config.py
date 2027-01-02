@@ -230,7 +230,7 @@ _GROUPS = ("namespace", "folder")
 REMOVED: Mapping[str, Removed] = MappingProxyType(
     {
         "matlab_src_dir": Removed(
-            f"use {_ROOT} (relative to the Sphinx source folder) and list the "
+            f"use {_ROOT} (relative to the Sphinx source directory) and list the "
             f"folders to document in {SEARCH_PATH_SETTING} and {OFF_PATH_SETTING}",
             _ROOT,
         ),
@@ -1117,11 +1117,11 @@ def _root(config: "Config", folder: Path, exclude: tuple[str, ...]) -> Path | No
         raise ConfigError(
             f"{_ROOT} '{root.as_posix()}' is not a folder. Set it to the folder "
             "of the MATLAB code; a relative path is relative to the Sphinx "
-            "source folder."
+            "source directory."
         )
     if config[_SUFFIXES] and is_within(root, folder) and is_within(folder, root):
         raise ConfigError(
-            f"{_SUFFIXES} needs {_ROOT} to differ from the Sphinx source folder."
+            f"{_SUFFIXES} needs {_ROOT} to differ from the Sphinx source directory."
         )
     if config[SEARCH_PATH_SETTING] is None:
         code = EXPORT.replace("<the project root>", root.as_posix())
@@ -1215,7 +1215,7 @@ def project_settings(
     config : Config
         The config.
     folder : Path
-        The Sphinx source folder; for a tool, the folder of ``conf.py``.
+        The Sphinx source directory; for a command, the one it is given.
     file_types : FileTypes
         The file types, whose settings make `ProjectSettings.own`.
 

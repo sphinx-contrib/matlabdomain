@@ -75,7 +75,7 @@ _CORPUS_PAGES = {
     fixture="test_data",
     intent="the whole tests/test_data corpus (92 .m files, class folders, "
     "+package, submodule, Application.mlapp) as project root and Sphinx source "
-    "folder, one page per folder: every page, the inventory, and its only five "
+    "directory, one page per folder: every page, the inventory, and its only five "
     "warnings (a latin-1 file, a class-folder subfolder not callable, "
     "ClassWithErrors.m, a class with a syntax error, a classdef "
     "named unlike its file, a syntax error in f_inputargs_error.m)",
@@ -84,7 +84,7 @@ _CORPUS_PAGES = {
     "Windows ANSI on Windows",
 )
 def test_ch_fault_01_test_data(tmp_path, snapshot):
-    """``projects/test_data`` as the project root and Sphinx source folder.
+    """``projects/test_data`` as the project root and Sphinx source directory.
 
     ``mat:autofolder`` with ``:members:`` and ``:undoc-members:`` of
     the root, ``+package/`` and ``submodule/``; ``mat:autoclass`` of the class
@@ -134,7 +134,7 @@ def _fault_build(
     ``setup(root)`` is called on the project root before the build (links,
     permissions). ``links`` are the folders of the search path that `setup`
     makes. ``apart`` puts the project root (``ft_ok.m`` and ``files``)
-    in ``<tmp>/code``, outside the Sphinx source folder ``<tmp>/src``: Sphinx
+    in ``<tmp>/code``, outside the Sphinx source directory ``<tmp>/src``: Sphinx
     itself follows links when it looks for pages. Return the page, the
     inventory and the warnings, for the snapshot.
     """
@@ -404,7 +404,7 @@ _LINK_BODY = (
     "CH-FAULT-07",
     fixture="fault-files",
     intent="symbolic links in a project root apart from the Sphinx source "
-    "folder: sub/up to its parent (mat.link_cycle, not followed), out to a "
+    "directory: sub/up to its parent (mat.link_cycle, not followed), out to a "
     "folder outside the root, which no list brings (no warning), ft_alias.m to "
     "ft_ok.m (its own function with ft_ok's help); roles into the first two "
     "unresolved",

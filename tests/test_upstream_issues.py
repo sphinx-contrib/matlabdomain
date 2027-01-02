@@ -206,7 +206,7 @@ def test_issue_149_apidoc_documents_a_folder_recursively(
     for path, content in {**files, "conf.py": conf, "index.rst": index}.items():
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text(content, encoding="utf-8")
-    assert apidoc_main(["-c", str(tmp_path), "-q"], file_types()) == 0
+    assert apidoc_main([str(tmp_path), "-q"], file_types()) == 0
     api = tmp_path / "api"
     assert sorted(p.relative_to(api).as_posix() for p in api.rglob("*.rst")) == pages
     app = make_app("html", srcdir=tmp_path)

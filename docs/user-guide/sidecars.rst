@@ -34,7 +34,7 @@ Which files are sidecar docs
   project root: to render the README there, set the exclude patterns
   without ``"README.*"``.
 * A folder below the project root with a ``conf.py`` of its own is the
-  Sphinx source folder of another project: its files are that project's
+  Sphinx source directory of another project: its files are that project's
   pages, not sidecar docs. Code there is still read.
 * A sidecar doc is read as UTF-8, whatever :confval:`matlab_src_fallback_encoding`
   says; a byte-order mark decides first. Bytes that cannot be decoded are
@@ -43,20 +43,21 @@ Which files are sidecar docs
   MATLAB name, so ``guide.md`` beside ``guide.m`` is fine: a name finds the
   code.
 
-The Sphinx source folder and the project root may lie three ways:
+The Sphinx source directory and the project root may lie three ways:
 
 * **Apart** (``docs/`` and ``src/``): nothing to consider.
-* **The source folder inside the root** (root ``repo/``, docs in
-  ``repo/docs/``): the files of the source folder are pages, never sidecar
-  docs.
-* **The root inside the source folder** (``docs/src/``): Sphinx would read
+* **The Sphinx source directory inside the root** (root ``repo/``, docs in
+  ``repo/docs/``): the files of the Sphinx source directory are pages, never
+  sidecar docs.
+* **The root inside the Sphinx source directory** (``docs/src/``): Sphinx would read
   the sidecar docs as pages too. The extension adds each one, and each
   folder of another Sphinx project, to ``exclude_patterns`` when the
   configuration is read, so it does not. Adding or removing a sidecar doc
   then changes ``exclude_patterns``, and Sphinx reads every page again once.
 
-The root cannot be the source folder itself, which is a configuration error.
-A root on another drive than the source folder, on Windows, gets a
+The root cannot be the Sphinx source directory itself, which is a
+configuration error. A root on another drive than the Sphinx source
+directory, on Windows, gets a
 ``mat.sidecar`` warning: relative paths in sidecar docs cannot be resolved
 there.
 

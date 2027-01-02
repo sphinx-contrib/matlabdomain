@@ -25,10 +25,13 @@ from sphinxcontrib.matlab.command import (
     EXIT_OK,
     EXIT_PROBLEMS,
     EXIT_USAGE,
+    Directories,
     WarningCount,
+    add_directory_arguments,
     add_version_flag,
     count_warnings,
     counted,
+    directories,
     fail,
     read_conf,
 )
@@ -67,7 +70,9 @@ def test_the_exit_codes():
     ("arguments", "code"),
     [
         pytest.param(
-            ("scmd apidoc", "-c 'docs' has no conf.py."), EXIT_USAGE, id="usage"
+            ("scmd apidoc", "the configuration directory 'docs' has no conf.py."),
+            EXIT_USAGE,
+            id="usage",
         ),
         pytest.param(
             ("scmd skills install", "a copy failed.", EXIT_PROBLEMS),
@@ -242,13 +247,78 @@ def test_suppress_warnings_is_a_list_a_tuple_or_a_set(tmp_path, value):
     assert read_conf(folder, M_ONLY).suppress_warnings == eval(value)
 
 
+# --- The two folders ---------------------------------------------------------
+
+
+def directory_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="scmd x")
+    add_directory_arguments(parser)
+    return parser
+
+
+@pytest.mark.parametrize(
+    ("argv", "folders"),
+    [
+        pytest.param(["docs"], Directories(Path("docs"), Path("docs")), id="one"),
+        pytest.param(
+            ["docs", "--conf-dir", "ci/strict"],
+            Directories(Path("docs"), Path("ci/strict")),
+            id="conf-dir",
+        ),
+        pytest.param(
+            ["-c", "ci/strict", "docs"],
+            Directories(Path("docs"), Path("ci/strict")),
+            id="short-form-first",
+        ),
+        pytest.param(["."], Directories(Path("."), Path(".")), id="dot"),
+        pytest.param(
+            ["docs", "--conf-dir", ""],
+            Directories(Path("docs"), Path("docs")),
+            id="empty-conf-dir",
+        ),
+    ],
+)
+def test_the_configuration_directory_is_the_sphinx_source_directory_by_default(
+    tmp_path, monkeypatch, argv, folders
+):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "docs").mkdir()
+    assert directories(directory_parser().parse_args(argv)) == folders
+
+
+@pytest.mark.parametrize("name", ["none", "a.txt"])
+def test_a_sphinx_source_directory_that_is_no_folder(tmp_path, monkeypatch, name):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "a.txt").write_text("", encoding="utf-8")
+    with pytest.raises(ConfigError) as info:
+        directories(directory_parser().parse_args([name]))
+    assert str(info.value) == f"the Sphinx source directory '{name}' is not a folder."
+
+
+def test_the_help_names_the_two_folders(capsys, monkeypatch):
+    monkeypatch.setenv("NO_COLOR", "1")
+    with pytest.raises(SystemExit):
+        directory_parser().parse_args(["-h"])
+    flat = " ".join(capsys.readouterr().out.split())
+    assert flat.startswith(
+        "usage: scmd x [-h] [-c CONFIGURATION_DIRECTORY] SPHINX_SOURCE_DIRECTORY"
+    )
+    # From Python 3.13 argparse writes the metavar once: "-c, --conf-dir X".
+    for text in (
+        "SPHINX_SOURCE_DIRECTORY the Sphinx source directory, where the pages are",
+        "--conf-dir CONFIGURATION_DIRECTORY the configuration directory, where "
+        "conf.py is (default: SPHINX_SOURCE_DIRECTORY)",
+    ):
+        assert text in flat
+
+
 @pytest.mark.parametrize("name", ["docs", "sub/docs"])
 def test_a_folder_without_conf_py(tmp_path, monkeypatch, name):
     monkeypatch.chdir(tmp_path)
     (tmp_path / name).mkdir(parents=True)
     with pytest.raises(ConfigError) as info:
         read_conf(Path(name), M_ONLY)
-    assert str(info.value) == f"-c '{name}' has no conf.py."
+    assert str(info.value) == f"the configuration directory '{name}' has no conf.py."
 
 
 def test_a_conf_py_that_is_a_folder(tmp_path):

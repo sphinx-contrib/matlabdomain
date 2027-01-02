@@ -15,8 +15,11 @@ MATLAB code and is in no list, as a line to paste into one of the lists:
        "/legacy/",
    scmd unlisted-folders: 2 folders in no list; paste the lines into matlab_src_search_path or matlab_src_off_path_folders in docs/conf.py.
 
-The argument is the folder of ``conf.py``. The command needs no MATLAB and
-writes nothing, and no build runs it.
+The argument is the :term:`Sphinx source directory`, where the relative
+paths of the ``matlab_*`` settings start, as in a build. ``conf.py`` is read from there,
+unless ``--conf-dir`` names another :term:`configuration directory`, as for
+``sphinx-build``. The command needs no MATLAB and writes nothing, and no
+build runs it.
 
 Which folders it prints
 -----------------------
@@ -117,16 +120,21 @@ Reference
 
 .. code-block:: text
 
-   scmd unlisted-folders [-h] [-V] docs
+   scmd unlisted-folders [-h] [-V] [-c CONFIGURATION_DIRECTORY]
+                         SPHINX_SOURCE_DIRECTORY
 
 .. list-table::
    :header-rows: 1
    :widths: 30 70
 
-   * - Argument
+   * - Argument or option
      - Meaning
-   * - ``docs``
-     - The folder of ``conf.py``, the Sphinx source folder.
+   * - ``SPHINX_SOURCE_DIRECTORY``
+     - The Sphinx source directory, where the pages are; required, as for
+       ``sphinx-build``. Run inside ``docs``, it is ``.``.
+   * - ``-c CONFIGURATION_DIRECTORY``, ``--conf-dir CONFIGURATION_DIRECTORY``
+     - The configuration directory, where ``conf.py`` is. The default is the
+       Sphinx source directory.
    * - ``-V``, ``--version``
      - Print ``scmd unlisted-folders`` and the version.
 

@@ -1,1 +1,1 @@
-scmd apidoc: error: matlab_apidoc_output_dir is required in conf.py.
+scmd apidoc: error: matlab_apidoc_output_dir is required in src/conf.py.

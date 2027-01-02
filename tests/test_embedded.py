@@ -258,7 +258,7 @@ def test_a_nested_call_resolves_its_paths_once(make_app, tmp_path):
         ("/code/tools/img/pic.png", "code/tools/img/pic.png", []),
         ("https://example.org/x.png", "https://example.org/x.png", []),
     ],
-    ids=["any-suffix", "any-suffix-missing", "from-source-folder", "url"],
+    ids=["any-suffix", "any-suffix-missing", "from-the-sphinx-source-directory", "url"],
 )
 def test_an_image_path(make_app, tmp_path, written, uri, missing):
     page = f".. probe-help:: tools/f.m\n\n   .. image:: {written}\n"

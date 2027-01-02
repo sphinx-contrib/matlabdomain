@@ -6,7 +6,7 @@ Blocked by: nothing. It is pulled in from the characterization tickets, which no
 
 In the stack it follows PR 40, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-41-code-below-a-class-subfolder`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
@@ -49,3 +49,4 @@ For every PR of the stack:
 
 - 2026-12-30: pulled into the stack by the maintainer, with the other open characterization tickets.
 - 2027-01-01: built on the branch `1.0-pr-41-code-below-a-class-subfolder`, draft PR [#445](https://github.com/sphinx-contrib/matlabdomain/pull/445). The runs are `tests/matlab_runs/matlab-checks-30.md`: R2024a, R2024b, R2025b, R2026a and R2026b. R2025a is not installed on the author's system and was not run; R2024b and R2025b, on each side of it, agree. The run also found that a class file directly in such a namespace folder (`/@C/sub/+ns/F.m`) is `MATLAB:m_class_filename` at every release, while a class folder there (`/@C/sub/+ns/@L/L.m`) is callable; `naming` follows both.
+- 2027-01-01: done. PR 41 merged as [#445](https://github.com/sphinx-contrib/matlabdomain/pull/445).

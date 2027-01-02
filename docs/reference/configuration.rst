@@ -28,7 +28,7 @@ These values say which files are the project and how they are read.
    :default: ``None``
 
    The folder of the MATLAB code. Every path is relative to it. A relative
-   path is relative to the Sphinx source folder. A folder that does not
+   path is relative to the Sphinx source directory. A folder that does not
    exist is an error. ``None`` indexes no file.
 
 .. confval:: matlab_src_search_path
@@ -100,7 +100,7 @@ These values say which files are the project and how they are read.
    :confval:`matlab_src_code_project_root`.
 
    Whatever the patterns, the build leaves out folders whose name starts
-   with ``.``, the ``_build`` folder of the Sphinx source folder, and
+   with ``.``, the ``_build`` folder of the Sphinx source directory, and
    folders that Sphinx wrote output to.
 
 .. confval:: matlab_src_sidecar_suffixes
@@ -111,7 +111,7 @@ These values say which files are the project and how they are read.
    ``".md"``, ``".rst"`` or both. ``[]``: the project has none. They come
    from the listed folders, as code does. Setting it needs
    :confval:`matlab_src_code_project_root`, and the project root must not
-   be the Sphinx source folder. ``".md"`` needs ``myst_parser`` in
+   be the Sphinx source directory. ``".md"`` needs ``myst_parser`` in
    ``extensions``. See :doc:`/user-guide/sidecars`.
 
 .. confval:: matlab_src_fallback_encoding
@@ -267,17 +267,18 @@ of them, and gets the ``mat.config`` warning below. Another value that is not
 valid gives a build one
 ``mat.config`` warning that says it is used only by ``scmd apidoc``, and
 the build goes on; only :confval:`matlab_apidoc_output_dir` can stop an
-HTML build. Changing one reads no page again. The command reads paths
-relative to the folder of ``conf.py``.
+HTML build. Changing one reads no page again. The command reads their
+paths relative to the Sphinx source directory that it is given, as a build
+does.
 
 .. confval:: matlab_apidoc_output_dir
    :type: ``str`` or ``None``
    :default: ``None``
 
    The folder of the API pages. HTML builds read it too: they remove the
-   HTML of an API page whose source is gone. A build reads it relative to
-   the Sphinx source folder, which is the folder of ``conf.py`` unless
-   ``sphinx-build -c`` names another one. A value that is not a ``str`` or
+   HTML of an API page whose source is gone. It is relative to the
+   :term:`Sphinx source directory`, also when ``sphinx-build --conf-dir``
+   names another :term:`configuration directory`. A value that is not a ``str`` or
    ``None`` stops an HTML build at the start, with a ``ConfigError``.
 
    A build compares with the API pages that the build before it into the same
@@ -315,7 +316,9 @@ relative to the folder of ``conf.py``.
    :default: ``None``
 
    A folder of templates that replace the default ones, relative to the
-   folder of ``conf.py``. A template in it replaces the default of the same
+   Sphinx source directory, as the other ``matlab_apidoc_*`` folders are,
+   and not to the configuration directory as Sphinx's ``templates_path``
+   is. A template in it replaces the default of the same
    name and the others stay; the names and the variables are listed in
    :doc:`../user-guide/apidoc`. The folder must exist.
 
@@ -465,7 +468,7 @@ what to do instead.
      - Instead
    * - ``matlab_src_dir``
      - Set :confval:`matlab_src_code_project_root`, relative to the Sphinx
-       source folder, and list the folders to document in
+       source directory, and list the folders to document in
        :confval:`matlab_src_search_path` and
        :confval:`matlab_src_off_path_folders`.
    * - ``matlab_src_include_patterns``

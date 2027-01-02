@@ -49,7 +49,7 @@ A Markdown link that starts with ``/`` can become a download
 ------------------------------------------------------------
 
 ``[x](/tools/f.m)`` on a Markdown page links to the function. When the Sphinx
-source folder has a file ``tools/f.m`` too, MyST makes the link a download of
+source directory has a file ``tools/f.m`` too, MyST makes the link a download of
 that file, without a warning.
 
 Write ``[x](#/tools/f.m)``, or a role.

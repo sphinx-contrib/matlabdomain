@@ -17,8 +17,9 @@ Add the extension to ``conf.py`` and name the folder of the MATLAB code:
    matlab_src_code_project_root = "../src"
    matlab_src_search_path = ["/"]
 
-A relative path is relative to the Sphinx source folder, the folder of
-``conf.py``. ``matlab_src_search_path`` has the folders of the code, as on
+A relative path is relative to the :term:`Sphinx source directory`, the
+folder of the pages, also when ``sphinx-build --conf-dir`` reads ``conf.py``
+from another folder. ``matlab_src_search_path`` has the folders of the code, as on
 MATLAB's search path; ``"/"`` is the project root itself, and each subfolder with
 code needs an entry too (:doc:`search-path`). :doc:`../reference/configuration` lists every setting. Loading
 the extension also loads ``sphinx.ext.autodoc``.
@@ -28,7 +29,7 @@ output:
 
 .. code-block:: console
 
-   $ sphinx-build -b html -d _build/doctrees . _build/html
+   $ sphinx-build --builder html --doctree-dir _build/doctrees . _build/html
 
 What a build does
 -----------------
@@ -122,7 +123,7 @@ A wrong ``matlab_*`` name or value stops the build with exit status 2 and a
 ``ConfigError`` that says what to change, for example::
 
    matlab_src_dir was removed: use matlab_src_code_project_root (relative to
-   the Sphinx source folder) and list the folders to document in
+   the Sphinx source directory) and list the folders to document in
    matlab_src_search_path and matlab_src_off_path_folders. Remove it from
    conf.py.
 

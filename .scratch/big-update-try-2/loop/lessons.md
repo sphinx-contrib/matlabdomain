@@ -345,3 +345,20 @@ PR 41 started before this pass; its lessons come here.
 ## From PR 41 (#445)
 
 PR 41 had no review when PR 42 started: round 1 waits for the reviewer. Nothing new is learned here.
+
+## From PR 41 (#445), all rounds
+
+PR 42 started before these rounds; their lessons come here.
+
+- A change to the name a file gets is followed into every reader of that name (the page folder of `scmd apidoc`, the walk of `scmd unlisted-folders`), and a test puts a namespace folder and a class folder below the new place.
+- A rule on a kind of folder (a class folder) is tried in MATLAB with each way a folder of that kind is made, an old-style class folder without a `classdef` among them.
+- A check that counts a folder for what it holds is tried with each kind of file there: a class, a function, a sidecar doc whose stem is an identifier and one whose stem is not.
+- A reason that a warning prints is read against the case beside it that the same PR makes work.
+- A script that writes MATLAB fixtures never gives two files of one folder names that differ only by case: on Windows they are one file.
+
+## From PR 42 (#446), first and second rounds
+
+- A command line of the docs with `uv run` in front is tried in a fresh clone of the uv project that `scmd quickstart` sets up, where a bare `uv run` does not install the group `docs`.
+- An error that should name a file is tried with an `OSError` that names none (a lock on Windows, a `PermissionError` without a file name) at every read and write that the command reaches, in helpers outside the diff too.
+- A row of the guide that says what a field of a template holds is run with a template that prints the field, in both groupings and in each case the rule of its module tells apart; the row gives the rule of the code, not one case of it.
+- A sentence rewritten after a finding is read against the old one for each case the old one got right.
