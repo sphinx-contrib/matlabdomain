@@ -94,9 +94,11 @@ page's folder:
 
     .. include:: ../snippets/autoclass.rst
 
-A class, a function or a member is described once in the whole site: a snippet
-that describes one that another snippet describes too gives ``:no-index:`` to
-one of them. A test builds the docs with ``nitpicky`` and fails on any
+A class, a function or a member is described once in the whole site. So a
+live example stands on one page: another page that needs it links to that
+page's section, since a second ``include`` of the snippet describes its
+objects again. A snippet that describes an object that another snippet
+describes too gives ``:no-index:`` to one of them. A test builds the docs with ``nitpicky`` and fails on any
 warning, so a link the example writes needs an object that a page describes.
 
 
