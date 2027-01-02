@@ -386,7 +386,9 @@ its own:
    * - ``matlab_name``
      - The MATLAB name, ``None`` for a file without one.
    * - ``private``
-     - Whether a folder above the file is a ``private`` folder.
+     - Whether the file is in a ``private`` folder. A plain folder below a
+       ``private`` folder that :confval:`matlab_src_search_path` lists is an
+       ordinary folder, as MATLAB takes it, and its files are not private.
    * - ``docname``
      - The name of the file's own page with ``separate``, as a toctree of
        the page that lists the file reads it: ``+geom/Shape.m`` in
