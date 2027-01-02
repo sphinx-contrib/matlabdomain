@@ -35,6 +35,11 @@ def test_the_docs_build_without_warnings(make_app, tmp_path, parallel):
     assert f'href="../{target}"' in primer
     assert 'src="../_static/glossary-tips.js?' in primer
     assert 'href="../_static/glossary-tips.css?' in primer
+    # A term's own link, which the script gives no tip, by its class.
+    assert (
+        '<dt id="term-signature">signature<a class="headerlink" href="#term-signature"'
+    ) in glossary
+    assert 'querySelectorAll("a[href]:not(.headerlink)")' in tips_script(app.outdir)
     # A live example: the snippet's source, then the sample project's classes
     # that it describes.
     page = (app.outdir / "user-guide" / "auto-directives.html").read_text("utf-8")
@@ -51,10 +56,14 @@ def test_the_docs_build_without_warnings(make_app, tmp_path, parallel):
     )
 
 
+def tips_script(outdir):
+    """Return ``glossary-tips.js`` of a build."""
+    return (outdir / "_static" / "glossary-tips.js").read_text("utf-8")
+
+
 def glossary_tips(outdir):
     """Return the tips that ``glossary-tips.js`` of a build hands its script."""
-    script = (outdir / "_static" / "glossary-tips.js").read_text("utf-8")
-    call = re.search(r"\nglossaryTips\((.*)\);\n\Z", script)
+    call = re.search(r"\nglossaryTips\((.*)\);\n\Z", tips_script(outdir))
     assert call
     return json.loads(call[1])
 

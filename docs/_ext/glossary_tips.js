@@ -68,7 +68,8 @@ function glossaryTips(tips) {
   }
 
   const main = document.querySelector('[role="main"]') || document.body;
-  for (const link of main.querySelectorAll("a[href]")) {
+  // A term's own "¶" links to the term, whose definition is beside it.
+  for (const link of main.querySelectorAll("a[href]:not(.headerlink)")) {
     if (!targets.has(targetOf(link))) continue;
     link.addEventListener("mouseenter", () => later(() => show(link)));
     link.addEventListener("mouseleave", () => later(hide));
