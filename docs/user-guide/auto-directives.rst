@@ -300,7 +300,7 @@ A member's description shows what its block says:
 * an event: its name.
 
 ``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
-``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
+``mat:autoevent`` document one member: ``.. mat:automethod:: shapes.Circle.area``,
 or ``.. mat:autoattribute:: /+shapes/Circle.m.Radius``. In the content of a
 class, the member's name alone is enough. A member that a class only inherits is
 documented by the name of the class that declares it
