@@ -70,9 +70,9 @@ the docs". Three parts of ``docs`` serve them:
   link to a term of ``docs/reference/glossary.rst`` shows the term's
   definition when it is hovered or focused, in the ``html`` and ``dirhtml``
   builds. A new term of the glossary page gets its tip with nothing more.
-- ``docs/src``: the sample MATLAB project, which ``docs/conf.py`` indexes. No
-  API pages are generated from it; only the pages that include a snippet
-  describe its objects.
+- ``docs/src``: the sample project, MATLAB code that ``docs/conf.py``
+  indexes. No API pages are generated from it; only the pages that include a
+  snippet describe its objects.
 - ``docs/snippets``: the reST of the live examples. ``docs/conf.py`` leaves the
   folder out of the pages, so a snippet is read only where a page includes it.
 
