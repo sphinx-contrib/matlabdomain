@@ -181,9 +181,11 @@ GLOSSARY_PAGE = ROOT / "docs" / "reference" / "glossary.rst"
 IN_BOTH = (
     "API page",
     "configuration directory",
+    "doctree directory",
     "help text",
     "MATLAB name",
     "object",
+    "output directory",
     "path reference",
     "project root",
     "search path",
@@ -219,6 +221,11 @@ AVOID_EXCEPTIONS = {
     # for an option of a command line and of a directive.
     "its ``--conf-dir`` option": "an option of sphinx-build's command line",
     "can take options and content": "the options of a directive, in Sphinx's sense",
+    # GLOSSARY.md avoids ".doctrees" for the doctree directory; the page
+    # names the folder that Sphinx makes inside the output directory.
+    "it is ``.doctrees`` inside": (
+        "the name of the folder that Sphinx makes without --doctree-dir"
+    ),
     "version's copy": (
         "the folder that sphinx-multiversion builds a version in, as the page on "
         "projects and versions calls it; GLOSSARY.md avoids the word for a full "

@@ -63,6 +63,15 @@ Other pages link their words here.
       the doctrees of a build in a folder of their own, so that the next
       build reads only the pages that changed. That folder is not published.
 
+   doctree directory
+      The folder of the :term:`doctrees <doctree>` of a build.
+      ``sphinx-build -M html docs docs/_build`` puts it at
+      ``docs/_build/doctrees``, beside the :term:`output directory`. With
+      ``--builder html`` and no ``--doctree-dir`` it is ``.doctrees`` inside
+      the output directory, where a tool that publishes that folder
+      publishes it too. The word is Sphinx's, and ``--doctree-dir`` names
+      the folder.
+
    document name
       The path of a page from the :term:`Sphinx source directory`, with
       ``/`` on every system and without the suffix: ``user-guide/quickstart``
@@ -126,6 +135,13 @@ Other pages link their words here.
       ``/tools/`` for a folder. Settings and pages use it to name a file that
       its :term:`MATLAB name` does not find, such as one that another file of
       that name shadows (:doc:`../user-guide/directives-and-roles`).
+
+   output directory
+      The folder that a :term:`builder` writes into, and that a site is
+      published from. ``sphinx-build -M html docs docs/_build`` puts it at
+      ``docs/_build/html``; with ``--builder html`` it is the second folder of
+      the command, after the :term:`Sphinx source directory`. The word is
+      Sphinx's.
 
    PATH
       The list of folders in which the system looks for a command, such as

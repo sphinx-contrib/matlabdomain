@@ -126,6 +126,13 @@ The report prints each of these commands, and their form for ``cmd.exe`` and
 PowerShell. :doc:`publishing` says how to put the site on GitHub Pages or Read
 the Docs.
 
+While you write, ``make livehtml`` serves the site at http://127.0.0.1:8000
+and builds it again each time a page or a MATLAB file changes; stop it with
+``Ctrl+C``. It does not write the API pages: run ``make apidoc`` first when
+they must change, after a file, a folder or a namespace is added, removed or
+renamed, and, when the API pages are generated before each build, before its
+first run too. :ref:`rebuilding-as-you-edit` gives the command that it runs.
+
 The questions
 -------------
 
