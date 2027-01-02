@@ -9,10 +9,11 @@ what was shown before: what 0.x did where ``docs/CHANGES.rst`` says so, else
 what ``big-update`` did, as the issue records it. No 0.x build was run, so a
 line taken from a CHF issue is not checked against 0.x.
 
-Where another page describes the object, its example has ``:no-index:``.
+Where another page has the object's anchor, its example has ``:no-index:``.
 ``ratio``, ``help_above``, ``block_in_arguments``, ``under`` and ``tools``
-have their anchors here, since no other page describes them, and the two
-examples of CHF-18 have none, on purpose.
+have their anchors here, since no other page has them. The two examples
+of CHF-18 have no ``:no-index:``, on purpose: the first gives ``old_scale``
+its anchor here, and the second warns ``mat.duplicate``.
 
 Three fixes have no example, as they need a file that would change other
 pages: CHF-20 (in the help of a private file, its own name linked the public
