@@ -66,3 +66,4 @@ For every PR of the stack:
 
 - 2026-12-30: from the maintainer's review of PR 39 (#440), decision B. The maintainer: "source-dir" is overloaded; the option names follow the glossary.
 - 2026-12-31: moved from `.scratch/scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md` into the stack, after the grilling of map ticket 04. The open points (when, and the names) are decided above. On the way the glossary changed: a Sphinx thing has Sphinx's word, so the two folders are the **Sphinx source directory** and the **configuration directory**, and the option keeps Sphinx's name `--conf-dir`.
+- 2027-01-01: branch `1.0-pr-43-two-folders`, from PR 42 (#446), whose second round is under review. PRs 40 (#444) and 41 (#445) merged, so tickets 18 and 19 are done. The lessons of the reviews of PR 41 and PR 42 are added to `lessons.md`.

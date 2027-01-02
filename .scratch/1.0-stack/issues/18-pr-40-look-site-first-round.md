@@ -4,7 +4,7 @@
 
 Blocked by: nothing. It is the first ticket after PR 39.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-40-look-site-first-round`, cut from `1.0-rc` at `cbe6a7cf` (the merge of PR 39). One stack PR holds the project, its pages, the notes of the look and the tickets it files. It merges after the look.
 
@@ -64,3 +64,4 @@ For every PR of the stack:
 - 2026-12-31: from the maintainer: testing on real projects happens twice, first as the first ticket after PR 39 and again at the end, so he can see the sites that are created and get a sense of them.
 - 2027-01-01: from the maintainer, in map ticket 13: "I need to get my eyes on what this project produces. i.e. browse through a small site that represents the output. While projects are helpful, I think its overkill." He asked for sphinx-autobuild rather than a copy of `update-gh-pages.sh`.
 - 2027-01-01: branch `1.0-pr-40-look-site-first-round`, from `1.0-rc` at `4ddaa1e7`, which has `cbe6a7cf` and after it only the planning PRs #441 and #443. PR 39 (#440) merged, and ticket 17 is done already. The lessons of the review of PR 39 are added to `lessons.md`.
+- 2027-01-01: done. PR 40 merged as [#444](https://github.com/sphinx-contrib/matlabdomain/pull/444).
