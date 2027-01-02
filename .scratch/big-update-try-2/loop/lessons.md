@@ -319,3 +319,10 @@ PR 35 started before these rounds; their lessons come here.
 - Each branch of a new check is deleted alone in a copy of the code, and a test fails for each one.
 - A sentence of a spec that says what a lookup finds ("the path `/tools` finds a plain folder") is a row of a test that runs it.
 - New code, specs and docs are searched for the words that `GLOSSARY.md` lists under _Avoid_ before the push; a new term is added to `GLOSSARY.md` in the same PR.
+
+## From PR 39 (#440), all rounds
+
+- A definition of a folder (the configuration folder) is tried with each tool the docs name that places that folder (sphinx-multiversion, sphinx-multiproject), not only with `-c`.
+- A definition that says what a thing is not ("not the project root") is tried with a build where it is; the docs allow what builds without a warning, or it warns.
+- A sentence rewritten to pass a new check is read against the old one for what it lost ("or module"); the check is changed, not the meaning.
+- Each part of a new regular expression is changed alone in a copy (`(?:e?s)?` to `s?`, `(?<![\w-])` to `(?<!\w)`), and a row of its table fails for each.

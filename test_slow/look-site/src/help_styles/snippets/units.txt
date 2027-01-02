@@ -1,0 +1,1 @@
+Lengths are in meters and times in seconds (from the file that the help includes).
