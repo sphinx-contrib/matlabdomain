@@ -69,8 +69,10 @@ A build with a ``conf.py`` of its own for the same pages, such as
 
    $ scmd apidoc docs --conf-dir ci/strict
 
-The paths of ``ci/strict/conf.py`` start at ``docs`` for both, so the pages
-land where that build reads them.
+The relative paths of the ``matlab_*`` settings of ``ci/strict/conf.py`` start
+at ``docs`` for both, so the pages land where that build reads them. Sphinx's
+own paths, such as ``html_static_path`` and ``templates_path``, start at
+``ci/strict``, the :term:`configuration directory`.
 
 The pages are reST files. Commit them, or write them in the build of your
 pipeline, as you prefer: a second run on an unchanged project writes nothing.
