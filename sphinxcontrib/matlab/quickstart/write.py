@@ -475,7 +475,7 @@ def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...
     -------
     tuple of str
         Sphinx, the package unless its install is editable, MyST, the theme
-        unless Sphinx has it, and ``sphinx-autobuild``.
+        unless Sphinx has it, and ``sphinx-autobuild>=2024.2.4``.
     """
     found = ["sphinx>=8.0"]
     if install.form != _EDITABLE:
@@ -484,7 +484,8 @@ def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...
         found.append("myst-parser>=4,<6")
     if theme not in BUILTIN_THEMES:
         found.append(theme.replace("_", "-"))
-    found.append("sphinx-autobuild")
+    # livehtml gives it --doctree-dir, which 2021.3.14 and older do not take.
+    found.append("sphinx-autobuild>=2024.2.4")
     return tuple(found)
 
 

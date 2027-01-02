@@ -955,10 +955,10 @@ def test_the_files_outside_and_the_line_of_gitattributes():
                 "sphinxcontrib-matlabdomain==1.0.0",
                 "myst-parser>=4,<6",
                 "furo",
-                "sphinx-autobuild",
+                "sphinx-autobuild>=2024.2.4",
             ),
         ),
-        ("alabaster", False, EDITABLE, ("sphinx>=8.0", "sphinx-autobuild")),
+        ("alabaster", False, EDITABLE, ("sphinx>=8.0", "sphinx-autobuild>=2024.2.4")),
         (
             "sphinx_rtd_theme",
             False,
@@ -967,7 +967,7 @@ def test_the_files_outside_and_the_line_of_gitattributes():
                 "sphinx>=8.0",
                 "sphinxcontrib-matlabdomain==1.0.0",
                 "sphinx-rtd-theme",
-                "sphinx-autobuild",
+                "sphinx-autobuild>=2024.2.4",
             ),
         ),
     ],
@@ -1019,11 +1019,11 @@ def test_the_install_lines():
     reqs = requirements("furo", False, VERSION)
     assert pip_lines(reqs, VERSION) == (
         'pip install "sphinx>=8.0" sphinxcontrib-matlabdomain==1.0.0 furo '
-        "sphinx-autobuild",
+        '"sphinx-autobuild>=2024.2.4"',
     )
     reqs = requirements("furo", False, EDITABLE)
     assert pip_lines(reqs, EDITABLE) == (
-        'pip install "sphinx>=8.0" furo sphinx-autobuild',
+        'pip install "sphinx>=8.0" furo "sphinx-autobuild>=2024.2.4"',
         "pip install -e /src/matlabdomain",
     )
     assert install_lines(reqs, EDITABLE, False) == pip_lines(reqs, EDITABLE)
@@ -1033,10 +1033,10 @@ def test_the_install_lines():
         "  docs = [",
         '      "sphinx>=8.0",',
         '      "furo",',
-        '      "sphinx-autobuild",',
+        '      "sphinx-autobuild>=2024.2.4",',
         "  ]",
         "or install them directly:",
-        '  pip install "sphinx>=8.0" furo sphinx-autobuild',
+        '  pip install "sphinx>=8.0" furo "sphinx-autobuild>=2024.2.4"',
         "  pip install -e /src/matlabdomain",
     )
 

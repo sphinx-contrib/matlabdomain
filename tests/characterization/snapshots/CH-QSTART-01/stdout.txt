@@ -1,5 +1,5 @@
 Install the docs dependencies:
-  pip install "sphinx>=8.0" "myst-parser>=4,<6" furo sphinx-autobuild
+  pip install "sphinx>=8.0" "myst-parser>=4,<6" furo "sphinx-autobuild>=2024.2.4"
 Creating file docs/conf.py.
 Creating file docs/index.rst.
 Creating file docs/_static/.gitkeep.
