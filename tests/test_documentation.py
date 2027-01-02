@@ -24,18 +24,53 @@ def test_the_docs_build_without_warnings(make_app, tmp_path, parallel):
     assert app.config.nitpicky
     assert app.warning.getvalue() == ""
     assert (app.outdir / "developer-guide" / "architecture.html").is_file()
-    # The hover tips: one for each term of the glossary page, which a link
-    # of another page finds by its target.
-    script = (app.outdir / "_static" / "glossary-tips.js").read_text("utf-8")
-    tips = json.loads(script[script.rindex("glossaryTips(") + 13 : -3])
+    # The hover tips: one for each term of the glossary page, which a page
+    # loads and a link of the page finds by its target.
+    glossary = (app.outdir / "reference" / "glossary.html").read_text("utf-8")
+    tips = glossary_tips(app.outdir)
+    assert len(tips) == glossary.count('<dt id="term-') > 30
     target = "reference/glossary.html#term-signature"
     assert tips[target].startswith('<p class="glossary-tip-term">signature</p>')
-    primer = app.outdir / "getting-started" / "sphinx-primer.html"
-    assert f'href="../{target}"' in primer.read_text("utf-8")
-    # A live example: the snippet's source, then the sample project's class
+    primer = (app.outdir / "getting-started" / "sphinx-primer.html").read_text("utf-8")
+    assert f'href="../{target}"' in primer
+    assert 'src="../_static/glossary-tips.js?' in primer
+    assert 'href="../_static/glossary-tips.css?' in primer
+    # A live example: the snippet's source, then the sample project's classes
     # that it describes.
     page = (app.outdir / "user-guide" / "auto-directives.html").read_text("utf-8")
-    assert page.index("mat:autoclass") < page.index('id="mat-/+shapes/Circle.m"')
+    source = re.search(
+        r'<div class="highlight-rst[^"]*"><div class="highlight"><pre>'
+        r"(?:(?!</pre>).)*shapes\.Circle",
+        page,
+        re.DOTALL,
+    )
+    assert source
+    assert source.end() < page.index('id="mat-/+shapes/Shape.m"')
+    assert page.index('id="mat-/+shapes/Shape.m"') < page.index(
+        'id="mat-/+shapes/Circle.m"'
+    )
+
+
+def glossary_tips(outdir):
+    """Return the tips that ``glossary-tips.js`` of a build hands its script."""
+    script = (outdir / "_static" / "glossary-tips.js").read_text("utf-8")
+    call = re.search(r"\nglossaryTips\((.*)\);\n\Z", script)
+    assert call
+    return json.loads(call[1])
+
+
+def test_the_hover_tips_find_their_terms_in_dirhtml(make_app, tmp_path):
+    # dirhtml gives each page a folder, and the tips its target URIs.
+    shutil.copytree(
+        ROOT / "docs", tmp_path / "docs", ignore=shutil.ignore_patterns("_build")
+    )
+    app = make_app("dirhtml", srcdir=tmp_path / "docs", freshenv=True)
+    app.build(force_all=True)
+    assert app.warning.getvalue() == ""
+    target = "reference/glossary/#term-signature"
+    assert target in glossary_tips(app.outdir)
+    primer = app.outdir / "getting-started" / "sphinx-primer" / "index.html"
+    assert f'href="../../{target}"' in primer.read_text("utf-8")
 
 
 def test_the_configuration_page_documents_every_value_of_the_core():
