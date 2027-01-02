@@ -129,8 +129,8 @@ class FileRecord:
         `None` when its own name is wrong. The method file of a class that is
         not callable because of a folder above it keeps its class.
     private : bool
-        A folder above the file is a private folder, and no plain folder between
-        the two is on the search path.
+        A folder above the file is a private folder, and the folder that brings
+        the file is not a folder of the search path below every such folder.
     reads_as_member : bool
         The text of its reference is that of a member of another file.
     name_warnings : tuple of ProjectWarning
@@ -800,7 +800,8 @@ class _Build:
         """Whether it is in a private folder, for MATLAB.
 
         A plain folder below a private folder that the search path lists is an
-        ordinary folder.
+        ordinary folder, and so is what it brings; a folder that only the
+        off-path folders list is not, wherever it is.
         """
         if not placement(reference).private:
             return False
