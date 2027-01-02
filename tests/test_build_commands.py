@@ -53,21 +53,17 @@ WITH_VALUE = frozenset(
 )
 # sphinx-autobuild's own options, which it takes out before it hands the rest
 # to Sphinx, so they may come before -M; the flags take no value.
-AUTOBUILD_OPTIONS = frozenset(
-    {
-        "--host",
-        "--port",
-        "--watch",
-        "--ignore",
-        "--re-ignore",
-        "--delay",
-        "--pre-build",
-        "--post-build",
-        "--no-initial",
-        "--open-browser",
-    }
-)
 AUTOBUILD_FLAGS = frozenset({"--no-initial", "--open-browser"})
+AUTOBUILD_OPTIONS = AUTOBUILD_FLAGS | {
+    "--host",
+    "--port",
+    "--watch",
+    "--ignore",
+    "--re-ignore",
+    "--delay",
+    "--pre-build",
+    "--post-build",
+}
 DOCTREE = frozenset({"-d", "--doctree-dir"})
 # Where a shell command ends.
 END = re.compile(r"^(?:\d?>|<|\||&&|;|#)")
@@ -361,6 +357,11 @@ def test_a_command_that_keeps_the_rule_passes(text):
             "sphinx-autobuild docs out -M html",
             "-M must be the first",
             id="folders-before-M",
+        ),
+        pytest.param(
+            "sphinx-autobuild docs docs/_build \\\n    -M html",
+            "-M must be the first",
+            id="continued-M",
         ),
         pytest.param(
             "sphinx-build -a -M html docs docs/_build",
