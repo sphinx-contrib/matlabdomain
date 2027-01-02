@@ -366,3 +366,17 @@ PR 42 started before these rounds; their lessons come here.
 ## From PR 43 (#447)
 
 PR 43 had no review when PR 44 started: round 1 is running. Nothing new is learned here.
+
+## From PR 43 (#447), first round
+
+PR 44 started before this round; its lessons come here.
+
+- A sentence that says where the paths of a second `conf.py` start is tried with each Sphinx setting that holds a path (`html_static_path`, `templates_path`): Sphinx starts those at the configuration folder.
+- An option that follows a Sphinx option (`--conf-dir`) is tried with each edge that Sphinx's own parser handles (an empty value), and does what Sphinx does there, or the help says where it differs.
+- Once a command reads more than one `conf.py`, each error that names `conf.py` says which one, and a test reads the path in the message.
+- A command line that a generated file gives another tool (a long option of `sphinx-autobuild`) is tried with the oldest release of that tool that the requirements allow; the requirement names the lowest release that takes the line.
+- Each call that picks one of two folders for a relative path is swapped for the other folder alone in a copy of the code, and a test fails for each.
+
+## From PR 44 (#448)
+
+PR 44 had no review when PR 45 started: round 1 waits for the reviewer. Nothing new is learned here.
