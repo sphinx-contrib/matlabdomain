@@ -107,7 +107,7 @@ def exclusion(file_types: FileTypes) -> Callable[[Sphinx, Config], None]: ...
 
 `exclusion` returns the `config-inited` callback, with the file types of this `setup()` call. It runs after `config`'s callback, so the values it reads are checked. It does nothing when `matlab_src_sidecar_suffixes` is empty. Otherwise, in order:
 
-1. With `".md"` among the suffixes and `myst_parser` not among `app.extensions`: the error below, through `config.bad_value(config.table(file_types), "matlab_src_sidecar_suffixes", message, {config.Run.PAGES})`, which raises it because a build of pages uses the setting.
+1. With `".md"` among the suffixes and `myst_parser` not among `app.extensions`, or among them with a `version` whose first two numbers are below 5.2, the floor of the `markdown` extra: the error below, through `config.bad_value(config.table(file_types), "matlab_src_sidecar_suffixes", message, {config.Run.PAGES})`, which raises it because a build of pages uses the setting. A version that does not start with two numbers, such as Sphinx's `unknown version`, passes.
 2. With the project root on another drive than the Sphinx source directory: one `mat.sidecar` warning, and nothing more.
 3. It walks the project: `walk.walk(config.project_settings(config, app.srcdir, file_types), file_types)`. The walk's warnings are dropped; the index stage reports them.
 4. To `config.exclude_patterns` it adds, after the patterns that are there, one pattern for each sidecar doc of the walk and one for each folder with `WalkedFolder.sphinx_project`, when the path is below the Sphinx source directory. A path is below it as written, which is how Sphinx finds its documents, also through a link; or else its real path is below the folder's real path (`walk.is_within`). That is every one of them when the project root is below the Sphinx source directory, and none otherwise.
@@ -146,9 +146,10 @@ The `doctree-read` callback. It puts the heading slugs of the Markdown sidecar d
 
 ## Errors and warnings
 
-| Condition                                                                             | Type          | Message                                                                                                                      |
-| ------------------------------------------------------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `matlab_src_sidecar_suffixes` has `".md"` and `myst_parser` is not a loaded extension | `ConfigError` | `matlab_src_sidecar_suffixes has '.md': add 'myst_parser' to extensions (pip install sphinxcontrib-matlabdomain[markdown]).` |
+| Condition                                                                                | Type          | Message                                                                                                                                                               |
+| ---------------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `matlab_src_sidecar_suffixes` has `".md"` and `myst_parser` is not a loaded extension    | `ConfigError` | `matlab_src_sidecar_suffixes has '.md': add 'myst_parser' to extensions (pip install sphinxcontrib-matlabdomain[markdown]).`                                          |
+| `matlab_src_sidecar_suffixes` has `".md"` and the loaded `myst_parser` is older than 5.2 | `ConfigError` | `matlab_src_sidecar_suffixes has '.md': it needs myst-parser 5.2 or a later 5.x release, and <version> is loaded (pip install sphinxcontrib-matlabdomain[markdown]).` |
 
 An `OSError` while a sidecar doc is read is a warning, below. An exception of MyST passes through `embedded.parse_into`.
 

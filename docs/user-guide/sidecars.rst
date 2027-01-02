@@ -11,10 +11,11 @@ Turning it on
 -------------
 
 List the suffixes in ``conf.py``. Markdown needs `myst-parser
-<https://myst-parser.readthedocs.io/>`_, the ``markdown`` extra
-(``pip install sphinxcontrib-matlabdomain[markdown]``), in ``extensions``;
-without it, ``".md"`` stops the build with an error. A project whose sidecar
-docs are all ``.rst`` needs no MyST.
+<https://myst-parser.readthedocs.io/>`_ 5.2 or a later 5.x release, the
+``markdown`` extra (``pip install sphinxcontrib-matlabdomain[markdown]``), in
+``extensions``; without it, or with an older release, ``".md"`` stops the
+build with an error. A project whose sidecar docs are all ``.rst`` needs no
+MyST.
 
 .. code-block:: python
 
