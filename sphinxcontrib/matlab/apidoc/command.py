@@ -433,7 +433,7 @@ def _folder(source: Path, conf: Config, name: str) -> Path | None:
 
 
 def _settings(
-    conf: Config, source: Path, file_types: FileTypes
+    conf: Config, source: Path, conf_dir: Path, file_types: FileTypes
 ) -> tuple[
     tuple[ProjectWarning, ...], ProjectSettings, ApidocOptions, Path, Path | None
 ]:
@@ -444,12 +444,13 @@ def _settings(
         *matlab_config.check_start(conf, rows, runs),
         *matlab_config.check_builder(conf, rows, runs),
     )
+    conf_py = (conf_dir / "conf.py").as_posix()
     if conf.matlab_src_code_project_root is None:
-        raise ConfigError("matlab_src_code_project_root is required in conf.py.")
+        raise ConfigError(f"matlab_src_code_project_root is required in {conf_py}.")
     settings = matlab_config.project_settings(conf, source, file_types)
     output_dir = _folder(source, conf, "matlab_apidoc_output_dir")
     if output_dir is None:
-        raise ConfigError("matlab_apidoc_output_dir is required in conf.py.")
+        raise ConfigError(f"matlab_apidoc_output_dir is required in {conf_py}.")
     if output_dir.exists() and not output_dir.is_dir():
         raise ConfigError(
             f"matlab_apidoc_output_dir '{output_dir.as_posix()}' is not a folder."
@@ -558,7 +559,7 @@ def main(argv: Sequence[str], file_types: FileTypes, prog: str = "scmd apidoc") 
         with count_warnings() as early:
             conf = read_conf(folders.conf, file_types)
         found, settings, options, output_dir, templatedir = _settings(
-            conf, source, file_types
+            conf, source, folders.conf, file_types
         )
     except (ConfigError, FileTypeError) as error:
         return fail(prog, str(error))

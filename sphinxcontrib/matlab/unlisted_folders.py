@@ -85,14 +85,15 @@ def _settings(
         *matlab_config.check_start(conf, rows, _RUNS),
         *matlab_config.check_builder(conf, rows, _RUNS),
     )
+    conf_py = (folders.conf / "conf.py").as_posix()
     if conf.matlab_src_code_project_root is None:
-        raise ConfigError("matlab_src_code_project_root is required in conf.py.")
+        raise ConfigError(f"matlab_src_code_project_root is required in {conf_py}.")
     if conf[SEARCH_PATH_SETTING] is None:
         # Not config's error, whose MATLAB code this command does not need.
         raise ConfigError(
             f"{SEARCH_PATH_SETTING} is required with matlab_src_code_project_root. "
             f"For the first lists, set {SEARCH_PATH_SETTING} = [] in "
-            f"{(folders.conf / 'conf.py').as_posix()} and run the command again."
+            f"{conf_py} and run the command again."
         )
     source = Path(os.path.abspath(folders.source))
     return warnings, matlab_config.project_settings(conf, source, file_types)

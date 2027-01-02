@@ -229,19 +229,19 @@ def test_the_warnings_of_the_walk_and_the_config_are_printed(tmp_path, capsys):
     [
         pytest.param(
             None,
-            "the configuration directory 'docs' has no conf.py.",
+            "the configuration directory '{conf}' has no conf.py.",
             id="no-conf-py",
         ),
         pytest.param("x = (\n", "There is a syntax error", id="syntax-error"),
         pytest.param(
             "matlab_src_search_path = []\n",
-            "matlab_src_code_project_root is required in conf.py.",
+            "matlab_src_code_project_root is required in {conf}/conf.py.",
             id="no-root",
         ),
         pytest.param(
             'matlab_src_code_project_root = "../code"\n',
             "matlab_src_search_path is required with matlab_src_code_project_root. "
-            "For the first lists, set matlab_src_search_path = [] in docs/conf.py "
+            "For the first lists, set matlab_src_search_path = [] in {conf}/conf.py "
             "and run the command again.\n",
             id="no-search-path",
         ),
@@ -262,15 +262,22 @@ def test_the_warnings_of_the_walk_and_the_config_are_printed(tmp_path, capsys):
         ),
     ],
 )
+@pytest.mark.parametrize("conf_dir", ["docs", "ci/strict"])
 def test_an_error_of_conf_py_is_an_error_line_and_exit_code_2(
-    tmp_path, capsys, conf, message
+    tmp_path, capsys, conf, message, conf_dir
 ):
+    # A message that names conf.py names the one of the configuration directory.
     docs = project(tmp_path, conf or "")
+    folder = tmp_path / conf_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    (docs / "conf.py").replace(folder / "conf.py")
     if conf is None:
-        (docs / "conf.py").unlink()
-    code, out, err = run(capsys, "docs")
+        (folder / "conf.py").unlink()
+    code, out, err = run(capsys, "docs", "--conf-dir", conf_dir)
     assert (code, out) == (EXIT_USAGE, [])
-    assert err.startswith(f"scmd unlisted-folders: error: {message}")
+    assert err.startswith(
+        f"scmd unlisted-folders: error: {message.format(conf=conf_dir)}"
+    )
 
 
 @pytest.mark.parametrize(
