@@ -416,8 +416,9 @@ namespace page renders it. A variable or a field may be added in a later release
 The default templates are in the folder ``apidoc/templates/`` of the installed
 package ``sphinxcontrib.matlab``. Copy the one to change from there into the
 folder of :confval:`matlab_apidoc_templatedir`. This line prints where that
-folder is, for the Python of your project (put ``uv run`` in front in a uv
-project):
+folder is, for the Python of your project. In a uv project, such as the one
+that :doc:`quickstart` sets up, put ``uv run --group docs`` in front, as for
+every command of these docs:
 
 .. code-block:: console
 
