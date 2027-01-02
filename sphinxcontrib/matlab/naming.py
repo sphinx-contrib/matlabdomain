@@ -87,9 +87,11 @@ class MatlabVersion:
 
     @property
     def class_subfolders_callable(self) -> bool:
-        """Whether files in a subfolder of a class folder are callable.
+        """Whether the files directly in a subfolder of a class folder are callable.
 
-        They are before R2026a, and not from it.
+        They are before R2026a, and not from it; so are those of its private
+        folder. The code of a namespace or class folder below the subfolder
+        does not depend on it.
         """
         return self < _CLASS_SUBFOLDERS_CLOSED_FROM
 
@@ -694,6 +696,25 @@ def _in_private(folders: tuple[PlacedFolder, ...], index: int) -> bool:
     return 0 <= above < index and folders[above].kind is FolderKind.PRIVATE
 
 
+def _row_start(folders: tuple[PlacedFolder, ...], index: int) -> int:
+    """Return where the row of the folder at ``index`` starts.
+
+    The row is the unbroken row of ``+`` and ``@`` folders that ends with the
+    folder at ``index``. A plain or private folder ends it, so below
+    ``/@C/sub/`` a new row starts: tests/matlab_runs/matlab-checks-30.md.
+    """
+    start = index
+    while start > 0 and folders[start - 1].kind in _PREFIXES:
+        start -= 1
+    return start
+
+
+def _in_class(folders: tuple[PlacedFolder, ...], index: int) -> bool:
+    """Whether a class folder comes before ``index`` in its row."""
+    row = folders[_row_start(folders, index) : index]
+    return any(folder.kind is FolderKind.CLASS for folder in row)
+
+
 def _placed(name: str) -> PlacedFolder:
     if name.startswith("+"):
         return PlacedFolder(FolderKind.NAMESPACE, name[1:])
@@ -752,10 +773,10 @@ def _gives_names(
     if index < 0:
         return True
     folder = folders[index]
-    class_above = any(above.kind is FolderKind.CLASS for above in folders[:index])
     if folder.kind is FolderKind.PLAIN:
+        class_above = any(above.kind is FolderKind.CLASS for above in folders[:index])
         return not class_above or version.class_subfolders_callable
-    if folder.kind is FolderKind.PRIVATE or class_above:
+    if folder.kind is FolderKind.PRIVATE or _in_class(folders, index):
         return False
     if _in_private(folders, index):
         # MATLAB: tests/matlab_runs/matlab-checks-19.md, sections 3 to 3c.
@@ -972,12 +993,14 @@ def matlab_name(
         return stem if named else None
     if not _gives_names(folders, index, version):
         return None
-    if last is None or last.kind is FolderKind.PLAIN:
+    run = () if last is None else _run(folders, index)
+    if last is None or last.kind is not FolderKind.CLASS:
+        # A class in no class folder of its own is never callable below a class
+        # folder: tests/matlab_runs/matlab-checks-30.md, section 2.
+        plain = last is None or last.kind is FolderKind.PLAIN
+        name = stem if plain else ".".join((*run, stem))
         class_above = any(above.kind is FolderKind.CLASS for above in folders)
-        return None if is_class and class_above else stem
-    run = _run(folders, index)
-    if last.kind is FolderKind.NAMESPACE:
-        return ".".join((*run, stem))
+        return None if is_class and class_above else name
     qualified = ".".join((*run, last.name))
     if is_class:
         return qualified if stem == last.name else None
@@ -1065,47 +1088,43 @@ def _hidden_reason(folders: tuple[PlacedFolder, ...]) -> str | None:
 def _folder_reason(
     folders: tuple[PlacedFolder, ...], version: MatlabVersion, *, is_class: bool
 ) -> str | None:
-    """Rules 1 to 3 of the reasons, tried on each folder in turn.
+    """Rules 1 to 3 of the reasons.
 
-    The rules start after the last plain folder with no class folder above
-    it, or at the project root: the folders above that one play no part in
-    the file's name.
+    Rules 1 and 2 look at the file's row: the namespace and class folders
+    that end with its own folder, or for a file of a private folder with the
+    folder above. Rule 3 looks at the class folders above that row. The
+    folders above a plain folder play no other part in the file's name.
     """
-    start = 0
-    for index, folder in enumerate(folders):
-        if folder.kind is FolderKind.CLASS:
-            break
-        if folder.kind is FolderKind.PLAIN:
-            start = index + 1
-    in_class = False
-    for index, folder in enumerate(folders[start:], start):
-        if folder.kind in _PREFIXES:
-            if in_class:
-                return (
-                    f"{folder.kind.value} folder {folder.text} is inside a class folder"
-                )
-            first = (
-                folder.kind is FolderKind.CLASS
-                or index == 0
-                or folders[index - 1].kind is not FolderKind.NAMESPACE
-            )
-            if not is_identifier(folder.name, version) or (
-                first and is_keyword(folder.name, version)
-            ):
-                return f"folder name {folder.name!r} {_problem(folder.name, version)}"
-            in_class = folder.kind is FolderKind.CLASS
-        elif in_class and not (
-            folder.kind is FolderKind.PRIVATE
-            and folders[index - 1].kind is FolderKind.CLASS
+    own = len(folders) - 1
+    if own > 0 and folders[own].kind is FolderKind.PRIVATE:
+        own -= 1
+    start = own + 1
+    if own >= 0 and folders[own].kind in _PREFIXES:
+        start = _row_start(folders, own)
+    for index in range(start, own + 1):
+        folder = folders[index]
+        if _in_class(folders, index):
+            return f"{folder.kind.value} folder {folder.text} is inside a class folder"
+        first = folder.kind is FolderKind.CLASS or index == start
+        if not is_identifier(folder.name, version) or (
+            first and is_keyword(folder.name, version)
         ):
-            # The private folder of a class folder is no subfolder of it here.
-            if is_class:
-                return "classes in subfolders of a class folder are not callable"
-            if not version.class_subfolders_callable:
-                return (
-                    "files in subfolders of a class folder are not callable "
-                    f"since {_CLASS_SUBFOLDERS_CLOSED_FROM}"
-                )
+            return f"folder name {folder.name!r} {_problem(folder.name, version)}"
+    if not any(folder.kind is FolderKind.CLASS for folder in folders[:start]):
+        return None
+    # A class folder is above the row, past a plain or private folder; its own
+    # private folder is no subfolder of it here.
+    if is_class and folders[own].kind is not FolderKind.CLASS:
+        # tests/matlab_runs/matlab-checks-30.md, section 2.
+        return (
+            "below a subfolder of a class folder, "
+            "a class needs a class folder of its own"
+        )
+    if folders[own].kind is FolderKind.PLAIN and not version.class_subfolders_callable:
+        return (
+            "files in subfolders of a class folder are not callable "
+            f"since {_CLASS_SUBFOLDERS_CLOSED_FROM}"
+        )
     return None
 
 

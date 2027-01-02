@@ -37,12 +37,18 @@ A folder is printed when it holds a file that the extension documents, a
   with ``.``, nor Sphinx's output folders;
 * a ``resources`` folder, which MATLAB refuses on its path, is not printed: no
   list can hold it;
-* a folder below a class folder, such as ``/tools/@Shape/helpers/``, is not
-  printed when :confval:`matlab_version` is R2026a or later: from that release
-  MATLAB calls none of the files directly in it. MATLAB does call the code of a
-  namespace folder or a class folder inside it, such as
-  ``/tools/@Shape/helpers/+ns/``, but the extension does not document that
-  code, so the folder is not printed for it either.
+* a folder below a class folder, such as ``/tools/@Shape/helpers/``, is
+  printed when :confval:`matlab_version` is R2026a or later only when it holds
+  a ``+`` or ``@`` folder with code that MATLAB can call, such as
+  ``/tools/@Shape/helpers/+ns/``:
+  from that release MATLAB calls none of the files directly in it, or in its
+  ``private`` folder, but it calls the code of its ``+`` and ``@`` folders, as
+  ``ns.x10``. A sidecar doc there does not count. A class file directly in
+  such a ``+`` folder counts, though MATLAB cannot call it: the command reads
+  no file, so it cannot tell a class from a function. Once the folder is
+  listed, the build warns ``mat.not_callable`` for the class and says what to
+  change. Before R2026a the folder is printed when it holds code, or sidecar
+  docs whose suffix is set.
 
 The folders come in the order of their names, as ``genpath`` gives them. That
 order is right for :confval:`matlab_src_off_path_folders`. For

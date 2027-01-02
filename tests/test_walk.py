@@ -852,7 +852,20 @@ CODE_TREE = (
     "a/x/+q/f.m",
     "a/x/@C/C.m",
     "a/x/@C/sub/f.m",
+    "a/x/@C/sub/private/f.m",
     "+q/@D/deep/f.m",
+    # CHF-72: below the subfolder, the code of a namespace or class folder
+    # has its name at every release, and h.m follows the release.
+    "tools/@Shape/helpers/+ns/x10.m",
+    "tools/@Shape/helpers/@K2/K2.m",
+    "tools/@Shape/helpers/h.m",
+    # Nothing below this one has a name from R2026a: a + folder in a class
+    # folder, and one in a private folder.
+    "tools/@Shape/none/@D/+p/f.m",
+    "tools/@Shape/none/private/+x/f.m",
+    # A sidecar doc is no code: from R2026a this folder is not named for it,
+    # though its stem would be a name.
+    "tools/@Shape/notes/+ns/notes.md",
     "a/x/private/f.m",
     "a/x/private/y/f.m",
     "a/Y/f.m",
@@ -883,6 +896,7 @@ EVERY_CODE_FOLDER = [
     "/deep/er/est/",
     "/private/x/",
     "/resources/",
+    "/tools/@Shape/helpers/",
 ]
 
 
@@ -891,7 +905,8 @@ EVERY_CODE_FOLDER = [
     [
         pytest.param((), (), (), "R2026b", (), EVERY_CODE_FOLDER, id="no-list"),
         # A folder of sidecar docs only is named when its suffix is set; the
-        # Sphinx source folder and README.* are no sidecar docs.
+        # Sphinx source folder and README.* are no sidecar docs, and from
+        # R2026a a subfolder of a class folder is not named for them.
         pytest.param(
             (),
             (),
@@ -902,7 +917,10 @@ EVERY_CODE_FOLDER = [
             id="sidecar-docs",
         ),
         # Before R2026a a function in a subfolder of a class folder can be
-        # called, so its folder can be listed.
+        # called, so its folder can be listed. From R2026a only a folder that
+        # brings code of a namespace or class folder is, as in no-list: not
+        # one with a private folder alone (/a/x/@C/sub/), nor one whose + and
+        # @ folders have no name (/tools/@Shape/none/).
         pytest.param(
             (),
             (),
@@ -910,7 +928,12 @@ EVERY_CODE_FOLDER = [
             "R2025b",
             (),
             sorted(
-                [*EVERY_CODE_FOLDER, "/+q/@D/deep/", "/a/x/@C/sub/"],
+                [
+                    *EVERY_CODE_FOLDER,
+                    "/+q/@D/deep/",
+                    "/a/x/@C/sub/",
+                    "/tools/@Shape/none/",
+                ],
                 key=lambda text: text.split("/"),
             ),
             id="class-subfolders-before-R2026a",

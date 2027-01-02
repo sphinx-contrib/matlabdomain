@@ -31,6 +31,7 @@ from sphinxcontrib.matlab.naming import (
     MatlabVersion,
     PathReference,
     bringing_folder,
+    matlab_name,
     placement,
 )
 from sphinxcontrib.matlab.owned_files import is_link
@@ -1045,6 +1046,17 @@ def _below_a_class_folder(folder: PathReference) -> bool:
     return any(placed.kind is FolderKind.CLASS for placed in placement(folder).folders)
 
 
+def _has_a_name(reference: PathReference, version: MatlabVersion) -> bool:
+    """Return whether `naming` names the file, whatever it defines.
+
+    Below a subfolder of a class folder that is the code of its namespace and
+    class folders, from every release (CHF-72,
+    tests/matlab_runs/matlab-checks-30.md); not knowing what the file defines,
+    a class file there counts too.
+    """
+    return matlab_name(placement(reference), reference.stem or "", version) is not None
+
+
 class _Everywhere(Selection):
     """A selection that brings every folder, so the walk sees all the code."""
 
@@ -1082,9 +1094,10 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
     list. So the namespace, class and private folders that a
     listed folder brings are never named, and a plain folder below one of
     them is named when it has project files. A folder below a class folder
-    is not named for a release whose `MatlabVersion.class_subfolders_callable`
-    is false: none of the files directly in it can be called, and `naming`
-    gives the code of its namespace and class folders no name, so listing it
+    is named for a release whose `MatlabVersion.class_subfolders_callable`
+    is false only when it brings a file that `naming` names: the code of a
+    namespace or class folder below it. None of the files directly in it, or
+    in its private folder, can be called then, so listing it for those alone
     would only warn.
 
     Parameters
@@ -1106,13 +1119,21 @@ def unlisted_folders(settings: ProjectSettings, file_types: FileTypes) -> Unlist
         return Unlisted()
     walked = _Walk(settings, root, file_types, _Everywhere(settings)).run()
     listed = {*settings.search_path, *settings.off_path_folders}
+    version = settings.version
+    # A sidecar doc is no code: below a class folder it counts only where the
+    # files directly in the folder can be called.
     found = (
-        *(each.file.reference for each in walked.files),
-        *(each.reference for each in walked.sidecars),
+        *((each.file.reference, True) for each in walked.files),
+        *((each.reference, False) for each in walked.sidecars),
     )
-    folders = {bringing_folder(reference) for reference in found}
-    if not settings.version.class_subfolders_callable:
-        folders = {f for f in folders if not _below_a_class_folder(f)}
+    brought = [(bringing_folder(ref), ref, code) for ref, code in found]
+    folders = {
+        folder
+        for folder, reference, code in brought
+        if version.class_subfolders_callable
+        or not _below_a_class_folder(folder)
+        or (code and _has_a_name(reference, version))
+    }
     unreadable = (each.reference for each in walked.folders if each.unreadable)
     return Unlisted(_by_names(folders - listed), walked.warnings, _by_names(unreadable))
 

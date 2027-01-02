@@ -326,3 +326,7 @@ PR 35 started before these rounds; their lessons come here.
 - A definition that says what a thing is not ("not the project root") is tried with a build where it is; the docs allow what builds without a warning, or it warns.
 - A sentence rewritten to pass a new check is read against the old one for what it lost ("or module"); the check is changed, not the meaning.
 - Each part of a new regular expression is changed alone in a copy (`(?:e?s)?` to `s?`, `(?<![\w-])` to `(?<!\w)`), and a row of its table fails for each.
+
+## From PR 40 (#444)
+
+PR 40 had no review when PR 41 started: round 1 waits for the reviewer. Nothing new is learned here.

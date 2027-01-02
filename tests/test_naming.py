@@ -705,7 +705,10 @@ def test_the_last_folder_and_the_private_folders(text, last, private):
         ("/+for/+a/", R2026A, None),
         ("/+1bad/", R2026A, None),
         ("/@Cls/+pkg/", R2026A, None),
-        ("/@Cls/sub/+pkg/", R2024A, None),
+        # CHF-72: a plain folder ends the row, at every release.
+        ("/@Cls/sub/+pkg/", R2024A, "pkg"),
+        ("/@Cls/sub/+pkg/", R2026A, "pkg"),
+        ("/@Cls/sub/@D/+pkg/", R2024A, None),
         ("/+" + "a" * 64 + "/", R2024B, None),
         ("/+" + "a" * 64 + "/", R2025A, "a" * 64),
     ],
@@ -973,8 +976,29 @@ def test_the_name_agrees_with_matlab_r2026a(path, defines, expected):
         ("@C/private/private/y.m", FUNCTION, None, None),
         # tests/matlab_runs/matlab-checks-19.md, section 3b.
         ("private/@C/sub/f.m", FUNCTION, "f", None),
-        ("@C/sub/+p/f.m", FUNCTION, None, None),
-        ("@C/sub/@D/D.m", CLASS, None, None),
+        # CHF-72: tests/matlab_runs/matlab-checks-30.md. The code of a
+        # namespace or class folder below the subfolder has its name at every
+        # release; the files directly in it follow the release.
+        ("tools/@Shape/helpers/+ns/x10.m", FUNCTION, "ns.x10", "ns.x10"),
+        ("tools/@Shape/helpers/@K2/K2.m", CLASS, "K2", "K2"),
+        ("tools/@Shape/helpers/h.m", FUNCTION, "h", None),
+        ("@C/sub/+p/s.m", SCRIPT, "p.s", "p.s"),
+        ("@C/sub/+p/+q/g.m", FUNCTION, "p.q.g", "p.q.g"),
+        ("@C/sub/+p/@L/L.m", CLASS, "p.L", "p.L"),
+        ("@C/sub/+p/private/y.m", FUNCTION, "y", "y"),
+        ("@C/sub/@D/m.m", FUNCTION, "D.m", "D.m"),
+        ("@C/sub/deeper/+p/f.m", FUNCTION, "p.f", "p.f"),
+        ("@C/@I/x/h.m", FUNCTION, "h", None),
+        ("@C/private/sub/+p/f.m", FUNCTION, "p.f", "p.f"),
+        ("@C/@I/x/+p/f.m", FUNCTION, "p.f", "p.f"),
+        ("+n/@D/sub/@K/K.m", CLASS, "K", "K"),
+        ("@C/+q/x/+p/f.m", FUNCTION, "p.f", "p.f"),
+        # A class file that is in no class folder of its own never is.
+        ("@C/sub/+p/F.m", CLASS, None, None),
+        ("@C/+q/x/+p/F.m", CLASS, None, None),
+        # A + or @ folder directly in a class folder still gives no name.
+        ("@C/sub/@D/+p/f.m", FUNCTION, None, None),
+        ("@C/sub/@D/@E/E.m", CLASS, None, None),
         ("@C/helper.m", FUNCTION, "C.helper", "C.helper"),
     ],
 )
@@ -1030,9 +1054,10 @@ REASONS = [
         R2026A,
         "namespace folder +q is inside a class folder",
     ),
+    # A plain folder ends the row; a class folder starts a new one.
     (
         "1-sub",
-        "@C/sub/+p/f.m",
+        "@C/sub/@D/+p/f.m",
         FUNCTION,
         R2024A,
         "namespace folder +p is inside a class folder",
@@ -1093,6 +1118,45 @@ REASONS = [
         R2024A,
         f"folder name {'b' * 64!r} is longer than 63 characters",
     ),
+    # Below a subfolder of a class folder a new row starts: its folders are
+    # checked as at the root, and the subfolder's own rule is not theirs.
+    (
+        "2-below-sub",
+        "@C/sub/+for/f.m",
+        FUNCTION,
+        R2026A,
+        "folder name 'for' is a MATLAB keyword",
+    ),
+    # Rules 1 and 2 look at the file's row alone: the class folders above it
+    # are rule 3's, and another name of theirs would change nothing.
+    (
+        "2-row",
+        "@C/@I/sub/+for/f.m",
+        FUNCTION,
+        R2025B,
+        "folder name 'for' is a MATLAB keyword",
+    ),
+    (
+        "3-above-keyword",
+        "+for/@C/sub/+p/C.m",
+        CLASS,
+        R2024A,
+        "below a subfolder of a class folder, a class needs a class folder of its own",
+    ),
+    (
+        "3-above-class-name",
+        "@for/sub/f.m",
+        FUNCTION,
+        R2026A,
+        "files in subfolders of a class folder are not callable since R2026a",
+    ),
+    (
+        "5-below-nested",
+        "@C/+p/sub/end.m",
+        FUNCTION,
+        R2025B,
+        "its name 'end' is a MATLAB keyword",
+    ),
     (
         "2-class-length",
         "@" + "B" * 64 + "/f.m",
@@ -1105,7 +1169,7 @@ REASONS = [
         "@C/sub/D.m",
         CLASS,
         R2025B,
-        "classes in subfolders of a class folder are not callable",
+        "below a subfolder of a class folder, a class needs a class folder of its own",
     ),
     (
         "3-file",
@@ -1123,6 +1187,14 @@ REASONS = [
     ),
     ("4", "@C/D.m", CLASS, R2026A, "a class in @C must be named C"),
     ("4-run", "+p/@C/c.m", CLASS, R2026A, "a class in @C must be named C"),
+    ("4-below-sub", "@C/sub/@D/c.m", CLASS, R2024A, "a class in @D must be named D"),
+    (
+        "3-class-in-namespace",
+        "@C/sub/+p/F.m",
+        CLASS,
+        R2024A,
+        "below a subfolder of a class folder, a class needs a class folder of its own",
+    ),
     # Rule 4 before rule 5, below a private folder too.
     ("4-name", "private/x/@C/a-b.m", CLASS, R2026A, "a class in @C must be named C"),
     (
@@ -1143,6 +1215,14 @@ REASONS = [
         "its name 'bad-name' is not a valid MATLAB identifier",
     ),
     ("5-keyword-ns", "+pkg/for.m", CLASS, R2026A, "its name 'for' is a MATLAB keyword"),
+    # A keyword after the first name of a run is no reason.
+    (
+        "5-keyword-run",
+        "+pkg/+for/end.m",
+        CLASS,
+        R2026A,
+        "its name 'end' is a MATLAB keyword",
+    ),
     (
         "5-class-folder",
         "@C/a-b.m",
@@ -1156,6 +1236,13 @@ REASONS = [
         FUNCTION,
         R2025B,
         "its name 'a-b' is not a valid MATLAB identifier",
+    ),
+    (
+        "5-private-below-sub",
+        "@C/sub/+p/private/end.m",
+        FUNCTION,
+        R2026A,
+        "its name 'end' is a MATLAB keyword",
     ),
     (
         "5-private",
