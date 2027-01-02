@@ -1,5 +1,6 @@
 """The documentation in ``docs/`` builds without a warning (decision 31)."""
 
+import json
 import re
 import shutil
 import textwrap
@@ -23,6 +24,171 @@ def test_the_docs_build_without_warnings(make_app, tmp_path, parallel):
     assert app.config.nitpicky
     assert app.warning.getvalue() == ""
     assert (app.outdir / "developer-guide" / "architecture.html").is_file()
+    # The hover tips: one for each term of the glossary page, which a page
+    # loads and a link of the page finds by its target.
+    glossary = (app.outdir / "reference" / "glossary.html").read_text("utf-8")
+    tips = glossary_tips(app.outdir)
+    assert len(tips) == glossary.count('<dt id="term-') > 30
+    target = "reference/glossary.html#term-signature"
+    assert tips[target].startswith('<p class="glossary-tip-term">signature</p>')
+    primer = (app.outdir / "getting-started" / "sphinx-primer.html").read_text("utf-8")
+    assert f'href="../{target}"' in primer
+    assert 'src="../_static/glossary-tips.js?' in primer
+    assert 'href="../_static/glossary-tips.css?' in primer
+    # A term's own link, which the script gives no tip, by its class.
+    assert (
+        '<dt id="term-signature">signature<a class="headerlink" href="#term-signature"'
+    ) in glossary
+    assert 'querySelectorAll("a[href]:not(.headerlink)")' in tips_script(app.outdir)
+    # A live example: the MATLAB code, the snippet's source, then the sample
+    # project's classes that it describes.
+    page = (app.outdir / "user-guide" / "auto-directives.html").read_text("utf-8")
+    code = re.search(
+        r'<span class="caption-text">docs/src/\+shapes/Circle\.m</span>'
+        r'(?:(?!</pre>).)*<span class="n">Tag</span>'
+        r'(?:(?!</pre>).)*<span class="nf">check</span>',
+        page,
+        re.DOTALL,
+    )
+    assert code
+    source = re.search(
+        r'<div class="highlight-rst[^"]*"><div class="highlight"><pre>'
+        r"(?:(?!</pre>).)*shapes\.Circle",
+        page,
+        re.DOTALL,
+    )
+    assert source
+    assert code.end() < source.start()
+    assert source.end() < page.index('id="mat-/+shapes/Shape.m"')
+    assert page.index('id="mat-/+shapes/Shape.m"') < page.index(
+        'id="mat-/+shapes/Circle.m"'
+    )
+
+
+def tips_script(outdir):
+    """Return ``glossary-tips.js`` of a build."""
+    return (outdir / "_static" / "glossary-tips.js").read_text("utf-8")
+
+
+def glossary_tips(outdir):
+    """Return the tips that ``glossary-tips.js`` of a build hands its script."""
+    call = re.search(r"\nglossaryTips\((.*)\);\n\Z", tips_script(outdir))
+    assert call
+    return json.loads(call[1])
+
+
+def test_the_hover_tips_find_their_terms_in_dirhtml(make_app, tmp_path):
+    # dirhtml gives each page a folder, and the tips its target URIs.
+    shutil.copytree(
+        ROOT / "docs", tmp_path / "docs", ignore=shutil.ignore_patterns("_build")
+    )
+    app = make_app("dirhtml", srcdir=tmp_path / "docs", freshenv=True)
+    app.build(force_all=True)
+    assert app.warning.getvalue() == ""
+    target = "reference/glossary/#term-signature"
+    assert target in glossary_tips(app.outdir)
+    primer = app.outdir / "getting-started" / "sphinx-primer" / "index.html"
+    assert f'href="../../{target}"' in primer.read_text("utf-8")
+
+
+def tips_project(srcdir, definition):
+    """Write a project with the tips extension: a glossary and a page."""
+    srcdir.mkdir()
+    (srcdir / "conf.py").write_text(
+        "import sys\n"
+        f"sys.path.insert(0, {str(ROOT / 'docs' / '_ext')!r})\n"
+        'extensions = ["glossary_tips"]\n'
+        "nitpicky = True\n",
+        encoding="utf-8",
+    )
+    (srcdir / "index.rst").write_text(
+        "Title\n=====\n\n.. toctree::\n\n   glossary\n   other\n\nSee :term:`first`.\n",
+        encoding="utf-8",
+    )
+    # In no toctree of its own, so a build writes it only when it must.
+    (srcdir / "other.rst").write_text(
+        "Other\n=====\n\nSee :term:`first`.\n", encoding="utf-8"
+    )
+    (srcdir / "glossary.rst").write_text(
+        "Glossary\n========\n\n.. glossary::\n\n"
+        f"   first\n      {definition}\n\n"
+        "   second\n"
+        "      Like :term:`first`, :index:`an entry <pair: a; b>` and"
+        " `a link <https://www.sphinx-doc.org>`_.\n\n"
+        "      .. _a-label:\n\n"
+        "      The last line.\n",
+        encoding="utf-8",
+    )
+
+
+def loaded_script(page):
+    """Return the ``?v=`` of the tips script that a page loads, or None."""
+    found = re.search(r'glossary-tips\.js\?v=(\w+)"', page.read_text("utf-8"))
+    return found and found[1]
+
+
+@pytest.mark.parametrize(
+    ("builder", "page", "target"),
+    [
+        ("html", "index.html", "glossary.html#term-second"),
+        ("dirhtml", "index.html", "glossary/#term-second"),
+        # Its target URIs are anchors of one page: no tips.
+        ("singlehtml", "index.html", None),
+        ("text", "index.txt", None),
+    ],
+)
+def test_the_hover_tips_are_text_for_html_and_dirhtml(
+    make_app, tmp_path, builder, page, target
+):
+    tips_project(tmp_path / "src", "The first term.")
+    app = make_app(builder, srcdir=tmp_path / "src", freshenv=True)
+    app.build(force_all=True)
+    assert app.warning.getvalue() == ""
+    if target is None:
+        assert not (app.outdir / "_static" / "glossary-tips.js").exists()
+        assert "glossary-tips" not in (app.outdir / page).read_text("utf-8")
+        return
+    assert loaded_script(app.outdir / page)
+    tip = glossary_tips(app.outdir)[target]
+    # The links are text, the index entry and the targets are gone.
+    assert tip == (
+        '<p class="glossary-tip-term">second</p>\n'
+        '<p>Like <span><span class="xref std std-term">first</span></span>,'
+        " an entry and <span>a link</span>.</p>\n"
+        "<p>The last line.</p>\n"
+    )
+
+
+def test_the_pages_load_the_tips_of_the_last_build(make_app, tmp_path):
+    # A changed definition changes the script, so every page that loads it
+    # is written again, with the script's new checksum: a page written before
+    # keeps the old one, and a browser the old script that it cached.
+    tips_project(tmp_path / "src", "The first term.")
+    app = make_app(srcdir=tmp_path / "src", freshenv=True)
+    app.build()
+    page = app.outdir / "other.html"
+    page.write_text("written before", encoding="utf-8")
+    glossary = tmp_path / "src" / "glossary.rst"
+    text = glossary.read_text("utf-8")
+    glossary.write_text(text.replace("The first", "NEW"), "utf-8")
+    app = make_app(srcdir=tmp_path / "src")
+    app.build()
+    assert "NEW term." in glossary_tips(app.outdir)["glossary.html#term-first"]
+    assert loaded_script(page)
+    # With the tips unchanged, the build writes no page.
+    page.write_text("written before", encoding="utf-8")
+    app = make_app(srcdir=tmp_path / "src")
+    app.build()
+    assert "no targets are out of date" in app.status.getvalue()
+    assert page.read_text("utf-8") == "written before"
+
+
+def test_a_broken_link_of_a_definition_warns_once(make_app, tmp_path):
+    # The tips resolve a copy of the glossary page, and keep quiet about it.
+    tips_project(tmp_path / "src", "See :term:`no such term`.")
+    app = make_app(srcdir=tmp_path / "src", freshenv=True)
+    app.build(force_all=True)
+    assert app.warning.getvalue().count("term not in glossary") == 1
 
 
 def test_the_configuration_page_documents_every_value_of_the_core():

@@ -63,6 +63,44 @@ On Windows without ``make``, write ``cmd /c make.bat`` for ``make``. Both put
 the doctrees into ``docs/_build/doctrees``, outside the HTML folder.
 Each pull request also has a preview on Read the Docs, linked in its checks.
 
+The pages are written for four readers, as ``AGENTS.md`` says under "Writing
+the docs". Three parts of ``docs`` serve them:
+
+- ``docs/_ext/glossary_tips``: an extension of these docs only. A ``:term:``
+  link to a term of ``docs/reference/glossary.rst`` shows the term's
+  definition when it is hovered or focused, in the ``html`` and ``dirhtml``
+  builds. A new term of the glossary page gets its tip with nothing more.
+- ``docs/src``: the sample project, MATLAB code that ``docs/conf.py``
+  indexes. No API pages are generated from it; only the pages that include a
+  snippet describe its objects.
+- ``docs/snippets``: the reST of the live examples. ``docs/conf.py`` keeps the
+  folder off the pages, so a snippet is read only where a page includes it.
+
+A live example shows the MATLAB code it documents and its directives, then
+what they render. To add one, write its directives in a new file of
+``docs/snippets``, add to ``docs/src`` the MATLAB files they document that are
+not there yet, and put on the page a ``literalinclude`` of each of those
+files, one of the snippet and an ``include`` of it, with the paths from the
+page's folder:
+
+.. code-block:: rst
+
+    .. literalinclude:: ../src/+shapes/Circle.m
+       :language: matlab
+       :caption: docs/src/+shapes/Circle.m
+
+    .. literalinclude:: ../snippets/autoclass.rst
+       :language: rst
+
+    .. include:: ../snippets/autoclass.rst
+
+A class, a function or a member is described once in the whole site. So a
+live example stands on one page: another page that needs it links to that
+page's section, since a second ``include`` of the snippet describes its
+objects again. A snippet that describes an object that another snippet
+describes too gives ``:no-index:`` to one of them. A test builds the docs with ``nitpicky`` and fails on any
+warning, so a link the example writes needs an object that a page describes.
+
 
 Testing
 -------

@@ -6,7 +6,7 @@ Blocked by: nothing. It is pulled in from the characterization tickets, which no
 
 In the stack it follows PR 41, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-42-apidoc-loose-ends`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
@@ -40,3 +40,4 @@ For every PR of the stack:
 
 - 2026-12-30: pulled into the stack by the maintainer, with the other open characterization tickets.
 - 2027-01-01: built on the branch `1.0-pr-42-apidoc-loose-ends`, draft PR [#446](https://github.com/sphinx-contrib/matlabdomain/pull/446). CHF-77 is fixed in `owned_files`, for every caller: `quickstart.command` printed its docs folder in the same case and now names the file too; `html_output` puts its own path in its warning and prints `strerror`, which is now always set; `skills.command` and `walk` use only `is_link`. `docs/CHANGES.rst` is unchanged: `scmd apidoc` is new in 1.0, and no note of it changes.
+- 2027-01-02: done. PR 42 merged as [#446](https://github.com/sphinx-contrib/matlabdomain/pull/446).

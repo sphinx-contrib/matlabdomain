@@ -308,6 +308,25 @@ _Avoid_: owner line, stamp
 An audit of how completely and correctly a **project**'s **objects** are documented.
 _Avoid_: doc check, lint
 
+### The docs of this package
+
+The words of the docs pages' own ground work ([ADR 0009](.agents/adr/0009-docs-for-four-readers.md)), for those who write them.
+
+**Live example**:
+An example of the docs that shows its reST source and then what it renders, on the same page: a `literalinclude` of a **snippet**, then an `include` of it. The **objects** it describes come from the **sample project**.
+_Avoid_: demo, rendered example
+
+**Snippet**:
+A file of `docs/snippets` that pages include, and that is no page of its own: the source of a **live example**, or a fact that several pages give.
+
+**Sample project**:
+The MATLAB code in `docs/src` that the docs index for their **live examples**. No **API page** is written from it.
+_Avoid_: demo project, example project
+
+**Hover tip**:
+The definition of a term of the docs' glossary page, shown where a link to that term is hovered or focused, in the `html` and `dirhtml` builds. `docs/_ext/glossary_tips` writes them.
+_Avoid_: tooltip
+
 ### Releases
 
 **Known issue**:

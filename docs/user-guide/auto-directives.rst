@@ -190,11 +190,24 @@ has an entry in the table of contents of its page, as a Python class has;
 Sphinx's ``toc_object_entries`` and ``toc_object_entries_show_parents``
 apply.
 
-.. code-block:: rst
+The example documents a class of the sample project of these docs, the
+folder ``docs/src`` of the repository, and its superclass, which its
+``Bases:`` line and its inherited members link to. The two class files come
+first, then the directives, then what they write. ``:members:`` leaves out
+the hidden property ``Tag`` and the private method ``check``:
 
-   .. mat:autoclass:: geom.Circle
-      :members:
-      :show-inheritance:
+.. literalinclude:: ../src/+shapes/Shape.m
+   :language: matlab
+   :caption: docs/src/+shapes/Shape.m
+
+.. literalinclude:: ../src/+shapes/Circle.m
+   :language: matlab
+   :caption: docs/src/+shapes/Circle.m
+
+.. literalinclude:: ../snippets/autoclass.rst
+   :language: rst
+
+.. include:: ../snippets/autoclass.rst
 
 The class line shows the flags ``abstract`` and ``sealed`` when the class's
 ``Abstract`` and ``Sealed`` attributes are true; no other class attribute
@@ -263,7 +276,7 @@ class does not have warns ``mat.not_found``:
 
 .. code-block:: text
 
-   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object /+geom/Circle.m [mat.not_found]
+   index.rst:4: WARNING: [sphinxcontrib-matlabdomain] missing attribute radius in object /+shapes/Circle.m [mat.not_found]
 
 A member's description shows what its block says:
 
@@ -287,8 +300,8 @@ A member's description shows what its block says:
 * an event: its name.
 
 ``mat:automethod``, ``mat:autoattribute``, ``mat:autoenum`` and
-``mat:autoevent`` document one member: ``.. mat:automethod:: Circle.area``,
-or ``.. mat:autoattribute:: /+geom/Circle.m.Radius``. In the content of a
+``mat:autoevent`` document one member: ``.. mat:automethod:: shapes.Circle.area``,
+or ``.. mat:autoattribute:: /+shapes/Circle.m.Radius``. In the content of a
 class, the member's name alone is enough. A member that a class only inherits is
 documented by the name of the class that declares it
 (:ref:`inherited-members`). ``:annotation: text`` writes
