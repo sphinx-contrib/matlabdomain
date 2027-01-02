@@ -40,9 +40,17 @@ def test_the_docs_build_without_warnings(make_app, tmp_path, parallel):
         '<dt id="term-signature">signature<a class="headerlink" href="#term-signature"'
     ) in glossary
     assert 'querySelectorAll("a[href]:not(.headerlink)")' in tips_script(app.outdir)
-    # A live example: the snippet's source, then the sample project's classes
-    # that it describes.
+    # A live example: the MATLAB code, the snippet's source, then the sample
+    # project's classes that it describes.
     page = (app.outdir / "user-guide" / "auto-directives.html").read_text("utf-8")
+    code = re.search(
+        r'<span class="caption-text">docs/src/\+shapes/Circle\.m</span>'
+        r'(?:(?!</pre>).)*<span class="n">Tag</span>'
+        r'(?:(?!</pre>).)*<span class="nf">check</span>',
+        page,
+        re.DOTALL,
+    )
+    assert code
     source = re.search(
         r'<div class="highlight-rst[^"]*"><div class="highlight"><pre>'
         r"(?:(?!</pre>).)*shapes\.Circle",
@@ -50,6 +58,7 @@ def test_the_docs_build_without_warnings(make_app, tmp_path, parallel):
         re.DOTALL,
     )
     assert source
+    assert code.end() < source.start()
     assert source.end() < page.index('id="mat-/+shapes/Shape.m"')
     assert page.index('id="mat-/+shapes/Shape.m"') < page.index(
         'id="mat-/+shapes/Circle.m"'

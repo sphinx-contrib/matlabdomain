@@ -76,12 +76,18 @@ the docs". Three parts of ``docs`` serve them:
 - ``docs/snippets``: the reST of the live examples. ``docs/conf.py`` keeps the
   folder off the pages, so a snippet is read only where a page includes it.
 
-A live example shows its source, then what it renders. To add one, write its
-directives in a new file of ``docs/snippets``, add to ``docs/src`` the MATLAB
-files they document that are not there yet, and put these two directives on
-the page, with the path from the page's folder:
+A live example shows the MATLAB code it documents and its directives, then
+what they render. To add one, write its directives in a new file of
+``docs/snippets``, add to ``docs/src`` the MATLAB files they document that are
+not there yet, and put on the page a ``literalinclude`` of each of those
+files, one of the snippet and an ``include`` of it, with the paths from the
+page's folder:
 
 .. code-block:: rst
+
+    .. literalinclude:: ../src/+shapes/Circle.m
+       :language: matlab
+       :caption: docs/src/+shapes/Circle.m
 
     .. literalinclude:: ../snippets/autoclass.rst
        :language: rst

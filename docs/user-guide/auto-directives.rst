@@ -190,9 +190,19 @@ has an entry in the table of contents of its page, as a Python class has;
 Sphinx's ``toc_object_entries`` and ``toc_object_entries_show_parents``
 apply.
 
-The example documents a class of the sample project of these docs and its
-superclass, which its ``Bases:`` line and its inherited members link to. Its
-source comes first, then what it writes:
+The example documents a class of the sample project of these docs, the
+folder ``docs/src`` of the repository, and its superclass, which its
+``Bases:`` line and its inherited members link to. The two class files come
+first, then the directives, then what they write. ``:members:`` leaves out
+the hidden property ``Tag`` and the private method ``check``:
+
+.. literalinclude:: ../src/+shapes/Shape.m
+   :language: matlab
+   :caption: docs/src/+shapes/Shape.m
+
+.. literalinclude:: ../src/+shapes/Circle.m
+   :language: matlab
+   :caption: docs/src/+shapes/Circle.m
 
 .. literalinclude:: ../snippets/autoclass.rst
    :language: rst
