@@ -966,13 +966,29 @@ def test_the_paths_start_at_the_sphinx_source_directory_as_in_a_build(
         "extensions = ['sphinxcontrib.matlab']\n"
         "matlab_src_code_project_root = '../code'\n"
         "matlab_src_search_path = ['/']\nmatlab_apidoc_output_dir = 'api'\n"
+        "matlab_apidoc_templatedir = '../templates'\n"
     )
     index = "Home\n====\n\n.. toctree::\n\n   api/index\n"
-    make(tmp_path, {**CODE, "docs/index.rst": index, f"{conf_dir}/conf.py": conf})
+    root = (Path(command.__file__).parent / "templates" / "root.rst.jinja").read_text(
+        "utf-8"
+    )
+    make(
+        tmp_path,
+        {
+            **CODE,
+            "docs/index.rst": index,
+            f"{conf_dir}/conf.py": conf,
+            # Only the first is ../templates from docs; from ci/strict, the second.
+            "templates/root.rst.jinja": f"{root}\n\n.. from templates\n",
+            "ci/templates/root.rst.jinja": f"{root}\n\n.. from ci/templates\n",
+        },
+    )
     argv = ["docs", "--conf-dir", conf_dir, "--quiet"]
     assert run(capsys, *argv) == (EXIT_OK, "", "")
     written = sorted(page.stem for page in (tmp_path / "docs" / "api").glob("*.rst"))
     assert written == PAGES
+    root_page = (tmp_path / "docs" / "api" / "index.rst").read_text("utf-8")
+    assert root_page.endswith("\n\n.. from templates\n")
     assert not (tmp_path / "ci").exists() or not (tmp_path / "ci" / "api").exists()
     assert run(capsys, *argv, "--check") == (EXIT_OK, "", "")
     command_line = [
