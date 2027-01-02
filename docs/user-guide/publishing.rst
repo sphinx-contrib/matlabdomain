@@ -20,9 +20,10 @@ What is published
 
 Publish the HTML folder only, never the doctrees. They are the pickled pages
 of the build, which a reader does not need. A build with ``-M``, as the make
-files run it, keeps them out of the HTML folder. A build with ``-b html`` and
-no ``-d`` puts them into the HTML folder, as ``.doctrees``, and a tool that
-publishes the folder publishes them too.
+files run it, keeps them out of the HTML folder. A build with ``--builder
+html`` and no ``--doctree-dir`` puts them into the HTML folder, as
+``.doctrees``, and a tool that publishes the folder publishes them too. The
+same holds for ``sphinx-autobuild`` (:ref:`rebuilding-as-you-edit`).
 
 Build from an empty output folder before you publish, so that the pages of
 files that are gone are gone from the site too. In the docs folder:
@@ -106,7 +107,7 @@ quotes, which the line has for the shell. For a project with the theme Furo:
    sphinx>=8.0
    sphinxcontrib-matlabdomain>=1.0
    furo
-   sphinx-autobuild
+   sphinx-autobuild>=2024.9.19
 
 Read the Docs installs them in its step ``install``:
 

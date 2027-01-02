@@ -263,6 +263,9 @@ _Avoid_: configuration folder, conf directory, config directory, config folder
 The folder where Sphinx keeps the doctrees, the pickled pages and the environment of a build, so that the next build reads only what changed. `sphinx-build -M html docs docs/_build` puts it at `docs/_build/doctrees`, beside the output directory `docs/_build/html`. With `--builder html` and no `--doctree-dir` it is `.doctrees` inside the output directory, where a tool that publishes that folder publishes it too. The word is Sphinx's, as is the option that names it, `--doctree-dir` (`-d`).
 _Avoid_: doctrees folder, doctree folder, `.doctrees`
 
+**Output directory**:
+The folder that a builder writes its output into, and that a site is published from. `sphinx-build -M html docs docs/_build` and `sphinx-autobuild -M html docs docs/_build` put it at `docs/_build/html`; `--builder html` takes it as the second folder, after the **Sphinx source directory**. sphinx-autobuild serves this folder. The word is Sphinx's.
+
 ### Documentation output
 
 **Anchor**:

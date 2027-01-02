@@ -24,12 +24,17 @@ MATLAB's search path; ``"/"`` is the project root itself, and each subfolder wit
 code needs an entry too (:doc:`search-path`). :doc:`../reference/configuration` lists every setting. Loading
 the extension also loads ``sphinx.ext.autodoc``.
 
-Build as usual, with the doctrees in a folder of their own, outside the
-output:
+Build as usual. In the docs folder, ``-M html`` writes the HTML into
+``_build/html``, the :term:`output directory`, and the doctrees into
+``_build/doctrees``, the :term:`doctree directory`, beside it and outside what
+is published:
 
 .. code-block:: console
 
-   $ sphinx-build --builder html --doctree-dir _build/doctrees . _build/html
+   $ sphinx-build -M html . _build
+
+In a uv project, such as the one that :doc:`quickstart` sets up, put ``uv run
+--group docs`` in front of each command of this page.
 
 What a build does
 -----------------
@@ -113,6 +118,50 @@ To see them all again, build with ``-E``. That is what it is for:
   ``-W``, a warning of a page stops neither. Give the check ``-W`` too, build
   the HTML into another build folder, so that it has its own doctrees, or give
   the HTML build ``-E``.
+
+.. _rebuilding-as-you-edit:
+
+Rebuilding as you edit
+----------------------
+
+`sphinx-autobuild <https://github.com/sphinx-doc/sphinx-autobuild>`_ builds
+the site, serves it at http://127.0.0.1:8000, and builds again, as a second
+build (:ref:`what-is-read-again`), each time a file changes. It is what
+``make livehtml`` of :doc:`quickstart` runs. For a project whose
+:term:`Sphinx source directory` is ``docs``, run it from the project root:
+
+.. code-block:: console
+
+   $ sphinx-autobuild -M html docs docs/_build --watch . --ignore "*/.venv/*" --ignore "*/.git/*"
+
+It writes the HTML into the output directory ``docs/_build/html``, which it
+serves, and the doctrees into the doctree directory ``docs/_build/doctrees``.
+It watches the Sphinx source directory; ``--watch .`` adds the project root,
+so that an edit of a ``.m`` file builds again too. Without ``--watch``, an
+edited ``.m`` file outside ``docs`` rebuilds nothing. The two ``--ignore``
+leave out the :term:`virtual environment` and the folder of git.
+
+.. warning::
+
+   ``-M`` must be the first argument that goes to Sphinx. The options of
+   ``sphinx-autobuild`` itself, such as ``--port`` and ``--watch``, may come
+   before it; those of Sphinx and the folders may not. When one of those
+   comes first, Sphinx refuses ``-M`` (``unrecognized arguments: -M``), yet
+   the server starts and shows an empty page or a 404 at
+   http://127.0.0.1:8000.
+
+With ``--builder html`` in place of ``-M``, name the output directory and the
+doctree directory:
+
+.. code-block:: console
+
+   $ sphinx-autobuild --builder html --doctree-dir docs/_build/doctrees docs docs/_build/html --watch . --ignore "*/.venv/*" --ignore "*/.git/*"
+
+Without ``--doctree-dir``, the doctrees go into ``.doctrees`` in the output
+directory, and a tool that publishes that folder publishes them too
+(:doc:`publishing`).
+
+.. include:: ../snippets/api-pages-before-autobuild.rst
 
 .. _a-wrong-setting:
 

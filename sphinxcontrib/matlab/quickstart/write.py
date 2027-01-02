@@ -475,7 +475,7 @@ def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...
     -------
     tuple of str
         Sphinx, the package unless its install is editable, MyST, the theme
-        unless Sphinx has it, and ``sphinx-autobuild``.
+        unless Sphinx has it, and ``sphinx-autobuild>=2024.9.19``.
     """
     found = ["sphinx>=8.0"]
     if install.form != _EDITABLE:
@@ -484,7 +484,9 @@ def requirements(theme: str, markdown: bool, install: Install) -> tuple[str, ...
         found.append("myst-parser>=5.2,<6")
     if theme not in BUILTIN_THEMES:
         found.append(theme.replace("_", "-"))
-    found.append("sphinx-autobuild")
+    # livehtml gives it -M html; 2024.9.18 and older serve <build>, not
+    # <build>/html, and show a 404.
+    found.append("sphinx-autobuild>=2024.9.19")
     return tuple(found)
 
 

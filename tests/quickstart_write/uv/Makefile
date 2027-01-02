@@ -24,9 +24,11 @@ apidoc:
 apidoc-check:
 	$(APIDOC) "$(SOURCEDIR)" --check
 
-# Live rebuild on changes to the docs and the MATLAB code.
+# Live rebuild on changes to the docs and the MATLAB code. It does not write
+# the API pages: after adding, removing or renaming a file, run make apidoc.
+# -M must be the first argument that goes to Sphinx.
 livehtml:
-	$(SPHINXAUTOBUILD) "$(SOURCEDIR)" "$(BUILDDIR)/html" --doctree-dir "$(BUILDDIR)/doctrees" --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "$(APIDOC) . --quiet" $(SPHINXOPTS) $(O)
+	$(SPHINXAUTOBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)" --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" $(SPHINXOPTS) $(O)
 
 # Route all other targets to Sphinx's "make mode" (html, clean, ...), after
 # writing the API pages (they are not committed).

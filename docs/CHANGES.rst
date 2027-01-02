@@ -377,8 +377,13 @@ New commands:
   depends on the order of the search path. Outside the docs folder it changes
   only ``pyproject.toml``, through ``uv add``, and an answers file that you
   save, after asking before it writes over one. The build commands it prints
-  for Windows run in ``cmd.exe`` and PowerShell. See
-  :doc:`user-guide/quickstart`.
+  for Windows run in ``cmd.exe`` and PowerShell. Its ``make livehtml`` runs
+  ``sphinx-autobuild -M html`` and does not write the API pages: run ``make
+  apidoc`` first when they must change (:ref:`rebuilding-as-you-edit`). The
+  ``make livehtml`` of a development version of 1.0 ran ``scmd apidoc``
+  before each build; the docs dependencies now ask for
+  ``sphinx-autobuild`` 2024.9.19 or later, the first that serves the HTML of
+  ``-M html``. See :doc:`user-guide/quickstart`.
 * ``scmd skills`` lists the agent skills that ship with the package and
   copies them into a project, for GitHub Copilot, Claude or Codex. The skill
   ``setting-up-a-project`` tells an agent how to set up the docs of a project

@@ -6,7 +6,7 @@ Blocked by: [the loose ends of `scmd apidoc`](20-pr-42-apidoc-loose-ends.md), wh
 
 In the stack it follows PR 42, as every PR is stacked on the one before; the ticket named is the one that really gates it.
 
-Status: ready-for-agent
+Status: done
 
 **Branch:** `1.0-pr-43-two-folders`. The order of the stack and what holds for all of it are in [the spec](../spec.md).
 
@@ -68,3 +68,4 @@ For every PR of the stack:
 - 2026-12-31: moved from `.scratch/scmd-two-folders/issues/01-sphinx-source-folder-and-configuration-folder.md` into the stack, after the grilling of map ticket 04. The open points (when, and the names) are decided above. On the way the glossary changed: a Sphinx thing has Sphinx's word, so the two folders are the **Sphinx source directory** and the **configuration directory**, and the option keeps Sphinx's name `--conf-dir`.
 - 2027-01-01: branch `1.0-pr-43-two-folders`, from PR 42 (#446), whose second round is under review. PRs 40 (#444) and 41 (#445) merged, so tickets 18 and 19 are done. The lessons of the reviews of PR 41 and PR 42 are added to `lessons.md`.
 - 2027-01-01: draft PR [#447](https://github.com/sphinx-contrib/matlabdomain/pull/447). `matlab_apidoc_templatedir` starts at the Sphinx source directory, as the other `matlab_*` paths, which the ticket did not say; the PR asks the maintainer. New beside the ticket: the error `the Sphinx source directory '<x>' is not a folder.`, as `sphinx-build` stops without its source directory. The `-d` of the `livehtml` line became `--doctree-dir`, since the PR touches that line.
+- 2027-01-02: done. PR 43 merged as [#447](https://github.com/sphinx-contrib/matlabdomain/pull/447).

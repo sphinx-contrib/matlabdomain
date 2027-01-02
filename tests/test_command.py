@@ -271,6 +271,11 @@ def directory_parser() -> argparse.ArgumentParser:
             id="short-form-first",
         ),
         pytest.param(["."], Directories(Path("."), Path(".")), id="dot"),
+        pytest.param(
+            ["docs", "--conf-dir", ""],
+            Directories(Path("docs"), Path("docs")),
+            id="empty-conf-dir",
+        ),
     ],
 )
 def test_the_configuration_directory_is_the_sphinx_source_directory_by_default(

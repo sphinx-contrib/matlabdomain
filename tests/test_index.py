@@ -819,22 +819,28 @@ def test_where_the_text_of_a_file_stands(tmp_path, file, key, context):
 
 def test_a_plain_folder_below_a_private_one_is_private_only_off_the_path(tmp_path):
     """``tests/matlab_runs/matlab-checks-19.md``, section 3b."""
-    names = ("x/f.m", "x/+q/f.m", "x/private/f.m", "y/f.m", "f.m")
+    names = ("x/f.m", "x/+q/f.m", "x/private/f.m", "x/z/f.m", "y/f.m", "f.m")
     make(tmp_path, {f"private/{name}": FUNCTION_TEXT % b"f" for name in names})
     settings = ProjectSettings(
         tmp_path,
         search_path=(ROOT, ref("/private/x/")),
-        off_path_folders=(ref("/private/y/"),),
+        off_path_folders=(ref("/private/x/z/"), ref("/private/y/")),
     )
     index = build(settings, FileTypes([MFileType()]))
     private = [str(file) for file, record in index.files.items() if record.private]
     assert sorted(private) == [
         "/private/f.m",
         "/private/x/private/f.m",
+        "/private/x/z/f.m",
         "/private/y/f.m",
     ]
     folders = [str(each) for each, record in index.folders.items() if record.private]
-    assert sorted(folders) == ["/private/", "/private/x/private/", "/private/y/"]
+    assert sorted(folders) == [
+        "/private/",
+        "/private/x/private/",
+        "/private/x/z/",
+        "/private/y/",
+    ]
 
 
 def test_file_types_without_the_object_type_of_a_record(project):

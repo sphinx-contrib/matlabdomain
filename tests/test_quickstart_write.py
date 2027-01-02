@@ -485,7 +485,8 @@ def test_no_target_puts_the_doctrees_in_the_html_folder(uv, generate, name):
     content = text(render(replace(CONTEXT, uv=uv, generate=generate)), name)
     assert problems_in(content.replace("\r\n", "\n")) == []
     assert "-M" in content
-    assert "--doctree-dir " in content
+    # livehtml runs -M html too, which puts the doctrees beside the HTML.
+    assert "--doctree-dir" not in content
 
 
 @pytest.mark.parametrize("name", ["Makefile", "make.bat"])
@@ -494,9 +495,17 @@ def test_the_make_files_of_uv_and_of_generated_pages(name):
     uv = text(render(replace(CONTEXT, uv=True, generate=True)), name)
     assert "uv run --frozen --group docs" not in plain
     assert "uv run --frozen --group docs" in uv
-    apidoc = "$(APIDOC)" if name == "Makefile" else "%APIDOC%"
-    assert f'--pre-build "{apidoc} . --quiet"' in plain  # livehtml's
-    assert uv.count("--quiet") == plain.count("--quiet") + 1
+    # livehtml: -M is the first argument that goes to Sphinx, and it runs
+    # no scmd apidoc, with uv and without.
+    make = name == "Makefile"
+    autobuild = "$(SPHINXAUTOBUILD)" if make else "%SPHINXAUTOBUILD%"
+    folders = '"$(SOURCEDIR)" "$(BUILDDIR)"' if make else "%SOURCEDIR% %BUILDDIR%"
+    for content in (plain, uv):
+        assert f"\n{autobuild} -M html {folders} --watch " in content.replace("\t", "")
+        assert "--pre-build" not in content
+    # The one --quiet is the scmd apidoc of generate, before sphinx-build -M.
+    assert plain.count("--quiet") == 0
+    assert uv.count("--quiet") == 1
     assert '--watch ".."' in plain
     # uv run sets UV to the path of uv, so UV cannot hold the prefix.
     assert "%UV%" not in uv and "$(UV)" not in uv
@@ -955,10 +964,10 @@ def test_the_files_outside_and_the_line_of_gitattributes():
                 "sphinxcontrib-matlabdomain==1.0.0",
                 "myst-parser>=5.2,<6",
                 "furo",
-                "sphinx-autobuild",
+                "sphinx-autobuild>=2024.9.19",
             ),
         ),
-        ("alabaster", False, EDITABLE, ("sphinx>=8.0", "sphinx-autobuild")),
+        ("alabaster", False, EDITABLE, ("sphinx>=8.0", "sphinx-autobuild>=2024.9.19")),
         (
             "sphinx_rtd_theme",
             False,
@@ -967,7 +976,7 @@ def test_the_files_outside_and_the_line_of_gitattributes():
                 "sphinx>=8.0",
                 "sphinxcontrib-matlabdomain==1.0.0",
                 "sphinx-rtd-theme",
-                "sphinx-autobuild",
+                "sphinx-autobuild>=2024.9.19",
             ),
         ),
     ],
@@ -1019,11 +1028,11 @@ def test_the_install_lines():
     reqs = requirements("furo", False, VERSION)
     assert pip_lines(reqs, VERSION) == (
         'pip install "sphinx>=8.0" sphinxcontrib-matlabdomain==1.0.0 furo '
-        "sphinx-autobuild",
+        '"sphinx-autobuild>=2024.9.19"',
     )
     reqs = requirements("furo", False, EDITABLE)
     assert pip_lines(reqs, EDITABLE) == (
-        'pip install "sphinx>=8.0" furo sphinx-autobuild',
+        'pip install "sphinx>=8.0" furo "sphinx-autobuild>=2024.9.19"',
         "pip install -e /src/matlabdomain",
     )
     assert install_lines(reqs, EDITABLE, False) == pip_lines(reqs, EDITABLE)
@@ -1033,10 +1042,10 @@ def test_the_install_lines():
         "  docs = [",
         '      "sphinx>=8.0",',
         '      "furo",',
-        '      "sphinx-autobuild",',
+        '      "sphinx-autobuild>=2024.9.19",',
         "  ]",
         "or install them directly:",
-        '  pip install "sphinx>=8.0" furo sphinx-autobuild',
+        '  pip install "sphinx>=8.0" furo "sphinx-autobuild>=2024.9.19"',
         "  pip install -e /src/matlabdomain",
     )
 

@@ -29,7 +29,7 @@ bare name, and `.\make.bat` works in `cmd.exe` as well.
 | Command | What it does |
 |---|---|
 | `make html` | Builds the site into `docs/_build/html`; open `index.html` there. |
-| `make livehtml` | Builds the site, serves it at <http://127.0.0.1:8000> and rebuilds when a MATLAB file or a page changes. Stop it with `Ctrl+C`. |
+| `make livehtml` | Builds the site, serves it at <http://127.0.0.1:8000> and rebuilds when a MATLAB file or a page changes. Stop it with `Ctrl+C`. It does not write the API pages: run `make apidoc` before it, and again after adding, removing or renaming a file or a folder. |
 | `make apidoc` | Writes the API pages in `docs/API` from the MATLAB code. |
 | `make apidoc-check` | Fails when the API pages in `docs/API` are out of date. |
 | `make matlab-api-check` | Lists gaps in the MATLAB help text in `docs/_build/matlab-api-check/api-check.txt`. |
@@ -68,9 +68,10 @@ failed build.
 
 ## When you change the MATLAB code
 
-- **New, moved, renamed or deleted files:** nothing to do; `make` writes
-  the API pages in `docs/API` before each build (they are not
-  committed).
+- **New, moved, renamed or deleted files:** nothing to do for a build;
+  `make` writes the API pages in `docs/API` before each build (they
+  are not committed). `make livehtml` does not: run `make apidoc`, and a
+  running `make livehtml` rebuilds with the new pages.
 - **A new folder:** add it to `matlab_src_search_path` in `docs/conf.py`, at
   its place in MATLAB's search path, or to `matlab_src_off_path_folders` when it is
   not on that path. A file in a folder of neither list is not documented. A `+`, `@`

@@ -52,7 +52,9 @@ goto end
 goto end
 
 :livehtml
-%SPHINXAUTOBUILD% %SOURCEDIR% %BUILDDIR%/html --doctree-dir %BUILDDIR%/doctrees --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" --pre-build "%APIDOC% . --quiet" %SPHINXOPTS% %O%
+REM It does not write the API pages: after adding, removing or renaming a
+REM file, run .\make.bat apidoc. -M must be the first argument that goes to Sphinx.
+%SPHINXAUTOBUILD% -M html %SOURCEDIR% %BUILDDIR% --watch ".." --ignore "*/.venv/*" --ignore "*/.git/*" %SPHINXOPTS% %O%
 
 :end
 set EXITCODE=%ERRORLEVEL%
