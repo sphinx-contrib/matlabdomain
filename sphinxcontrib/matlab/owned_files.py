@@ -75,12 +75,24 @@ def _carries(data: bytes, marker: Marker) -> bool:
 
 
 @contextmanager
-def _naming(path: Path) -> Iterator[None]:
+def naming(path: Path) -> Iterator[None]:
     """Give an `OSError` of reading or writing ``path`` its name.
 
     An error of opening a file names it, as ``str(path)``. One of reading or
     writing a file that is open names none: a lock on a part of the file,
     which another program can hold on Windows, gives such an error.
+
+    Parameters
+    ----------
+    path : Path
+        The file that the block reads or writes.
+
+    Raises
+    ------
+    OSError
+        The error of the block, with ``filename`` set to ``str(path)`` and
+        ``strerror`` to the system's message, or the text of the error when
+        it has none.
     """
     try:
         yield
@@ -172,7 +184,7 @@ def write_if_changed(
             f"The text for {path.as_posix()} does not carry the marker '{marker.text}'."
         )
     try:
-        with _naming(path):
+        with naming(path):
             old = path.read_bytes()
     except FileNotFoundError:
         old = None
@@ -186,7 +198,7 @@ def write_if_changed(
         return Outcome.KEPT
     if not dry_run:
         path.parent.mkdir(parents=True, exist_ok=True)
-        with _naming(path):
+        with naming(path):
             path.write_bytes(data)
     return outcome
 
@@ -513,7 +525,7 @@ def remove_owned(
         if links.leads_through(path) or _identity(path) in kept:
             continue
         try:
-            with _naming(path):
+            with naming(path):
                 data = path.read_bytes()
         except FileNotFoundError:
             continue

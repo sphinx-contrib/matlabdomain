@@ -21,7 +21,7 @@ from types import MappingProxyType
 
 from sphinx.util.template import ReSTRenderer
 
-from sphinxcontrib.matlab.owned_files import Outcome, write_if_changed
+from sphinxcontrib.matlab.owned_files import Outcome, naming, write_if_changed
 from sphinxcontrib.matlab.quickstart.detect import (
     LARGE_PROJECT_THEME,
     SECTION_FILES,
@@ -311,10 +311,12 @@ def missing_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     Raises
     ------
     OSError
-        When the file exists and cannot be read.
+        When the file exists and cannot be read. Its ``filename`` is the path
+        of the file.
     """
     try:
-        data = path.read_bytes()
+        with naming(path):
+            data = path.read_bytes()
     except FileNotFoundError:
         data = b""
     text = data.decode("utf-8-sig", errors="surrogateescape")
@@ -343,10 +345,12 @@ def remove_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
     Raises
     ------
     OSError
-        When the file exists and cannot be read or written.
+        When the file exists and cannot be read or written. Its ``filename``
+        is the path of the file.
     """
     try:
-        data = path.read_bytes()
+        with naming(path):
+            data = path.read_bytes()
     except FileNotFoundError:
         return ()
     key = _line_key(path)
@@ -365,7 +369,8 @@ def remove_lines(path: Path, lines: Sequence[str]) -> tuple[str, ...]:
         else:
             kept.append(raw)
     if found:
-        path.write_bytes(bom + b"".join(kept))
+        with naming(path):
+            path.write_bytes(bom + b"".join(kept))
     return tuple(line for line in lines if key(line) in found)
 
 
@@ -399,17 +404,20 @@ def append_lines(path: Path, lines: Sequence[str]) -> None:
     Raises
     ------
     OSError
-        When the file cannot be read or written.
+        When the file cannot be read or written. Its ``filename`` is the path
+        of the file.
     """
     try:
-        data = path.read_bytes()
+        with naming(path):
+            data = path.read_bytes()
     except FileNotFoundError:
         data = b""
     end = b"\r\n" if b"\r\n" in data else b"\n"
     if data and not data.endswith(b"\n"):
         data += end
     data += b"".join(line.encode() + end for line in lines)
-    path.write_bytes(data)
+    with naming(path):
+        path.write_bytes(data)
 
 
 # --- The docs dependencies -----------------------------------------------------

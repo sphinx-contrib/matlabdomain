@@ -17,7 +17,7 @@ Layer 2.
 
 - Imports: none; also the standard library (`os`, `stat`, `tempfile`, `unicodedata`, `uuid`, `collections.abc`, `contextlib`, `dataclasses`, `enum`, `pathlib`).
 - Imports no Sphinx and no docutils.
-- Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, the marker of API pages, and `folds_case`), `quickstart.write` (the docs folder), `walk` (`is_link`).
+- Called by: `apidoc.command` (the API pages), `html_output` (the stable address files, the marker of API pages, and `folds_case`), `quickstart.write` (the docs folder, and `naming` for its git files), `walk` (`is_link`).
 - Calls at run time: nothing that is passed in.
 
 ## Public interface
@@ -91,6 +91,13 @@ Writes `text` to `path` and says what happened. A `str` is written as UTF-8 with
 - `KEPT`: the file held something else and does not carry `marker`. It is not touched.
 
 With `dry_run`, the outcome is the same and nothing is written or made.
+
+```python
+@contextmanager
+def naming(path: Path) -> Iterator[None]: ...
+```
+
+Gives an `OSError` raised in the block the name of `path`, as the errors below say of `write_if_changed`, and raises it again. `write_if_changed` and `remove_owned` read and write through it; `quickstart.write` reads and writes the docs folder's `.gitignore` and `.gitattributes` through it, so that no caller prints a folder where a file failed.
 
 ### Renaming to the new case
 
@@ -221,7 +228,7 @@ Removes every empty folder below `folder`, also one that was empty before, and r
 
 `rename_case` raises no `OSError`; it reports the path in `failed`.
 
-An `OSError` of reading or writing a file in `write_if_changed` and `remove_owned` names the file: its `filename` is `str(path)`, and `strerror` is the system's message, or the text of the error when it has none. The system names the file when it cannot be opened, but names none when a file that is open cannot be read or written, as with a lock on a part of it that another program holds on Windows (CHF-77); so the function sets the name itself and raises the error again. A caller that prints `filename` names the file, and never its own folder in its place. An error of making a folder or removing a file is the system's, which names its path.
+An `OSError` of reading or writing a file in `write_if_changed`, `remove_owned` and a `naming` block names the file: its `filename` is `str(path)`, and `strerror` is the system's message, or the text of the error when it has none. The system names the file when it cannot be opened, but names none when a file that is open cannot be read or written, as with a lock on a part of it that another program holds on Windows (CHF-77); so the function sets the name itself and raises the error again. A caller that prints `filename` names the file, and never its own folder in its place. An error of making a folder or removing a file is the system's, which names its path.
 
 This module gives no warning and prints nothing. The callers word what they report from the results, and their specs hold the texts: `apidoc.command` its "Creating file", "Renaming" and "has no marker line; it is kept" lines (`mat.apidoc`), `html_output` its `mat.stable_url` warnings and the error for a file that is in the way of a stable address.
 

@@ -1119,16 +1119,56 @@ def test_saving_over_an_answers_file(
     assert written == (text if saved else content)
 
 
+def fails_unnamed(monkeypatch, path: Path, method: str) -> None:
+    """Make a method of `Path` fail for ``path`` with an error that names no file.
+
+    Reading or writing a file that another program holds locked does so on
+    Windows (CHF-77). Every other path goes to the method itself.
+    """
+    original = getattr(Path, method)
+
+    def failing(self: Path, *rest, **options):
+        if Path(os.path.abspath(self)) == path:
+            raise PermissionError(13, "Permission denied")
+        return original(self, *rest, **options)
+
+    monkeypatch.setattr(Path, method, failing)
+
+
+# Each row: the file, the arguments, and the method of Path that fails for it
+# without a name (None: a folder in the file's place).
 @pytest.mark.parametrize(
-    ("name", "argv"),
+    ("name", "argv", "method"),
     [
-        pytest.param("docs/index.rst", ["-f"], id="a-docs-file"),
-        pytest.param("docs/API/global.rst", ["-f"], id="an-api-page"),
+        pytest.param("docs/index.rst", ["-f"], None, id="a-docs-file"),
+        pytest.param("docs/API/global.rst", ["-f"], None, id="an-api-page"),
+        # Committed pages, the default: remove_lines reads .gitignore first.
+        pytest.param(
+            "docs/.gitignore", ["-f"], "read_bytes", id="remove-read-names-no-file"
+        ),
+        pytest.param(
+            "docs/.gitignore", ["-f"], "write_bytes", id="append-write-names-no-file"
+        ),
+        pytest.param(
+            "docs/.gitattributes",
+            ["-f"],
+            "read_bytes",
+            id="missing-read-names-no-file",
+        ),
+        pytest.param(
+            "docs/.gitignore",
+            ["-f", "-a", "a.toml"],
+            "read_bytes",
+            id="generated-pages-read-names-no-file",
+        ),
     ],
 )
-def test_a_file_that_cannot_be_written(root, capsys, name, argv):
-    put(root, {"docs/conf.py": ""})
-    (root / name).mkdir(parents=True)
+def test_a_file_that_cannot_be_written(root, monkeypatch, capsys, name, argv, method):
+    put(root, {"docs/conf.py": "", "a.toml": "api_pages = 'generate'"})
+    if method is None:
+        (root / name).mkdir(parents=True)
+    else:
+        fails_unnamed(monkeypatch, Path(os.path.abspath(root / name)), method)
     assert run("-q", *argv) == EXIT_PROBLEMS
     assert f"cannot write {(root / name).as_posix()} (" in capsys.readouterr().err
 
